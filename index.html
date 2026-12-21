@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0b1220; --card:#141d30; --card2:#1b2740; --line:#25324d;
+    --ink:#e8eefc; --muted:#8fa3c4; --green:#22c55e; --red:#f87171; --blue:#60a5fa; --paid:#22c55e; --unpaid:#2563eb;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:linear-gradient(180deg,#0b1220 0%,#0e1626 60%,#0b1220 100%);
+    color:var(--ink);font-family:-apple-system,"Segoe UI",Tahoma,"Noto Kufi Arabic",sans-serif;
+    font-size:15px;line-height:1.6;min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+  header{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.94);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line)}
+  .hd{max-width:760px;margin:0 auto;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:50%;flex:0 0 auto;display:block;object-fit:cover;
+    box-shadow:0 0 0 1px rgba(255,255,255,.10)}
+  .hd h1{font-size:15px;margin:0;font-weight:700}
+  .hd .sub{font-size:11px;color:var(--muted);margin-top:-2px}
+  .hd .sp{flex:1}
+  .iconbtn{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;
+    padding:7px 10px;font-size:12px;cursor:pointer}
+  .iconbtn:active{transform:scale(.97)}
+  .search{margin:14px 0 10px;position:relative}
+  .search input{width:100%;padding:14px 44px 14px 14px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font-size:15px;outline:none;font-family:inherit}
+  .search input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+  .search .mag{position:absolute;top:12px;right:14px;color:var(--muted);font-size:17px}
+  .results{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .results:empty{display:none}
+  .res{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer}
+  .res:last-child{border-bottom:0}
+  .res:active{background:var(--card2)}
+  .res .nm{font-weight:600;font-size:14px}
+  .res .mt{font-size:11.5px;color:var(--muted)}
+  .res .amt{margin-inline-start:auto;font-size:13px;font-weight:700;white-space:nowrap}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px}
+  .kpi .lbl{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+  .kpi .val{font-size:19px;font-weight:800}
+  .kpi .val.g{color:var(--green)} .kpi .val.r{color:var(--red)} .kpi .val.b{color:var(--blue)}
+  .bar{height:8px;border-radius:99px;background:var(--unpaid);overflow:hidden;margin-top:10px}
+  .bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#16a34a)}
+  .dwrap{display:flex;align-items:center;gap:14px;margin-top:10px}
+  .donut{width:96px;height:96px;flex:none}
+  .donut .dv{fill:#e7eefc;font-size:22px;font-weight:800}
+  .donut .dl{fill:#93a4c4;font-size:9px}
+  .dlegend{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted)}
+  .dlegend .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-inline-end:6px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-inline-end:5px;flex:none;vertical-align:middle}
+  .lg{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:7px;font-size:11px;color:var(--muted)}
+  .lg > span{white-space:nowrap;display:inline-flex;align-items:center}
+  .lg b{color:var(--ink);font-weight:800;margin-inline-start:7px;font-variant-numeric:tabular-nums}
+  .lg b.money{font-variant-numeric:tabular-nums}
+  .sbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#22304b;margin-top:10px}
+  .sbar > i{display:block;height:100%}
+  .hb{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px}
+  .hb .l{width:82px;flex:none;color:var(--muted);line-height:1.25}
+  .hb .t{flex:1;height:10px;background:#22304b;border-radius:99px;overflow:hidden;display:block}
+  .hb .t > i{display:block;height:100%;border-radius:99px}
+  .hb .v{display:flex;flex-direction:column;align-items:flex-start;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:84px}
+  .hb .v small{font-weight:400;font-size:10px;color:var(--muted);margin-top:1px}
+  .mchart{width:100%;height:auto;display:block;margin-top:6px}
+  .mchart .b{fill:var(--paid)}
+  .mchart .b0{fill:#22304b}
+  .mchart .bl{fill:#a9b8d4;font-size:9.5px}
+  .mchart .yl{fill:#5f7296;font-size:7px}
+  .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
+  .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
+  .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .card.ncard{padding:14px 8px}
+  .card .row1{display:flex;align-items:center;gap:10px}
+  .card .nm{font-weight:700;font-size:14.5px}
+  .card .pill{margin-inline-start:auto;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#1d2b45;color:var(--blue)}
+  .card .nums{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .card .nums b{color:var(--ink);font-weight:700}
+  .grades{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:none}
+  .grades.open{display:block}
+.frow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(37,50,77,.55);font-size:13px}
+.frow:last-child{border-bottom:0}
+.fl{color:var(--muted);flex:0 0 auto}
+.fv{font-weight:600;text-align:left;unicode-bidi:plaintext;word-break:break-word;min-width:0}
+.fv a{color:var(--ink);text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.35)}
+.why{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.fsec{margin-bottom:6px}
+table.rt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.ntw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.nt{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px;table-layout:auto}
+table.nt th{color:#facc15;font-weight:900;padding:5px 2px;border-bottom:1px solid rgba(37,50,77,.8);font-size:9px;letter-spacing:-0.3px;text-align:center;line-height:1.2;overflow:visible;white-space:nowrap;-webkit-text-stroke:0.55px #facc15}
+table.nt th:first-child{text-align:right;font-size:10.5px;font-weight:900;width:1%;white-space:nowrap}
+table.nt td{padding:6px 0;border-bottom:1px solid rgba(37,50,77,.45);text-align:center;font-size:12px;font-weight:700;white-space:nowrap}
+table.nt td:first-child{text-align:right;font-size:11px;white-space:nowrap;font-weight:400}
+table.nt td.z{color:rgba(160,175,200,.45)}
+.nyt{color:#facc15;font-weight:900;-webkit-text-stroke:0.3px #facc15}
+table.nt th.nyt{color:#facc15;font-weight:900}
+table.nt tr.grp td{background:rgba(255,255,255,.06);font-weight:700;color:var(--ink);text-align:right;font-size:11.5px;padding-top:7px}
+table.nt tr.rep th{background:rgba(255,255,255,.03);border-bottom:1px solid rgba(37,50,77,.7);padding:3px 0}
+table.nt tr.sub td{background:rgba(255,255,255,.05);font-weight:700;color:var(--ink)}
+table.nt tr.sub td:first-child,table.nt tr.grand td:first-child{font-size:10px;white-space:nowrap}
+table.nt tr.grand td{background:rgba(255,255,255,.09);font-weight:700;color:var(--ink)}
+table.nt tr.split td{background:rgba(255,255,255,.03);font-weight:700;color:var(--ink);font-size:11.5px}
+table.nt tr.split td:first-child{font-size:10px;white-space:nowrap}
+table.nt tr.split .slab{display:inline-flex;align-items:center;gap:4px}
+table.nt tr.split .dot{margin-inline-end:0}
+table.rt th{color:var(--muted);font-weight:600;padding:5px 4px;border-bottom:1px solid rgba(37,50,77,.8);font-size:11px}
+table.rt td{padding:6px 4px;border-bottom:1px solid rgba(37,50,77,.45)}
+table.rt td:first-child{text-align:right}
+table.rt td.money,table.rt th:not(:first-child){text-align:left;white-space:nowrap}
+table.rt tr.sub td{background:rgba(255,255,255,.05);font-weight:700}
+table.rt tr.grand td{background:rgba(255,255,255,.09);font-weight:700;color:var(--ink)}
+table.rt tr.grand td{background:rgba(255,255,255,.09)}
+.top-row.total{border-top:1px solid rgba(37,50,77,.9);margin-top:4px;padding-top:10px}
+.note{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.fh{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
+  .grade{font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(37,50,77,.6)}
+  .grade .grow{display:flex;gap:10px;align-items:baseline}
+  .grade .gc{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:11px;color:var(--muted)}
+  .grade .gc > span{white-space:nowrap;display:inline-flex;align-items:center}
+  .grade .gc b{color:var(--ink);font-weight:800;margin-inline-start:5px}
+  .grade:last-child{border-bottom:0}
+  .grade .gn{flex:1}
+  .grade .gv{color:var(--muted);white-space:nowrap}
+  .grade .gv b{color:var(--ink)}
+  .top-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .top-row:last-child{border-bottom:0}
+  .rank{width:24px;height:24px;border-radius:8px;background:#1d2b45;color:var(--blue);
+    display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:0 0 auto}
+  .top-row .nm{font-weight:600;font-size:13.5px}
+  .top-row .mt{font-size:11px;color:var(--muted)}
+  .av{width:40px;height:40px;border-radius:50%;background:#1b2740;color:#dbe6fb;display:inline-flex;
+      align-items:center;justify-content:center;font-weight:900;font-size:13px;flex:0 0 40px;
+      border:1.5px solid #2b3b58;overflow:hidden;letter-spacing:0}
+  .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  .av.big{width:104px;height:104px;flex-basis:104px;font-size:30px;border-width:2px;cursor:pointer}
+  .emphead{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0 14px}
+  .emphead .back{position:absolute;inset-inline-start:0;top:2px}
+  .emphead .sname{font-size:18px;text-align:center;line-height:1.35}
+  .emphead .smeta{text-align:center;font-size:12.5px}
+  .lb{position:fixed;inset:0;background:#050b14;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:120;padding:20px}
+  .lb.on{display:flex}
+  .lb img{width:86vw;max-width:420px;height:auto;border-radius:18px;border:1px solid #24334f;box-shadow:0 14px 50px rgba(0,0,0,.65)}
+  .lb .cap{color:#dbe6fb;font-size:14px;font-weight:800;text-align:center}
+  .lb .hint{color:#8fa3c4;font-size:11.5px}
+  .erow .mt{line-height:1.5}
+  .top-row .amt{margin-inline-start:auto;color:var(--red);font-weight:800;font-size:13px;white-space:nowrap}
+  .shead{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+  .back{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
+  .sname{font-size:16px;font-weight:800}
+  .smeta{font-size:12px;color:var(--muted)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+  .chip{font-size:11.5px;padding:4px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+  .chip.ok{color:#86efac;border-color:#1d4d2f;background:#0f2a1b}
+  .chip.bad{color:#fca5a5;border-color:#5b2020;background:#2a1414}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  th,td{text-align:right;padding:8px 4px;border-bottom:1px solid rgba(37,50,77,.7);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:11.5px}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 0}
+  .load{text-align:center;color:var(--muted);padding:30px 0;font-size:13px}
+  .err{background:#2a1414;border:1px solid #5b2020;color:#fca5a5;border-radius:12px;padding:12px;font-size:13px}
+  footer{text-align:center;color:#5b6b88;font-size:11px;margin-top:22px}
+  .hidden{display:none!important}
+  .money{direction:ltr;unicode-bidi:isolate}
+  .chip.tel{color:#93c5fd;border-color:#1e3a5f;background:#12243a;text-decoration:none}
+  #gate{position:fixed;inset:0;z-index:99;background:linear-gradient(180deg,#0b1220,#0e1626);
+    display:flex;align-items:center;justify-content:center;padding:26px}
+  #gate .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:22px}
+  #gate .ic{width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:block;object-fit:cover;
+    box-shadow:0 0 0 1px rgba(255,255,255,.10)}
+  #gate h2{font-size:17px;margin:0 0 4px;text-align:center}
+  #gate p{color:var(--muted);font-size:12.5px;text-align:center;margin:0 0 16px}
+  #gate input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-size:16px;outline:none;font-family:inherit;text-align:center}
+  #gate button{width:100%;margin-top:12px;padding:13px;border-radius:12px;border:0;cursor:pointer;
+    background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:15px;font-weight:700;font-family:inherit}
+  #gate button:disabled{opacity:.6}
+  #pwerr{color:#fca5a5;font-size:12px;text-align:center;margin-top:10px;min-height:16px}
+
+  /* كل الأرقام في الموقع بولد — طلب أحمد */
+  .money{font-weight:800 !important}
+  table.rt td{font-weight:700}
+  table.rt th{font-weight:700}
+  table.nt td{font-weight:700}
+  .stamp{font-weight:700}
+  .stamp b{font-weight:800}
+  .dlegend{font-weight:700}
+  .dlegend b{font-weight:800}
+  .fv{font-weight:700}
+  .hb .v small{font-weight:700}
+  .mchart .bl{font-weight:700}
+  .mchart .yl{font-weight:700}
+  .lg{font-weight:600}
+  .lg b{font-weight:800}
+  .card .nums{font-weight:600}
+  .grade .gc{font-weight:600}
+  .res .mt{font-weight:600}
+  .top-row .amt{font-weight:800}
+  .kpi .val{font-weight:800}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="box">
+    <img class="ic" src="data:image/png;base64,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" alt="شعار مدارس أجيال الخفجي الأهلية">
+    <h2>بوابة رسوم الطلاب</h2>
+    <p>ادخل كلمة المرور للوصول إلى بيانات المدرسة</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+    <button id="pwbtn" onclick="submitPass()">دخول</button>
+    <div id="pwerr"></div>
+  </div>
+</div>
+
+<header>
+  <div class="hd">
+    <img class="logo" src="data:image/png;base64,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" alt="شعار مدارس أجيال الخفجي الأهلية">
+    <div>
+      <h1>رسوم الطلاب</h1>
+      <div class="sub">مدارس أجيال الخفجي الأهلية</div>
+    </div>
+    <div class="sp"></div>
+    <button class="iconbtn" onclick="hardRefresh()">تحديث</button>
+    <button class="iconbtn" onclick="logout()">خروج</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="search">
+    <input id="q" type="search" placeholder="ابحث باسم الطالب أو رقمه…" autocomplete="off">
+    <span class="mag">⌕</span>
+  </div>
+  <div class="results" id="results"></div>
+
+  <div id="home"><div id="dash" class="load">جارٍ التحميل…</div></div>
+  <div id="student" class="hidden"></div>
+  <div id="empcard" class="hidden"></div>
+  <div class="lb" id="lb" onclick="closeLb()">
+    <img id="lbimg" alt="">
+    <div class="cap" id="lbcap"></div>
+    <div class="hint">دوس في أي مكان للرجوع</div>
+  </div>
+
+  <footer>
+    بيانات من قاعدة رسوم المدرسة · تُحدَّث تلقائيًا<br>
+    <span style="opacity:.6">بوابة خاصة — مدارس أجيال الخفجي</span>
+  </footer>
+</div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxhh8PSfpbh9Q0LanPfOdc9Ygc40pKrfqebI9rEbsf02DVgSxnK7g9DgzD1I3spQwNUtQ/exec';
+var _seq = 0;
+function jsonp(params, cb){
+  var name = '__cb' + (++_seq);
+  var s = document.createElement('script');
+  var q = [];
+  for (var k in params) if (params.hasOwnProperty(k)) q.push(k + '=' + encodeURIComponent(params[k]));
+  q.push('cb=' + name);
+  window[name] = function(d){
+    try { delete window[name]; } catch(e) { window[name] = null; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+    cb(null, d);
+  };
+  s.onerror = function(){ cb(new Error('net')); };
+  s.src = API + '?' + q.join('&') + '&z=' + Date.now();
+  document.body.appendChild(s);
+}
+// Self-contained crypto for the fees portal (ES5, no dependencies):
+// SHA-256, HMAC-SHA256, PBKDF2-HMAC-SHA256, AES-256-CTR block, AES-256-GCM.
+// Verified against node:crypto vectors before shipping.
+
+var FE_SBOX = [
+  0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+  0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+  0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+  0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+  0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+  0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+  0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+  0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+  0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+  0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+  0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+  0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+  0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+  0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+  0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+  0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+];
+
+function fe_hex2bytes(h) {
+  var n = h.length >> 1, a = new Uint8Array(n), i;
+  for (i = 0; i < n; i++) a[i] = parseInt(h.substr(i * 2, 2), 16);
+  return a;
+}
+function fe_bytes2hex(a) {
+  var s = '', i, v;
+  for (i = 0; i < a.length; i++) { v = a[i]; s += (v < 16 ? '0' : '') + v.toString(16); }
+  return s;
+}
+function fe_utf8(s) {
+  var out = [], i, c, c2, cp;
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i);
+    if (c < 128) out.push(c);
+    else if (c < 2048) out.push(192 | (c >> 6), 128 | (c & 63));
+    else if (c < 55296 || c > 57343) out.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63));
+    else {
+      i++; c2 = s.charCodeAt(i);
+      cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));
+      out.push(240 | (cp >> 18), 128 | ((cp >> 12) & 63), 128 | ((cp >> 6) & 63), 128 | (cp & 63));
+    }
+  }
+  return new Uint8Array(out);
+}
+function fe_utf8decode(b) {
+  var s = '', i = 0, c, c2, c3, d2, d3, d4, cp;
+  while (i < b.length) {
+    c = b[i++];
+    if (c < 128) s += String.fromCharCode(c);
+    else if (c < 224) s += String.fromCharCode(((c & 31) << 6) | (b[i++] & 63));
+    else if (c < 240) { c2 = b[i++] & 63; c3 = b[i++] & 63; s += String.fromCharCode(((c & 15) << 12) | (c2 << 6) | c3); }
+    else {
+      d2 = b[i++] & 63; d3 = b[i++] & 63; d4 = b[i++] & 63;
+      cp = (((c & 7) << 18) | (d2 << 12) | (d3 << 6) | d4) - 0x10000;
+      s += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 1023));
+    }
+  }
+  return s;
+}
+function fe_b64enc(bytes) {
+  var CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', s = '', i;
+  for (i = 0; i < bytes.length; i += 3) {
+    var b0 = bytes[i], b1 = i + 1 < bytes.length ? bytes[i + 1] : -1, b2 = i + 2 < bytes.length ? bytes[i + 2] : -1;
+    s += CH.charAt(b0 >> 2);
+    s += CH.charAt(((b0 & 3) << 4) | (b1 < 0 ? 0 : b1 >> 4));
+    s += b1 < 0 ? '=' : CH.charAt(((b1 & 15) << 2) | (b2 < 0 ? 0 : b2 >> 6));
+    s += b2 < 0 ? '=' : CH.charAt(b2 & 63);
+  }
+  return s;
+}
+function fe_b64dec(str) {
+  var CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var clean = String(str).replace(/[^A-Za-z0-9+\/=]/g, ''), out = [], i, n = 0, bits = 0, c;
+  for (i = 0; i < clean.length; i++) {
+    c = clean.charAt(i);
+    if (c === '=') break;
+    n = (n << 6) | CH.indexOf(c); bits += 6;
+    if (bits >= 8) { bits -= 8; out.push((n >> bits) & 255); }
+  }
+  return new Uint8Array(out);
+}
+
+var FE_K = [
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+];
+
+function fe_sha256(msg) {
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var l = msg.length, total = ((l + 9 + 63) >> 6) << 6;
+  var m = new Uint8Array(total), i, j;
+  m.set(msg);
+  m[l] = 0x80;
+  var bits = l * 8, hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+  m[total - 8] = (hi >>> 24) & 255; m[total - 7] = (hi >>> 16) & 255;
+  m[total - 6] = (hi >>> 8) & 255; m[total - 5] = hi & 255;
+  m[total - 4] = (lo >>> 24) & 255; m[total - 3] = (lo >>> 16) & 255;
+  m[total - 2] = (lo >>> 8) & 255; m[total - 1] = lo & 255;
+  var w = new Array(64);
+  for (var off = 0; off < total; off += 64) {
+    for (i = 0; i < 16; i++) {
+      j = off + i * 4;
+      w[i] = ((m[j] << 24) | (m[j + 1] << 16) | (m[j + 2] << 8) | m[j + 3]) | 0;
+    }
+    for (i = 16; i < 64; i++) {
+      var s0 = ((w[i-15] >>> 7) | (w[i-15] << 25)) ^ ((w[i-15] >>> 18) | (w[i-15] << 14)) ^ (w[i-15] >>> 3);
+      var s1 = ((w[i-2] >>> 17) | (w[i-2] << 15)) ^ ((w[i-2] >>> 19) | (w[i-2] << 13)) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (i = 0; i < 64; i++) {
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var ch = (e & f) ^ ((~e) & g);
+      var t1 = (h + S1 + ch + FE_K[i] + w[i]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var mj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  var out = new Uint8Array(32);
+  for (i = 0; i < 8; i++) {
+    out[i*4] = (H[i] >>> 24) & 255; out[i*4+1] = (H[i] >>> 16) & 255;
+    out[i*4+2] = (H[i] >>> 8) & 255; out[i*4+3] = H[i] & 255;
+  }
+  return out;
+}
+
+function fe_concat(a, b) {
+  var o = new Uint8Array(a.length + b.length);
+  o.set(a); o.set(b, a.length);
+  return o;
+}
+
+function fe_hmac(key, msg) {
+  var block = 64, k = key, i;
+  if (k.length > block) k = fe_sha256(k);
+  var ipad = new Uint8Array(block), opad = new Uint8Array(block);
+  for (i = 0; i < block; i++) { ipad[i] = 0x36; opad[i] = 0x5c; }
+  for (i = 0; i < k.length; i++) { ipad[i] ^= k[i]; opad[i] ^= k[i]; }
+  return fe_sha256(fe_concat(opad, fe_sha256(fe_concat(ipad, msg))));
+}
+
+function fe_pbkdf2(pwBytes, salt, iterations, dkLen) {
+  var out = new Uint8Array(dkLen), blocks = Math.ceil(dkLen / 32), b, i, j;
+  for (b = 1; b <= blocks; b++) {
+    var ib = new Uint8Array(salt.length + 4);
+    ib.set(salt);
+    ib[salt.length] = (b >>> 24) & 255; ib[salt.length+1] = (b >>> 16) & 255;
+    ib[salt.length+2] = (b >>> 8) & 255; ib[salt.length+3] = b & 255;
+    var u = fe_hmac(pwBytes, ib), t = new Uint8Array(u);
+    for (i = 1; i < iterations; i++) {
+      u = fe_hmac(pwBytes, u);
+      for (j = 0; j < 32; j++) t[j] ^= u[j];
+    }
+    for (j = 0; j < 32 && (b - 1) * 32 + j < dkLen; j++) out[(b - 1) * 32 + j] = t[j];
+  }
+  return out;
+}
+
+// ---- AES-256 ----
+function fe_xtime(a) { return ((a << 1) ^ ((a & 0x80) ? 0x1b : 0)) & 0xff; }
+function fe_mul(a, b) {
+  var r = 0, i;
+  for (i = 0; i < 8; i++) {
+    if (b & 1) r ^= a;
+    a = fe_xtime(a);
+    b >>= 1;
+  }
+  return r & 0xff;
+}
+
+function fe_aesExpand(key) {
+  var Nk = 8, Nr = 14, w = [], i, temp, rcon = 1, t;
+  for (i = 0; i < Nk; i++) {
+    w.push([key[i*4], key[i*4+1], key[i*4+2], key[i*4+3]]);
+  }
+  for (i = Nk; i < 4 * (Nr + 1); i++) {
+    temp = w[i-1].slice();
+    if (i % Nk === 0) {
+      temp.push(temp.shift());
+      temp = [FE_SBOX[temp[0]] ^ rcon, FE_SBOX[temp[1]], FE_SBOX[temp[2]], FE_SBOX[temp[3]]];
+      rcon = fe_xtime(rcon);
+    } else if (i % Nk === 4) {
+      temp = [FE_SBOX[temp[0]], FE_SBOX[temp[1]], FE_SBOX[temp[2]], FE_SBOX[temp[3]]];
+    }
+    w.push([w[i-Nk][0] ^ temp[0], w[i-Nk][1] ^ temp[1], w[i-Nk][2] ^ temp[2], w[i-Nk][3] ^ temp[3]]);
+  }
+  return w;
+}
+
+function fe_aesEncryptBlock(w, input) {
+  var s = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], r, i, j, tmp;
+  for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) s[i][j] = input[i + 4 * j];
+  for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) s[i][j] ^= w[j][i];
+  for (r = 1; r <= 14; r++) {
+    for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) s[i][j] = FE_SBOX[s[i][j]];
+    // ShiftRows: row i shifted left by i
+    for (i = 1; i < 4; i++) {
+      tmp = s[i].slice();
+      for (j = 0; j < 4; j++) s[i][j] = tmp[(j + i) % 4];
+    }
+    if (r !== 14) {
+      for (j = 0; j < 4; j++) {
+        var a0 = s[0][j], a1 = s[1][j], a2 = s[2][j], a3 = s[3][j];
+        s[0][j] = fe_mul(a0, 2) ^ fe_mul(a1, 3) ^ a2 ^ a3;
+        s[1][j] = a0 ^ fe_mul(a1, 2) ^ fe_mul(a2, 3) ^ a3;
+        s[2][j] = a0 ^ a1 ^ fe_mul(a2, 2) ^ fe_mul(a3, 3);
+        s[3][j] = fe_mul(a0, 3) ^ a1 ^ a2 ^ fe_mul(a3, 2);
+      }
+    }
+    for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) s[i][j] ^= w[r * 4 + j][i];
+  }
+  var out = new Uint8Array(16);
+  for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) out[i + 4 * j] = s[i][j];
+  return out;
+}
+
+function fe_gf128mul(X, H) {
+  var Z = new Uint8Array(16), V = new Uint8Array(H), i, j, bit, lsb;
+  for (i = 0; i < 128; i++) {
+    bit = (X[i >> 3] >>> (7 - (i & 7))) & 1;
+    if (bit) for (j = 0; j < 16; j++) Z[j] ^= V[j];
+    lsb = V[15] & 1;
+    for (j = 15; j > 0; j--) V[j] = ((V[j] >>> 1) | ((V[j-1] & 1) << 7)) & 255;
+    V[0] = V[0] >>> 1;
+    if (lsb) V[0] ^= 0xe1;
+  }
+  return Z;
+}
+
+function fe_pad16(b) {
+  var r = b.length % 16;
+  if (r === 0) return b;
+  var o = new Uint8Array(b.length + (16 - r));
+  o.set(b);
+  return o;
+}
+
+function fe_ghash(H, data) {
+  var Y = new Uint8Array(16), i, j, blk;
+  for (i = 0; i < data.length; i += 16) {
+    blk = new Uint8Array(16);
+    for (j = 0; j < 16 && i + j < data.length; j++) blk[j] = data[i + j];
+    for (j = 0; j < 16; j++) Y[j] ^= blk[j];
+    Y = fe_gf128mul(Y, H);
+  }
+  return Y;
+}
+
+function fe_gcmCore(keyBytes, iv, input, aad, encrypt) {
+  var w = fe_aesExpand(keyBytes);
+  var H = fe_aesEncryptBlock(w, new Uint8Array(16));
+  var j0 = new Uint8Array(16), i, j, k;
+  j0.set(iv);
+  j0[15] = 1;
+  var ct = input;
+  if (encrypt) {
+    ct = new Uint8Array(input.length);
+    var ctr = new Uint8Array(j0), ks;
+    for (i = 0; i < input.length; i += 16) {
+      for (k = 15; k >= 12; k--) { ctr[k] = (ctr[k] + 1) & 255; if (ctr[k] !== 0) break; }
+      ks = fe_aesEncryptBlock(w, ctr);
+      for (j = 0; j < 16 && i + j < input.length; j++) ct[i + j] = input[i + j] ^ ks[j];
+    }
+  }
+  var lenBlock = new Uint8Array(16);
+  var abits = aad.length * 8, cbits = ct.length * 8;
+  lenBlock[4] = (abits >>> 24) & 255; lenBlock[5] = (abits >>> 16) & 255;
+  lenBlock[6] = (abits >>> 8) & 255; lenBlock[7] = abits & 255;
+  lenBlock[12] = (cbits >>> 24) & 255; lenBlock[13] = (cbits >>> 16) & 255;
+  lenBlock[14] = (cbits >>> 8) & 255; lenBlock[15] = cbits & 255;
+  var S = fe_ghash(H, fe_concat(fe_concat(fe_pad16(aad), fe_pad16(ct)), lenBlock));
+  var tag = fe_aesEncryptBlock(w, j0);
+  for (i = 0; i < 16; i++) tag[i] ^= S[i];
+  if (encrypt) return { ct: ct, tag: tag };
+  return tag;
+}
+
+function fe_gcmEncrypt(keyBytes, iv, plaintext, aad) {
+  return fe_gcmCore(keyBytes, iv, plaintext, aad, true);
+}
+
+function fe_gcmDecrypt(keyBytes, iv, ct, tag, aad) {
+  var t = fe_gcmCore(keyBytes, iv, ct, aad, false);
+  var i, diff = 0;
+  for (i = 0; i < 16; i++) diff |= (t[i] ^ tag[i]);
+  if (diff !== 0) return null;
+  var w = fe_aesExpand(keyBytes);
+  var j0 = new Uint8Array(16), ctr, ks, out = new Uint8Array(ct.length), j, k;
+  j0.set(iv);
+  j0[15] = 1;
+  ctr = new Uint8Array(j0);
+  for (i = 0; i < ct.length; i += 16) {
+    for (k = 15; k >= 12; k--) { ctr[k] = (ctr[k] + 1) & 255; if (ctr[k] !== 0) break; }
+    ks = fe_aesEncryptBlock(w, ctr);
+    for (j = 0; j < 16 && i + j < ct.length; j++) out[i + j] = ct[i + j] ^ ks[j];
+  }
+  return out;
+}
+
+function sha256hex(str){ return fe_bytes2hex(fe_sha256(fe_utf8(String(str)))); }
+
+
+var KEY = '';
+try { KEY = localStorage.getItem('fees_key') || ''; } catch(e) { KEY = ''; }
+function hexToBytes(h){ var a = new Uint8Array(32); for (var i = 0; i < 32; i++) a[i] = parseInt(h.substr(i*2, 2), 16); return a; }
+function utf8decode(bytes){
+  var s = '', i = 0;
+  while (i < bytes.length){
+    var c = bytes[i++];
+    if (c < 128) s += String.fromCharCode(c);
+    else if (c < 224) s += String.fromCharCode(((c & 31) << 6) | (bytes[i++] & 63));
+    else if (c < 240) { var c2 = bytes[i++] & 63, c3 = bytes[i++] & 63; s += String.fromCharCode(((c & 15) << 12) | (c2 << 6) | c3); }
+    else { var d2 = bytes[i++] & 63, d3 = bytes[i++] & 63, d4 = bytes[i++] & 63;
+      var cp = (((c & 7) << 18) | (d2 << 12) | (d3 << 6) | d4) - 0x10000;
+      s += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 1023)); }
+  }
+  return s;
+}
+function decryptBlob(obj, keyHex){
+  try {
+    if (Number(obj.v) === 2) {
+      var salt = fe_b64dec(obj.salt), iv = fe_b64dec(obj.iv);
+      var iters = Number(obj.it) || 100000;
+      var key = fe_pbkdf2(fe_utf8(String(keyHex)), salt, iters, 32);
+      var raw = fe_b64dec(obj.d);
+      if (raw.length < 17) return null;
+      var ct = raw.subarray(0, raw.length - 16), tag = raw.subarray(raw.length - 16);
+      var pt = fe_gcmDecrypt(key, iv, ct, tag, fe_utf8('v2'));
+      if (!pt) return null;
+      return JSON.parse(fe_utf8decode(pt));
+    }
+    var bytes = fe_b64dec(obj.d);
+    var out = new Uint8Array(bytes.length), block = 0;
+    for (var b = 0; b < bytes.length; b += 32){
+      var ks = hexToBytes(sha256hex(keyHex + ':' + block));
+      block++;
+      for (var j = 0; j < 32 && b + j < bytes.length; j++) out[b + j] = bytes[b + j] ^ ks[j];
+    }
+    return JSON.parse(utf8decode(out));
+  } catch (e) { return null; }
+}
+var API = 'https://script.google.com/macros/s/AKfycbxhh8PSfpbh9Q0LanPfOdc9Ygc40pKrfqebI9rEbsf02DVgSxnK7g9DgzD1I3spQwNUtQ/exec';
+var JN = 0;
+/* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
+function apiJsonp(params, cb){
+  var name = 'jp' + (++JN) + '_' + Date.now();
+  var done = false, sc = document.createElement('script'), timer;
+  function finish(o){
+    if (done) return; done = true;
+    clearTimeout(timer);
+    try { delete window[name]; } catch(e){ window[name] = undefined; }
+    if (sc.parentNode) sc.parentNode.removeChild(sc);
+    cb(o || { ok: false, error: 'empty' });
+  }
+  window[name] = function(o){ finish(o); };
+  timer = setTimeout(function(){ finish({ ok: false, error: 'timeout' }); }, 30000);
+  sc.onerror = function(){ finish({ ok: false, error: 'net' }); };
+  sc.src = API + '?cb=' + name + params;
+  document.body.appendChild(sc);
+}
+function serverLogin(h, cb){
+  apiJsonp('&api=login&h=' + encodeURIComponent(h), function(r){
+    if (r && r.ok && r.token) { TOK = r.token; try { localStorage.setItem('fees_tok', r.token); } catch(e){} cb(true, ''); }
+    else cb(false, (r && r.error) || 'net');
+  });
+}
+function fetchData(cb){
+  apiJsonp('&api=data&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok && r.student && r.student.rows) { cb('ok', r); return; }
+    if (r && r.error === 'auth') { cb('auth', null); return; }
+    cb('err', null);
+  });
+}
+
+var RAW = null, M = null, TAB = 'schools';
+/* صور الموظفين: ملف مشفّر منفصل، بيتحمّل أول ما يفتح تاب الموظفين */
+var PHOTOS = {}, PHOTOS_LOADED = false, PHOTOS_FAIL = false, PHOTOS_WAIT = [];
+function loadPhotos(cb){
+  if (cb) PHOTOS_WAIT.push(cb);
+  if (PHOTOS_LOADED || PHOTOS_FAIL) { var w = PHOTOS_WAIT; PHOTOS_WAIT = []; w.forEach(function(f){ try { f(); } catch(e) {} }); return; }
+  if (PHOTOS_BUSY) return;
+  PHOTOS_BUSY = true;
+  apiJsonp('&api=photos&t=' + encodeURIComponent(TOK), function(obj){
+    PHOTOS_BUSY = false;
+    var d = (obj && obj.ok) ? decryptBlob(obj, KEY) : null;
+    if (d && d.p){ PHOTOS = d.p; PHOTOS_LOADED = true; } else { PHOTOS_FAIL = true; }
+    var w = PHOTOS_WAIT; PHOTOS_WAIT = [];
+    w.forEach(function(f){ try { f(); } catch(e) {} });
+  });
+}
+var PHOTOS_BUSY = false;
+var TOK = '';
+try { TOK = localStorage.getItem('fees_tok') || ''; } catch(e) { TOK = ''; }
+
+function showGate(){ document.getElementById('gate').style.display = 'flex'; }
+function hideGate(){ document.getElementById('gate').style.display = 'none'; }
+function logout(){
+  TOK = ''; RAW = null; M = null;
+  KEY = '';
+  try { localStorage.removeItem('fees_tok'); localStorage.removeItem('fees_key'); } catch(e) {}
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('student').classList.add('hidden');
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('dash').innerHTML = '';
+  showGate();
+}
+function submitPass(){
+  var el = document.getElementById('pw');
+  var v = el.value;
+  var btn = document.getElementById('pwbtn');
+  var err = document.getElementById('pwerr');
+  if (!v){ err.textContent = 'اكتب كلمة المرور'; return; }
+  btn.disabled = true; btn.textContent = 'جارٍ التحقق…'; err.textContent = '';
+  var h;
+  try { h = sha256hex(String(v).trim()); } catch (e1) { btn.disabled = false; btn.textContent = 'دخول'; err.textContent = 'تعذّر تحميل البيانات'; return; }
+  serverLogin(h, function(ok, why){
+    if (!ok){
+      btn.disabled = false; btn.textContent = 'دخول';
+      if (why === 'bad') err.textContent = 'كلمة المرور غلط';
+      else if (why === 'slow') err.textContent = 'محاولات كتير — استنى شوية وجرّب تاني';
+      else err.textContent = 'تعذّر الاتصال — جرّب تاني';
+      return;
+    }
+    fetchData(function(state, d){
+      btn.disabled = false; btn.textContent = 'دخول';
+      if (state === 'ok'){
+        KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
+        RAW = d; M = buildModel(d); el.value = ''; hideGate(); renderDash(); return;
+      }
+      err.textContent = 'تعذّر تحميل البيانات — جرّب تحديث الصفحة';
+    });
+  });
+}
+
+/* ترتيب الصفوف: الأول ← السادس، والمتخرج آخر المرحلة */
+function gradeRank(name){
+  /* نوحّد الهمزات والألف المقصورة عشان أسماء الصفوف تترتب مهما كتبت */
+  var n = String(name || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  if (n.indexOf('متخرج') !== -1) return 90;
+  var ord = [['الاول',1],['الثاني',2],['الثالث',3],['الرابع',4],['الخامس',5],['السادس',6]];
+  for (var i = 0; i < ord.length; i++){
+    if (n.indexOf(ord[i][0]) !== -1) return ord[i][1];
+  }
+  return 50;
+}
+function money(n){ n = Math.round(Number(n)||0); return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/* مفتاح اللون: نقطة + الكلمة + الرقم اللي اللون بيقصده */
+function lg(dot, label, valHtml){
+  return '<span><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '<b class="money">' + valHtml + '</b></span>';
+}
+function lgN(dot, label, n){
+  return '<span><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '<b>' + n + '</b></span>';
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+
+/* زر التحديث بيجيب الصفحة نفسها من السيرفر من غير كاش (GitHub بيدي max-age=600) */
+function hardRefresh(){
+  try { location.replace(location.pathname + '?t=' + Date.now()); }
+  catch (e) { location.reload(); }
+}
+
+function load(force){
+  if (!KEY && !TOK){ showGate(); return; }
+  if (RAW && !force){ renderDash(); return; }
+  document.getElementById('dash').innerHTML = '<div class="load">جارٍ التحميل…</div>';
+  function show(d){ RAW = d; M = buildModel(d); hideGate(); renderDash(); }
+  function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — جرّب تحديث الصفحة</div>'; }
+  function relogin(){
+    if (!KEY){ logout(); return; }
+    serverLogin(KEY, function(ok){
+      if (!ok){ logout(); return; }
+      fetchData(function(state, d){ if (state === 'ok') show(d); else failed(); });
+    });
+  }
+  if (!TOK){ relogin(); return; }
+  fetchData(function(state, d){
+    if (state === 'ok'){ show(d); return; }
+    if (state === 'auth'){ relogin(); return; }
+    failed();
+  });
+}
+
+function mapOf(t){
+  var m = {};
+  if (!t || !t.rows) return m;
+  t.rows.forEach(function(r){ var k = String(r[0]).trim(); if (k !== '' && !m[k]) m[k] = String(r[1]).trim(); });
+  return m;
+}
+
+function str(v){ return v == null ? '' : String(v).trim(); }
+function reader(t){
+  var idx = null;
+  if (t && t.head && t.head.length){
+    idx = {};
+    t.head.forEach(function(h, i){ idx[String(h).trim().toLowerCase()] = i; });
+  }
+  return function(r, name, pos){
+    if (idx){
+      var i = idx[String(name).toLowerCase()];
+      if (i == null) return undefined;
+      return r[i];
+    }
+    return (pos == null) ? undefined : r[pos];
+  };
+}
+
+function buildModel(d){
+  var schoolN = mapOf(d.school), gradeN = mapOf(d.grade), classN = mapOf(d.klass),
+      stateN = mapOf(d.status), payN = mapOf(d.pay_type), natN = mapOf(d.nationality);
+  var S = [], bySer = {}, schools = {}, totals = {req:0,paid:0,rest:0,n:0,paidOff:0,due:0}, top = [];
+
+  var rd = reader(d.student);
+  d.student.rows.forEach(function(r){
+    var ser = str(rd(r,'student_ser',0));
+    if (!ser) return;
+    var raw = {};
+    if (d.student.head) d.student.head.forEach(function(h, i){ raw[String(h).trim()] = r[i]; });
+    var o = {
+      ser: ser, name: str(rd(r,'student_name',1)),
+      school: schoolN[str(rd(r,'school_code',2))] || ('مدرسة ' + str(rd(r,'school_code',2))),
+      grade: gradeN[str(rd(r,'grade_code',3))] || ('صف ' + str(rd(r,'grade_code',3))),
+      klass: classN[str(rd(r,'class_code',4))] || ('فصل ' + str(rd(r,'class_code',4))),
+      req: num(rd(r,'tot_rosoom',5)), paid: num(rd(r,'tot_pay',6)), rest: num(rd(r,'rest',7)),
+      state: stateN[str(rd(r,'state_code',8))] || ('حالة ' + str(rd(r,'state_code',8))),
+      halat: str(rd(r,'halat_altasdid',9)),
+      rosoom: num(rd(r,'rosoom',10)), bus: num(rd(r,'bus',11)), lastYear: num(rd(r,'last_year',12)),
+      mobil: str(rd(r,'mobil',15)),
+      fatherNo: str(rd(r,'father_no',16)),
+      raw: raw
+    };
+    o.curGross = o.rosoom + o.bus;
+    var dbDisc = rd(r, 'owner', -1);
+    if (dbDisc !== undefined && String(dbDisc).trim() !== '') {
+      o.disc = num(dbDisc);
+    } else {
+      o.disc = Math.min(o.curGross, (o.curGross + o.lastYear) - o.req);
+    }
+    o.curNet = o.curGross - o.disc;
+    o.prev = o.lastYear;
+    o.ratio = o.req > 0 ? Math.round(o.paid / o.req * 100) : 0;
+    /* خارج المدارس وما عليهوش رسوم: مايتحسبش في أي عدد — بس فلوسه تفضل في إجماليات الفلوس */
+    o.outF = statusInGroup(o.state, 'out');
+    o.counted = !(o.outF && o.rest <= 0.5);
+    S.push(o); bySer[ser] = o;
+
+    totals.req += o.req; totals.paid += o.paid; totals.rest += o.rest; totals.n++;
+    totals.curNet = (totals.curNet || 0) + o.curNet;
+    /* رسوم السنة الحالية بنفس تعريف تقرير الأكسس: tot_rosoom - last_year (القيمة المخزنة، مش معاد حسابها) */
+    totals.curFees = (totals.curFees || 0) + (o.req - o.prev);
+    totals.prev = (totals.prev || 0) + o.prev;
+    totals.disc = (totals.disc || 0) + o.disc;
+    if (o.rest <= 0.5) { if (o.counted) totals.paidOff++; } else { totals.due++; top.push(o); }
+
+    var sc = o.school;
+    if (!schools[sc]) schools[sc] = { name: sc, req:0, paid:0, rest:0, n:0, gmap:{},
+                                      inN:0, outN:0, inRest:0, outRest:0 };
+    var s = schools[sc];
+    s.req += o.req; s.paid += o.paid; s.rest += o.rest; if (o.counted) s.n++;
+    /* خارج المرحلة: بس اللي لسه عليهم متبقي — اللي خلص مايتحسبش */
+    if (!s.gmap[o.grade]) s.gmap[o.grade] = { name: o.grade, req:0, paid:0, rest:0, n:0, inN:0, outN:0 };
+    var g = s.gmap[o.grade];
+    g.req += o.req; g.paid += o.paid; g.rest += o.rest; if (o.counted) g.n++;
+    /* نفس قاعدة شريط المرحلة: خارج = حالته خارج المدارس وعليه متبقي */
+    if (o.outF) { if (o.rest > 0.5) { s.outN++; s.outRest += o.rest; g.outN++; g.outRest = (g.outRest || 0) + o.rest; } }
+    else { s.inN++; s.inRest += o.rest; g.inN++; g.inRest = (g.inRest || 0) + o.rest; }
+  });
+
+  var schoolList = Object.keys(schools).map(function(k){
+    var s = schools[k];
+    s.ratio = s.req > 0 ? Math.round(s.paid / s.req * 100) : 0;
+    s.grades = Object.keys(s.gmap).map(function(gk){
+      var g = s.gmap[gk];
+      g.ratio = g.req > 0 ? Math.round(g.paid / g.req * 100) : 0;
+      return g;
+    }).sort(function(a,b){
+      var d = gradeRank(a.name) - gradeRank(b.name);
+      return d !== 0 ? d : (b.req - a.req);
+    });
+    return s;
+  }).sort(function(a,b){ return b.req - a.req; });
+
+  top.sort(function(a,b){ return b.rest - a.rest; });
+
+  var payBySer = {}, years = {}, ptMap = {}, monthMap = {};
+  var rp = reader(d.payment);
+  d.payment.rows.forEach(function(r){
+    var ser = str(rp(r,'student_ser',0));
+    if (!ser) return;
+    var amt = num(rp(r,'amount',3)), y = str(rp(r,'year_code',4));
+    var p = { receipt: str(rp(r,'reciept_no',1)), date: fmtDate(str(rp(r,'reciept_date',2))), amount: amt,
+              year: y, type: payN[str(rp(r,'pay_type_code',5))] || str(rp(r,'pay_type_code',5)) };
+    if (!payBySer[ser]) payBySer[ser] = [];
+    payBySer[ser].push(p);
+    if (y){ if (!years[y]) years[y] = { year:y, amount:0, count:0 }; years[y].amount += amt; years[y].count++; }
+    if (PREV_YEARS[String(y).trim()]) totals.prevPaid = (totals.prevPaid || 0) + amt;
+    var mdate = fmtDate(str(rp(r,'reciept_date',2)));
+    if (/^[0-9]{4}-[0-9]{2}/.test(mdate)){
+      var mk = mdate.slice(0, 7);
+      if (!monthMap[mk]) monthMap[mk] = { key: mk, n: 0, amount: 0 };
+      monthMap[mk].n++; monthMap[mk].amount += amt;
+    }
+    var pt = str(rp(r,'pay_type_code',5));
+    if (pt){
+      if (!ptMap[pt]) ptMap[pt] = { code: pt, name: payN[pt] || pt, n: 0, amount: 0 };
+      ptMap[pt].n++; ptMap[pt].amount += amt;
+    }
+  });
+  var payTypeList = Object.keys(ptMap).map(function(k){ return ptMap[k]; })
+    .sort(function(a,b){ return b.amount - a.amount; });
+
+  var monthList = [];
+  var mkeys = Object.keys(monthMap).sort();
+  if (mkeys.length){
+    var a0 = mkeys[0].split('-'), b0 = mkeys[mkeys.length - 1].split('-');
+    var yy = +a0[0], mm = +a0[1], ey = +b0[0], em = +b0[1];
+    while (yy < ey || (yy === ey && mm <= em)){
+      var kk = yy + '-' + (mm < 10 ? '0' + mm : '' + mm);
+      var src2 = monthMap[kk];
+      monthList.push({ key: kk, y: yy, m: mm, n: src2 ? src2.n : 0, amount: src2 ? src2.amount : 0 });
+      mm++; if (mm > 12){ mm = 1; yy++; }
+    }
+  }
+
+  var yearList = Object.keys(years).map(function(k){ return years[k]; })
+    .sort(function(a,b){ return Number(b.year) - Number(a.year); });
+
+  totals.ratio = totals.req > 0 ? Math.round(totals.paid / totals.req * 100) : 0;
+  /* متأخرات السنوات السابقة = رسوم العام السابق - المسدد عليها (سنة 1)، مش إجمالي الرسوم */
+  totals.prevDue = (totals.prev || 0) - (totals.prevPaid || 0);
+
+  var stMap = {}, byStatus = {}, stMapOut = {}, byStatusOut = {};
+  S.forEach(function(o){
+    var k = o.state || '-';
+    if (!stMap[k]) stMap[k] = { name: k, n: 0, req: 0, paid: 0, rest: 0 };
+    var t2 = stMap[k];
+    t2.n++; t2.req += o.req; t2.paid += o.paid; t2.rest += o.rest;
+    if (!byStatus[k]) byStatus[k] = [];
+    byStatus[k].push(o);
+    /* خارج المدارس: بس اللي لسه عليهم متبقي */
+    if (statusInGroup(o.state, 'out') && o.rest > 0.5){
+      if (!stMapOut[k]) stMapOut[k] = { name: k, n: 0, req: 0, paid: 0, rest: 0 };
+      var t4 = stMapOut[k];
+      t4.n++; t4.req += o.req; t4.paid += o.paid; t4.rest += o.rest;
+      if (!byStatusOut[k]) byStatusOut[k] = [];
+      byStatusOut[k].push(o);
+    }
+  });
+  var statusList = Object.keys(stMap).map(function(k){
+    var t3 = stMap[k];
+    t3.ratio = t3.req > 0 ? Math.round(t3.paid / t3.req * 100) : 0;
+    t3.key = k;
+    return t3;
+  }).sort(function(a,b){ return b.rest - a.rest; });
+  var statusListOut = Object.keys(stMapOut).map(function(k){
+    var t5 = stMapOut[k];
+    t5.ratio = t5.req > 0 ? Math.round(t5.paid / t5.req * 100) : 0;
+    t5.key = k;
+    return t5;
+  }).sort(function(a,b){ return b.rest - a.rest; });
+  Object.keys(byStatus).forEach(function(k){
+    byStatus[k].sort(function(a,b){ return b.rest - a.rest; });
+  });
+
+  var gmap = {};
+  function gslot(code, name, school){
+    if (!gmap[code]) gmap[code] = { code: code, name: name, school: school,
+                                    curFees: 0, prevFees: 0, curPaid: 0, prevPaid: 0 };
+    return gmap[code];
+  }
+  S.forEach(function(o){
+    var g = gslot(o.raw && o.raw['grade_code'] != null ? String(o.raw['grade_code']).trim() : '?', o.grade, o.school);
+    g.curFees += (o.req - o.prev);
+    g.prevFees += o.prev;
+  });
+  Object.keys(payBySer).forEach(function(ser){
+    var st = bySer[ser];
+    if (!st) return;
+    var gc = st.raw && st.raw['grade_code'] != null ? String(st.raw['grade_code']).trim() : '?';
+    var g = gslot(gc, st.grade, st.school);
+    payBySer[ser].forEach(function(pay){
+      if (PREV_YEARS[String(pay.year).trim()]) g.prevPaid += pay.amount;
+      else g.curPaid += pay.amount;
+    });
+  });
+  var gradeList = Object.keys(gmap).map(function(k){ return gmap[k]; })
+    .sort(function(a, b){ return Number(a.code) - Number(b.code); });
+
+  /* الموظفون — من جدول employee، والأسماء من جداول jobs / maktab / school / nationality */
+  var jobN = mapOf(d.jobs), maktabN = mapOf(d.maktab), drvN = mapOf(d.drivers), emps = [];
+  if (d.employee && d.employee.rows && d.employee.rows.length){
+    var rdE = reader(d.employee);
+    d.employee.rows.forEach(function(r){
+      var code = str(rdE(r, 'emp_code', 0));
+      if (!code) return;
+      emps.push({
+        code: code,
+        name: str(rdE(r, 'emp_name', 1)),
+        school: schoolN[str(rdE(r, 'school_code'))] || '',
+        job: jobN[str(rdE(r, 'job_code'))] || '',
+        natCode: str(rdE(r, 'nationality_code')),
+        idno: z0(str(rdE(r, 'ekama_no'))),
+        phone: str(rdE(r, 'rem')),
+        maktab: maktabN[str(rdE(r, 'm'))] || '',
+        startDate: str(rdE(r, 'start_date')),
+        ekamaFrom: str(rdE(r, 'ekama_date1')),
+        ekamaTo: str(rdE(r, 'ekama_date2')),
+        ekamaEnd: str(rdE(r, 'ekama_datem')) || str(rdE(r, 'ekama_date2')),
+        tamin: str(rdE(r, 'tamin_date')),
+        passport: z0(str(rdE(r, 'passport_no'))),
+        passFrom: str(rdE(r, 'passport_date1')),
+        passTo: str(rdE(r, 'passport_date2')),
+        start: str(rdE(r, 'start')),
+        takhrog: str(rdE(r, 'takhrog')),
+        melad: str(rdE(r, 'melad_date')),
+        thksos: str(rdE(r, 'thksos')),
+        moahal: str(rdE(r, 'moahal')),
+        email: str(rdE(r, 'email')),
+        egaza: str(rdE(r, 'egaza')),
+        photo: ''
+      });
+    });
+    emps.sort(function(a, b){ return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
+  }
+
+  return {
+    totals: totals, schools: schoolList, top: top.slice(0, 25), years: yearList, grades: gradeList,
+    students: S, bySer: bySer, payBySer: payBySer, natNames: natN, employees: emps, drivers: drvN,
+    statuses: statusList, byStatus: byStatus,
+    statusesOut: statusListOut, byStatusOut: byStatusOut, payTypes: payTypeList, months: monthList,
+    updated: String(d.meta.last || ''), counts: { s: d.student.rows.length, p: d.payment.rows.length }
+  };
+}
+
+function stamp(iso){
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  var p = function(n){ return n < 10 ? '0' + n : '' + n; };
+  return p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+var MONTH_SHORT = ['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'];
+
+function donut(pct, sub){
+  var v = Math.max(0, Math.min(100, Number(pct) || 0));
+  var r = 40, c = 2 * Math.PI * r, on = c * v / 100;
+  var col = '#22c55e';
+  return '<svg class="donut" viewBox="0 0 100 100">' +
+    '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#2563eb" stroke-width="12"/>' +
+    '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + on.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>' +
+    '<text class="dv" x="50" y="' + (sub ? 47 : 50) + '" text-anchor="middle" dominant-baseline="central">' + Math.round(v) + '%</text>' +
+    (sub ? '<text class="dl" x="50" y="64" text-anchor="middle">' + esc(sub) + '</text>' : '') +
+  '</svg>';
+}
+
+function hbRow(label, val, max, color, note){
+  var w = max > 0 ? Math.max(1.5, val / max * 100) : 0;
+  return '<div class="hb"><span class="l">' + esc(label) + '</span>' +
+    '<span class="t"><i style="width:' + w.toFixed(1) + '%;background:' + color + '"></i></span>' +
+    '<span class="v">' + money(val) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span></div>';
+}
+
+function monthChart(list){
+  if (!list || !list.length) return '';
+  var n = list.length, W = 340, H = 92, pad = 6;
+  var bw = (W - pad * 2) / n;
+  var max = 0;
+  list.forEach(function(m){ if (m.amount > max) max = m.amount; });
+  var s = '<svg class="mchart" viewBox="0 0 ' + W + ' ' + (H + 26) + '">';
+  for (var i = 0; i < n; i++){
+    var m = list[i];
+    var x = W - pad - (i + 1) * bw + 1.5;
+    var w = Math.max(3, bw - 3);
+    var h = max > 0 ? (m.amount / max) * (H - 4) : 0;
+    if (h < 1 && m.amount > 0) h = 1;
+    var y = H - h;
+    s += '<rect class="' + (m.amount > 0 ? 'b' : 'b0') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0.5, h).toFixed(1) + '" rx="2"/>';
+    if (n <= 9 || i % 2 === 0){
+      s += '<text class="bl" x="' + (x + w / 2).toFixed(1) + '" y="' + (H + 17) + '" text-anchor="middle">' + MONTH_SHORT[m.m - 1] + '</text>';
+    }
+    if (i > 0 && m.m === 1){
+      s += '<line x1="' + (x + w + 1.5).toFixed(1) + '" y1="0" x2="' + (x + w + 1.5).toFixed(1) + '" y2="' + H + '" stroke="#2b3b58" stroke-width="0.8" stroke-dasharray="2 3"/>';
+    }
+  }
+  s += '</svg>';
+  return s;
+}
+
+function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
+
+function renderDash(){
+  if (!M) return;
+  var t = M.totals, h = '';
+  h += '<div class="kpis">';
+  h += kpi('إجمالي المطلوب', money(t.req), 'b');
+  h += kpi('إجمالي المسدَّد', money(t.paid), 'g');
+  h += kpi('إجمالي المتبقي', money(t.rest), 'r');
+  h += kpi('نسبة السداد', t.ratio + '%', t.ratio >= 75 ? 'g' : 'b');
+  h += '</div>';
+  h += '<div class="card">';
+  h += '<div class="dwrap">' + donut(t.ratio) +
+       '<div class="dlegend">' +
+       '<div><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(t.paid) + '</b></div>' +
+       '<div><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد <b class="money" style="color:var(--red)">' + money(t.rest) + '</b></div>' +
+       '</div></div>';
+  /* العدد بيتقسم داخل/خارج المدارس — ما يظهرش رقم مجمّع واحد */
+  var inN = 0, outN = 0;
+  (M.students || []).forEach(function(o){
+    if (o.outF) { if (o.rest > 0.5) outN++; }
+    else inN++;
+  });
+  h += '<div class="sbar"><i style="width:' + (inN + outN > 0 ? (inN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (inN + outN > 0 ? (outN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
+  h += '<div class="lg">' + lgN('#facc15','داخل المدارس', inN + ' طالب') + lgN('#f97316','خارج المدارس', outN + ' طالب') + '</div>';
+  h += '<div class="stamp"><span>' + t.paidOff + ' سدّد كامل</span><span>·</span><span>' + t.due + ' عليه متبقي</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="nums" style="margin-top:10px;gap:16px">';
+  h += '<span>رسوم السنة الحالية <b class="money">' + money(t.curFees) + '</b></span>';
+  h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
+  h += '</div></div>';
+  h += '<div class="tabs">';
+  h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')">المدارس</div>';
+  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')">أعلى المتأخرات</div>';
+  h += '<div class="tab ' + (TAB==='years'?'on':'') + '" onclick="setTab(\'years\')">السنوات</div>';
+  h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')">داخل المدارس</div>';
+  h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')">خارج المدارس</div>';
+  h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')">الموظفين</div>';
+  h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
+  h += '</div><div id="pane"></div>';
+  document.getElementById('dash').innerHTML = h;
+  renderPane();
+}
+
+function setTab(id){ TAB = id; renderDash(); }
+
+function renderPane(){
+  var p = document.getElementById('pane');
+  if (!p) return;
+  if (TAB === 'schools') p.innerHTML = paneSchools();
+  else if (TAB === 'top') p.innerHTML = paneTop();
+  else if (TAB === 'in') p.innerHTML = paneStatus('in');
+  else if (TAB === 'out') p.innerHTML = paneStatus('out');
+  else if (TAB === 'emp') p.innerHTML = paneEmployees();
+  else if (TAB === 'reports') p.innerHTML = paneReports();
+  else p.innerHTML = paneYears();
+}
+
+function paneSchools(){
+  if (!M.schools.length) return '<div class="empty">لا توجد بيانات بعد.</div>';
+  var h = '';
+  M.schools.forEach(function(s, i){
+    h += '<div class="card"><div class="row1" onclick="toggleGrades(' + i + ')">';
+    h += '<div><div class="nm">' + esc(s.name) + '</div><div style="font-size:11.5px;color:var(--muted)">' + s.n + ' طالب</div></div>';
+    h += '<div class="pill">' + s.ratio + '%</div></div>';
+    h += '<div class="bar"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
+    h += '<div class="nums"><span>مطلوب <b class="money">' + money(s.req) + '</b></span>';
+    h += '<span><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(s.paid) + '</b></span>';
+    h += '<span><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد <b class="money" style="color:var(--red)">' + money(s.rest) + '</b></span></div>';
+    h += '<div class="nums" style="margin-top:4px"><span><span class="dot" style="background:#facc15"></span>داخل المرحلة <b>' + s.inN + '</b> طالب · عليهم <b class="money">' + money(s.inRest) + '</b></span>';
+    h += '<span><span class="dot" style="background:#f97316"></span>خارج المرحلة <b>' + s.outN + '</b> طالب · عليهم <b class="money">' + money(s.outRest) + '</b></span></div>';
+    var io = s.inN + s.outN;
+    h += '<div class="sbar"><i style="width:' + (io > 0 ? (s.inN / io * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (io > 0 ? (s.outN / io * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
+    h += '<div class="grades" id="g' + i + '">';
+    s.grades.forEach(function(g){
+      h += '<div class="grade"><div class="grow"><span class="gn">' + esc(g.name) + '</span>';
+      h += '<span class="gv">متبقي <b class="money">' + money(g.rest) + '</b> · <span class="money">' + g.ratio + '%</span></span></div>';
+      h += '<div class="gc">' + lgN('#facc15','داخل المدارس', g.inN) + lgN('#f97316','خارج المدارس', g.outN) + '</div></div>';
+    });
+    h += '</div></div>';
+  });
+  return h;
+}
+
+function toggleGrades(i){
+  var el = document.getElementById('g' + i);
+  if (el) el.classList.toggle('open');
+}
+
+function paneTop(){
+  if (!M.top.length) return '<div class="empty">لا يوجد متأخرات.</div>';
+  var h = '<div class="card">';
+  M.top.forEach(function(s, i){
+    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div class="rank">' + (i+1) + '</div>';
+    h += '<div><div class="nm">' + esc(s.name) + '</div><div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + '</div></div>';
+    h += '<div class="amt money">' + money(s.rest) + '</div></div>';
+  });
+  return h + '</div>';
+}
+
+var ST_SEL = '';
+var OUT_KEYS = ['متخرج', 'سحب ملف', 'منقطع'];
+var IN_KEYS = ['مرفع', 'مستجد'];
+
+function statusInGroup(name, grp){
+  var n = String(name || '').trim();
+  var list = (grp === 'out') ? OUT_KEYS : IN_KEYS;
+  for (var i = 0; i < list.length; i++){
+    if (n.indexOf(list[i]) >= 0) return true;
+  }
+  return false;
+}
+
+function paneStatus(grp){
+  var src = (grp === 'out') ? (M.statusesOut || []) : (M.statuses || []);
+  var bySrc = (grp === 'out') ? (M.byStatusOut || {}) : (M.byStatus || {});
+  var list = src.filter(function(st){
+    var inGroup = statusInGroup(st.name, grp);
+    if (grp === 'out') return inGroup;
+    return inGroup;
+  });
+  if (!list.length) return '<div class="empty">لا توجد بيانات بعد.</div>';
+  var tot = { n: 0, req: 0, paid: 0, rest: 0 };
+  var h = '<div class="card">';
+  list.forEach(function(st){
+    h += '<div class="top-row" onclick="pickStatus(\'' + esc(st.key) + '\')">';
+    h += '<div><div class="nm">' + esc(st.name) + '</div>';
+    h += '<div class="mt">' + st.n + ' طالب · متبقي ' + money(st.rest) + ' · ' + st.ratio + '%</div></div>';
+    h += '<div class="amt money">' + money(st.rest) + '</div></div>';
+    tot.n += st.n; tot.req += st.req; tot.paid += st.paid; tot.rest += st.rest;
+  });
+  var tr = tot.req > 0 ? Math.round(tot.paid / tot.req * 100) : 0;
+  h += '<div class="top-row total"><div><div class="nm">إجمالي ' + (grp === 'out' ? 'خارج المدارس' : 'داخل المدارس') + '</div>';
+  h += '<div class="mt">' + tot.n + ' طالب · مطلوب ' + money(tot.req) + ' · مسدد ' + money(tot.paid) + ' · ' + tr + '%</div></div>';
+  h += '<div class="amt money">' + money(tot.rest) + '</div></div>';
+  h += '</div>';
+
+  if (ST_SEL && bySrc[ST_SEL] && statusInGroup(ST_SEL, grp)){
+    var rows = bySrc[ST_SEL];
+    var st0 = null;
+    src.forEach(function(x){ if (x.key === ST_SEL) st0 = x; });
+    h += '<div class="kpis">';
+    h += kpi('المطلوب', money(st0.req), 'b');
+    h += kpi('المسدَّد', money(st0.paid), 'g');
+    h += kpi('المتبقي', money(st0.rest), 'r');
+    h += kpi('نسبة السداد', st0.ratio + '%', st0.ratio >= 75 ? 'g' : 'b');
+    h += '</div>';
+    h += '<div class="card"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' طالب</div>';
+    h += '<button class="back" onclick="pickStatus(\'\')">إلغاء الفلتر</button></div>';
+    rows.slice(0, 300).forEach(function(s2){
+      h += '<div class="top-row" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
+      h += '<div><div class="nm">' + esc(s2.name) + '</div>';
+      h += '<div class="mt">' + esc(s2.school) + ' · ' + esc(s2.grade) + ' · كود ' + esc(s2.ser) + '</div></div>';
+      h += '<div class="amt money">' + money(s2.rest) + '</div></div>';
+    });
+    h += '</div>';
+  }
+  return h;
+}
+
+function pickStatus(k){ ST_SEL = k; renderDash(); window.scrollTo(0, 0); }
+
+function reportTable(which){
+  var list = M.grades || [];
+  var isCur = (which === 'cur');
+  var rows = list.map(function(g){
+    var fees = isCur ? g.curFees : g.prevFees;
+    var paid = isCur ? g.curPaid : g.prevPaid;
+    return { code: g.code, name: g.name, school: g.school, fees: fees, paid: paid, rest: fees - paid };
+  }).filter(function(r){ return Math.round(r.fees) !== 0 || Math.round(r.paid) !== 0; });
+
+  var groups = [], order = [], map = {};
+  rows.forEach(function(r){
+    var s = r.school || '—';
+    if (!map[s]) { map[s] = { name: s, fees: 0, paid: 0, rest: 0, rows: [] }; order.push(s); }
+    map[s].fees += r.fees; map[s].paid += r.paid; map[s].rest += r.rest;
+    map[s].rows.push(r);
+  });
+  var tot = { fees: 0, paid: 0, rest: 0 };
+  order.forEach(function(s){ tot.fees += map[s].fees; tot.paid += map[s].paid; tot.rest += map[s].rest; });
+  var pct = function(a, b){ return b > 0 ? (a / b * 100) : 0; };
+
+  var h = '<div class="card"><div class="fh">' + (isCur ? 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط' : 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط') + '</div>';
+  h += '<table class="rt"><thead><tr><th>الصف</th><th>الرسوم</th><th>المسدد</th><th>المتبقي</th><th>النسبة</th></tr></thead><tbody>';
+  order.forEach(function(s){
+    var g = map[s];
+    g.rows.forEach(function(r){
+      h += '<tr><td>' + esc(r.name) + '</td><td class="money">' + money(r.fees) + '</td><td class="money">' + money(r.paid) + '</td><td class="money">' + money(r.rest) + '</td><td class="money">' + pct(r.paid, r.fees).toFixed(1) + '</td></tr>';
+    });
+    h += '<tr class="sub"><td>إجمالي ' + esc(s) + '</td><td class="money">' + money(g.fees) + '</td><td class="money">' + money(g.paid) + '</td><td class="money">' + money(g.rest) + '</td><td class="money">' + pct(g.paid, g.fees).toFixed(1) + '</td></tr>';
+  });
+  h += '<tr class="grand"><td>الإجمالي العام</td><td class="money">' + money(tot.fees) + '</td><td class="money">' + money(tot.paid) + '</td><td class="money">' + money(tot.rest) + '</td><td class="money">' + pct(tot.paid, tot.fees).toFixed(1) + '</td></tr>';
+  h += '</tbody></table>';
+  h += '</div>';
+  return h;
+}
+
+function reportPayTypes(){
+  var list = M.payTypes || [];
+  if (!list.length) return '';
+  var totN = 0, totA = 0, max = 0;
+  list.forEach(function(p){ totN += p.n; totA += p.amount; if (p.amount > max) max = p.amount; });
+  var h = '<div class="card"><div class="fh">أنواع السداد</div>';
+  h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد', money(totA)) + '</div>';
+  list.forEach(function(p){
+    var pc = totA > 0 ? (p.amount / totA * 100).toFixed(1) : '0';
+    h += hbRow(p.name, p.amount, max, 'var(--paid)', p.n + ' سند · ' + pc + '%');
+  });
+  h += '<div class="hb" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">' +
+       '<span class="l" style="color:var(--ink);font-weight:700">الإجمالي</span>' +
+       '<span class="t" style="visibility:hidden"></span>' +
+       '<span class="v">' + money(totA) + '<small>' + totN + ' سند · 100%</small></span></div>';
+  h += '</div>';
+  return h;
+}
+
+function reportMonths(){
+  var list = M.months || [];
+  if (!list.length) return '';
+  var mA = 0; list.forEach(function(m){ mA += m.amount; });
+  var h = '<div class="card"><div class="fh">السداد حسب الشهر</div>';
+  h += '<div class="lg" style="margin:0 0 6px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد', money(mA)) + '</div>';
+  h += monthChart(list);
+  h += '<table class="rt" style="margin-top:10px"><thead><tr><th>الشهر</th><th>عدد السندات</th><th>المبلغ</th></tr></thead><tbody>';
+  var totN = 0, totA = 0;
+  list.forEach(function(m){
+    if (!m.n) return;
+    totN += m.n; totA += m.amount;
+    h += '<tr><td>' + MONTH_SHORT[m.m - 1] + ' ' + m.y + '</td><td class="money">' + m.n + '</td><td class="money">' + money(m.amount) + '</td></tr>';
+  });
+  h += '<tr class="grand"><td>الإجمالي</td><td class="money">' + totN + '</td><td class="money">' + money(totA) + '</td></tr>';
+  h += '</tbody></table></div>';
+  return h;
+}
+
+var RTAB = 'fees';
+function setRTab(id){ RTAB = id; renderPane(); }
+
+function paneReports(){
+  var h = '<div class="tabs">'
+        + '<div class="tab ' + (RTAB === 'fees' ? 'on' : '') + '" onclick="setRTab(\'fees\')">الرسوم</div>'
+        + '<div class="tab ' + (RTAB === 'nats' ? 'on' : '') + '" onclick="setRTab(\'nats\')">الجنسيات</div>'
+        + '</div>';
+  if (RTAB === 'nats') return h + reportNats();
+  if (!M || !M.grades || !M.grades.length) return h + '<div class="empty">لا توجد بيانات بعد.</div>';
+  return h + reportTable('cur') + reportTable('prev') + reportPayTypes() + reportMonths();
+}
+
+/* ===== الموظفون ===== */
+var EMP_Q = '';
+/* الصفر في حقول الهوية والجواز معناه «مش مسجّل» — يتعرض فاضي زي باقي الفراغات */
+function z0(v){ var t = String(v == null ? '' : v).trim(); return (t === '0' || t === '0.0') ? '' : t; }
+function initials(name){
+  var parts = String(name || '').trim().split(/\s+/).filter(function(x){ return x; });
+  if (!parts.length) return '؟';
+  return parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '');
+}
+function avatarHtml(e, big){
+  var cls = 'av' + (big ? ' big' : '');
+  var b64 = PHOTOS[e.code];
+  var inner = b64 ? '<img src="data:image/jpeg;base64,' + b64 + '" alt="">' : esc(initials(e.name));
+  var tap = (big && b64) ? ' onclick="openLb(\'' + esc(e.code) + '\')"' : '';
+  return '<span class="' + cls + '"' + tap + '>' + inner + '</span>';
+}
+function openLb(code){
+  var b64 = PHOTOS[code];
+  if (!b64) return;
+  var e = null;
+  ((M && M.employees) || []).forEach(function(x){ if (x.code === code) e = x; });
+  document.getElementById('lbimg').src = 'data:image/jpeg;base64,' + b64;
+  document.getElementById('lbcap').textContent = e ? e.name : '';
+  document.getElementById('lb').classList.add('on');
+}
+function closeLb(){ document.getElementById('lb').classList.remove('on'); }
+function empList(){
+  var all = (M && M.employees) || [];
+  var q = EMP_Q.trim().toLowerCase();
+  if (!q) return all;
+  return all.filter(function(e){
+    return (e.name || '').toLowerCase().indexOf(q) >= 0 ||
+           (e.idno || '').indexOf(q) >= 0 ||
+           (e.code || '') === q ||
+           (e.job || '').toLowerCase().indexOf(q) >= 0 ||
+           (e.school || '').toLowerCase().indexOf(q) >= 0 ||
+           (natName(e.natCode) || '').toLowerCase().indexOf(q) >= 0;
+  });
+}
+function setEmpQ(v){ EMP_Q = v; var box = document.getElementById('emplist'); if (box) box.innerHTML = empListHtml(); }
+function empListHtml(){
+  var list = empList();
+  if (!list.length) return '<div class="empty">مفيش موظفين مطابقين.</div>';
+  var h = '';
+  list.forEach(function(e){
+    h += '<div class="top-row erow" onclick="openEmp(\'' + esc(e.code) + '\')">';
+    h += avatarHtml(e, false);
+    h += '<div><div class="nm">' + esc(e.name) + '</div>';
+    h += '<div class="mt">' + esc(e.job) + (e.school ? ' · ' + esc(e.school) : '') + (e.natCode ? ' · ' + esc(natName(e.natCode)) : '') + '</div></div>';
+    h += '</div>';
+  });
+  return h;
+}
+function paneEmployees(){
+  var all = (M && M.employees) || [];
+  if (all.length && !PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'emp') renderPane(); });
+  if (!all.length) return '<div class="empty">لسه مفيش بيانات موظفين — بتظهر بعد أول تحديث بعد ما جداول الموظفين تتضمن في الرفع.</div>';
+  var saud = 0;
+  all.forEach(function(e){ if (String(natName(e.natCode)).indexOf('سعود') === 0) saud++; });
+  var h = '<div class="kpis">';
+  h += kpi('عدد الموظفين', all.length, 'b');
+  h += kpi('سعوديون', saud, 'g');
+  h += '</div>';
+  h += '<div class="card"><div class="fh">الموظفون</div>';
+  h += '<div class="search" style="margin:2px 0 10px"><input id="eq" type="search" placeholder="ابحث باسم الموظف أو رقم الهوية…" oninput="setEmpQ(this.value)" autocomplete="off"><span class="mag">⌕</span></div>';
+  h += '<div id="emplist">' + empListHtml() + '</div></div>';
+  return h;
+}
+var CUR_EMP = '';
+function openEmp(code){
+  CUR_EMP = code;
+  var e = null;
+  ((M && M.employees) || []).forEach(function(x){ if (x.code === code) e = x; });
+  document.getElementById('home').classList.add('hidden');
+  var box = document.getElementById('empcard');
+  box.classList.remove('hidden');
+  if (!e){ box.innerHTML = '<div class="err">مش لاقي الموظف.</div>'; return; }
+  if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (CUR_EMP === code) openEmp(code); });
+  var nat = e.natCode ? natName(e.natCode) : '';
+  var tel = e.phone ? fixPhone(e.phone) : '';
+  var h = '<div class="emphead"><button class="back" onclick="backEmp()">‹ رجوع</button>';
+  h += avatarHtml(e, true);
+  h += '<div class="sname">' + esc(e.name) + '</div>';
+  h += '<div class="smeta">' + esc(e.job) + (e.school ? ' · ' + esc(e.school) : '') + '</div></div>';
+  h += '<div class="chips"><span class="chip">رقم الموظف ' + esc(e.code) + '</span>';
+  if (nat) h += '<span class="chip">' + esc(nat) + '</span>';
+  if (tel) h += '<a class="chip tel" href="tel:' + esc(tel.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(tel) + '</a>';
+  if (e.email) h += '<a class="chip" href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>';
+  h += '</div>';
+  var groups = [
+    { t:'بيانات الوظيفة', f:[['الوظيفة',e.job],['المدرسة',e.school],['مكتب العمل',e.maktab],
+        ['ت أول دوام',e.startDate],['بداية الدوام',e.ekamaFrom],
+        ['تاريخ الفصل',e.tamin],['مدة الإجازة',e.egaza]] },
+    { t:'الهوية والإقامة', f:[['رقم الهوية',e.idno],['الجنسية',nat],['تاريخ نهاية البطاقة أو الإقامة',e.ekamaEnd]] },
+    { t:'الجواز', f:[['رقم الجواز',e.passport],['تاريخ الإصدار',e.passFrom],['تاريخ الانتهاء',e.passTo]] },
+    { t:'المؤهل والدراسة', f:[['المؤهل',e.moahal],['التخصص',e.thksos],['سنة الالتحاق',e.start],
+        ['سنة التخرج',e.takhrog],['تاريخ الميلاد',e.melad]] },
+    { t:'التواصل', f:[['الجوال',tel],['البريد',e.email]] }
+  ];
+  groups.forEach(function(g){
+    var rows = '';
+    g.f.forEach(function(f){
+      var v = String(f[1] == null ? '' : f[1]).trim();
+      if (v !== '') rows += frow(f[0], esc(v));
+    });
+    if (rows) h += '<div class="card"><div class="fh">' + g.t + '</div>' + rows + '</div>';
+  });
+  box.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+function backEmp(){
+  document.getElementById('empcard').classList.add('hidden');
+  document.getElementById('home').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+function stageOf(gname){
+  var n = String(gname || '');
+  if (n.indexOf('متخرج') >= 0) return 'المتخرجين';
+  if (n.indexOf('ثانوي') >= 0) return 'الثانوية';
+  if (n.indexOf('متوسط') >= 0) return 'المتوسطة';
+  if (n.indexOf('ابتدائي') >= 0) return 'الابتدائية';
+  return 'غير محدد';
+}
+
+function reportNats(){
+  var order = ['الابتدائية', 'المتوسطة', 'الثانوية', 'المتخرجين', 'غير محدد'];
+  var gmap = {}, natAll = {}, natIn = {}, natOut = {}, nStu = 0;
+  (M.students || []).forEach(function(o){
+    if (!o.counted) return;
+    var st = stageOf(o.grade);
+    var nm = natName(o.raw ? o.raw['nationality_code'] : '') || 'غير مذكورة';
+    natAll[nm] = (natAll[nm] || 0) + 1; nStu++;
+    /* نفس قاعدة كروت المراحل: خارج = حالته خارج المدارس وعليه متبقي */
+    if (statusInGroup(o.state, 'out') && o.rest > 0.5) { natOut[nm] = (natOut[nm] || 0) + 1; }
+    else { natIn[nm] = (natIn[nm] || 0) + 1; }
+    if (!gmap[o.grade]) gmap[o.grade] = { name: o.grade, st: st, m: {} };
+    gmap[o.grade].m[nm] = (gmap[o.grade].m[nm] || 0) + 1;
+  });
+  /* أعمدة الجنسيات: الأكثر عددًا أولًا، والأسماء زي ما هي من جدول الجنسيات */
+  var nats = Object.keys(natAll).sort(function(a, b){ return natAll[b] - natAll[a] || (a < b ? -1 : 1); });
+  var span = nats.length + 1;
+  var head = function(cls){
+    var r = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="nyt">الصف</th>';
+    nats.forEach(function(n){ r += '<th>' + esc(n) + '</th>'; });
+    return r + '</tr>';
+  };
+  var h = '<div class="card ncard"><div class="fh"><span class="nyt">الجنسيات</span> — عدد طلاب كل صف في كل جنسية</div>';
+  h += '<div class="ntw"><table class="nt"><tbody>';
+  order.forEach(function(st){
+    var rows = Object.keys(gmap).map(function(k){ return gmap[k]; })
+      .filter(function(g){ return g.st === st; })
+      .sort(function(a, b){ return gradeRank(a.name) - gradeRank(b.name); });
+    if (!rows.length) return;
+    var sub = {}, subN = 0;
+    h += '<tr class="grp"><td colspan="' + span + '">' + esc(st) + '</td></tr>';
+    h += head('rep');
+    rows.forEach(function(g){
+      h += '<tr><td>' + esc(g.name) + '</td>';
+      nats.forEach(function(n){
+        var v = g.m[n] || 0; sub[n] = (sub[n] || 0) + v; subN += v;
+        h += '<td' + (v ? '' : ' class="z"') + '>' + v + '</td>';
+      });
+      h += '</tr>';
+    });
+    h += '<tr class="sub"><td>مجموع ' + esc(st) + '</td>';
+    nats.forEach(function(n){ h += '<td>' + (sub[n] || 0) + '</td>'; });
+    h += '</tr>';
+  });
+  h += head('rep');
+  h += '<tr class="grand"><td>مجموع الجنسيات</td>';
+  nats.forEach(function(n){ h += '<td>' + natAll[n] + '</td>'; });
+  h += '</tr>';
+  h += '<tr class="split"><td><span class="slab"><span class="dot" style="background:#facc15"></span>داخل المدارس</span></td>';
+  nats.forEach(function(n){ var v = natIn[n] || 0; h += '<td' + (v ? '' : ' class="z"') + '>' + v + '</td>'; });
+  h += '</tr>';
+  h += '<tr class="split"><td><span class="slab"><span class="dot" style="background:#f97316"></span>خارج المدارس</span></td>';
+  nats.forEach(function(n){ var v = natOut[n] || 0; h += '<td' + (v ? '' : ' class="z"') + '>' + v + '</td>'; });
+  h += '</tr>';
+  h += '</tbody></table></div></div>';
+  return h;
+}
+
+function paneYears(){
+  if (!M.years.length) return '<div class="empty">لا توجد سدادات مسجّلة.</div>';
+  var ymax = 0, ylist = [];
+  M.years.forEach(function(y){ if (y.amount > ymax) ymax = y.amount; });
+  var yA = 0; M.years.forEach(function(y){ yA += y.amount; });
+  var h = '<div class="card">';
+  h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد', money(yA)) + '</div>';
+  M.years.forEach(function(y){
+    var code = String(y.year).trim();
+    if (!YEAR_NAMES[code]) return;
+    var nm = YEAR_NAMES[code];
+    h += hbRow(nm, y.amount, ymax, 'var(--paid)', y.count + ' سند');
+    ylist.push(y);
+  });
+  return h + '</div>';
+}
+
+/* search */
+var timer = null;
+document.getElementById('q').addEventListener('input', function(){
+  var v = this.value.trim();
+  clearTimeout(timer);
+  if (v.length < 2){ document.getElementById('results').innerHTML = ''; return; }
+  timer = setTimeout(function(){ doSearch(v); }, 200);
+});
+
+function doSearch(v){
+  var box = document.getElementById('results');
+  if (!M){ box.innerHTML = ''; return; }
+  var t = v.toLowerCase(), out = [];
+  for (var i = 0; i < M.students.length && out.length < 40; i++){
+    var s = M.students[i];
+    if (s.name.toLowerCase().indexOf(t) >= 0 || s.ser === v || s.ser.indexOf(v) === 0){
+      out.push(s);
+    }
+  }
+  if (!out.length){ box.innerHTML = '<div class="res"><div class="mt">مفيش نتائج لـ«' + esc(v) + '»</div></div>'; return; }
+  var h = '';
+  out.forEach(function(s){
+    h += '<div class="res" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div><div class="nm">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + ' · كود ' + esc(s.ser) + (s.state ? ' · ' + esc(s.state) : '') + '</div></div>';
+    h += '<div class="amt money" style="color:' + (s.rest > 0 ? 'var(--red)' : 'var(--green)') + '">' + money(s.rest) + '</div></div>';
+  });
+  box.innerHTML = h;
+}
+
+/* student */
+var FGROUPS = [
+  { t:'بيانات الطالب', f:[
+    ['student_ser','رقم الطالب'],
+    ['student_name','اسم الطالب'],
+    ['nationality_code','الجنسية'],
+    ['computer_no','رقم الحاسب الآلي'],
+    ['school_code','اسم المدرسة'],
+    ['grade_code','الصف'],
+    ['state_code','حالة القيد']
+  ]},
+  { t:'النقل والملاحظات', f:[
+    ['driver_code','السائق'],
+    ['last_school','منقول من'],
+    ['rem','ملاحظات'],
+    ['tamara','طلب تمارا']
+  ]},
+  { t:'الاتصال والتسجيل', f:[
+    ['mobil','الموبايل',0,1],
+    ['w_m','واتساب',0,1],
+    ['hometel','تليفون المنزل',0,1],
+    ['worktel','تليفون العمل',0,1],
+    ['tasgiel_date','تاريخ التسجيل'],
+    ['address','العنوان']
+  ]},
+  { t:'التخرج والنقل', f:[
+    ['takhrog_year','سنة التخرج'],
+    ['sahb_date','تاريخ السحب'],
+    ['next_school','منقول إلى']
+  ]},
+  { t:'الصحة والملف', f:[
+    ['Health_status','الحالة الصحية'],
+    ['Hospital','المستشفى'],
+    ['file_no','رقم الملف الطبي']
+  ]},
+  { t:'ولي الأمر', f:[
+    ['father_name','اسم ولي الأمر'],
+    ['father_how','صلته بالطالب'],
+    ['father_work','عمله'],
+    ['father_no','الرقم المدني لولي الأمر'],
+    ['father_date','تاريخ الإثبات'],
+    ['father_where','مكان الإثبات']
+  ]},
+  { t:'السداد والحالة', f:[
+    ['halat_altasdid','حالة السداد'],
+    ['ok','المراجعة'],
+    ['madeum','مدعوم من جهة عمله'],
+    ['etesal','السماح بالاتصال']
+  ]}
+];
+
+function moneyCard(s){
+  var h = '<div class="card"><div class="fh">الملخص المالي</div>';
+  h += '<div class="bar" style="margin:2px 0 4px"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
+  h += '<div class="lg" style="margin:0 0 10px">' + lg('var(--paid)','مسدَّد', money(s.paid)) + lg('var(--unpaid)','غير مسدَّد', money(s.rest)) + '</div>';
+  h += frow('الرسوم الدراسية', fval(s,'rosoom',1));
+  h += frow('الباص', fval(s,'bus',1));
+  h += frow('السابق', fval(s,'last_year',1));
+  h += frow('الخصم', fval(s,'almoc',1));
+  h += frow('ضريبة العام الحالي', fval(s,'alqima_almodafa',1));
+  h += frow('المحصّل', fval(s,'mohasel'));
+  h += frow('إجمالي المستحق', '<b class="money">' + money(s.req) + '</b>');
+  h += frow('إجمالي الدفعات المسددة', '<b class="money" style="color:var(--green)">' + money(s.paid) + '</b>');
+  h += frow('باقي الرسوم', '<b class="money" style="color:var(--red)">' + money(s.rest) + '</b>');
+  h += frow('نسبة السداد', '<b>' + s.ratio + '%</b>');
+  return h + '</div>';
+}
+
+var NAT_FALLBACK = {
+  '1':'سعودي','2':'مصري','3':'أردني','4':'سوري','5':'فلسطيني','6':'لبناني','7':'هندي',
+  '8':'باكستاني','9':'بنجلاديشي','10':'فلبيني','11':'سوداني','12':'إثيوبي','13':'إريتري',
+  '14':'صومالي','15':'مصري','16':'مغربي','17':'جزائري','18':'يمني','19':'ليبيري','20':'عماني',
+  '21':'سعودية','22':'فلسطينية','23':'سورية','24':'لبنانية','25':'أردنية','26':'مغربية',
+  '27':'كويتي','28':'نيبال','29':'كفالة ذممة'
+};
+
+function natName(code){
+  var c = String(code == null ? '' : code).trim();
+  if (!c) return '';
+  var nn = (M && M.natNames ? M.natNames[c] : '') || NAT_FALLBACK[c] || '';
+  return nn || c;
+}
+
+var YEAR_NAMES = {
+  '1': 'رسوم عام سابق',
+  '2': 'رسوم عام حالي',
+  '3': 'رسوم تسجيل مبكر',
+  '6': 'رسوم باص'
+};
+/* اسم نوع الرسوم من نفس جدول أسماء السنوات — مفيش أكواد تظهر للقارئ */
+function yearName(code){
+  var k = String(code == null ? '' : code).trim();
+  return YEAR_NAMES[k] || k;
+}
+var PREV_YEARS = { '1': 1 };
+
+var DATEF = {tasgiel_date:1, sahb_date:1, father_date:1, takhrog_year:1};
+
+function fmtDate(v){
+  var t = String(v == null ? '' : v).trim();
+  if (!t) return '';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t)){
+    var d = new Date(t);
+    if (!isNaN(d.getTime())){
+      try {
+        return new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Riyadh', year:'numeric', month:'2-digit', day:'2-digit'}).format(d);
+      } catch (e) {}
+    }
+  }
+  return t;
+}
+
+/* أرقام الجوال في القاعدة متخزنة كأرقام، فالصفر الأول ضاع.
+   أي رقم 9 خانات ويبدأ بـ5 يترجع له الصفر (500312230 -> 050312230)، والـ10 خانات تفضل زي ما هي. */
+function fixPhone(v){
+  var d = String(v == null ? '' : v).trim();
+  if (/^[0-9]{9}$/.test(d) && d.charAt(0) === '5') return '0' + d;
+  return d;
+}
+
+function fval(s, key, isMoney, isTel){
+  if (key === 'almoc'){
+    var why = s.raw && s.raw['khsomat'] != null ? String(s.raw['khsomat']).trim() : '';
+    var amt = '<b class="money">' + money(s.disc) + '</b>';
+    if (why) amt += '<span class="why">' + esc(why) + '</span>';
+    return amt;
+  }
+  if (key === 'ok'){
+    var ov = s.raw ? s.raw['ok'] : undefined;
+    if (ov == null || String(ov).trim() === '') return '';
+    var oon = ['true','1','-1'].indexOf(String(ov).trim().toLowerCase()) >= 0;
+    return oon ? 'الملف مُراجع ✓' : '—';
+  }
+  if (key === 'etesal'){
+    var ev = s.raw ? s.raw['etesal'] : undefined;
+    if (ev == null || String(ev).trim() === '') return '';
+    var eon = ['true','1','-1'].indexOf(String(ev).trim().toLowerCase()) >= 0;
+    return eon ? 'الاتصال مسموح ✓' : 'غير مسموح ✗';
+  }
+  if (key === 'madeum'){
+    var mv = s.raw ? s.raw['madeum'] : undefined;
+    if (mv == null || String(mv).trim() === '') return '';
+    var on = ['true','1','-1','نعم'].indexOf(String(mv).trim().toLowerCase()) >= 0;
+    return on ? 'نعم — الدولة / جهة العمل' : 'لا — بيسدد بنفسه';
+  }
+  if (key === 'driver_code'){
+    var dv = s.raw ? s.raw['driver_code'] : undefined;
+    var dt = String(dv == null ? '' : dv).trim();
+    if (!dt || dt === '0') return '';
+    var dn = (M && M.drivers ? M.drivers[dt] : '');
+    return esc(dn || dt);
+  }
+  if (key === 'nationality_code'){
+    var nv = s.raw ? s.raw['nationality_code'] : undefined;
+    if (nv == null || String(nv).trim() === '') return '';
+    return esc(natName(nv));
+  }
+  if (key === 'class_code'){
+    var cv = s.raw ? s.raw['class_code'] : undefined;
+    if (cv == null || String(cv).trim() === '') return '';
+    return esc(s.klass || String(cv).trim());
+  }
+  if (key === 'school_code') return esc(s.school);
+  if (key === 'grade_code') return esc(s.grade);
+  if (key === 'state_code') return esc(s.state);
+  var v = s.raw ? s.raw[key] : undefined;
+  if (v == null || String(v).trim() === '') return '';
+  var t = String(v).trim();
+  if (DATEF[key]) return esc(fmtDate(t));
+  if (YN[key] && (t === '0' || t === '1' || t === 'True' || t === 'False')){
+    return esc((t === '1' || t === 'True') ? 'نعم' : 'لا');
+  }
+  if (isMoney) return '<b class="money">' + money(num(t)) + '</b>';
+  if (isTel){
+    var shown = fixPhone(t);
+    var tel = shown.replace(/[^0-9+]/g, '');
+    if (!tel) return esc(shown);
+    return '<a href="tel:' + esc(tel) + '">' + esc(shown) + '</a>';
+  }
+  return esc(t);
+}
+
+function frow(lbl, valHtml){
+  return '<div class="frow"><span class="fl">' + esc(lbl) + '</span><span class="fv">' + (valHtml || '—') + '</span></div>';
+}
+
+var XLABELS = {
+  student_ser:'كود الطالب', computer_no:'رقم الحاسب', 
+  nationality_code:'الجنسية', moqef_code:'كود الموقف',
+  moqef:'الموقف', mohasel:'المحصّل', w_m:'واتساب', up_to_gov:'حتى الحكومة',
+  etesal:'اتصال', madeum:'مدعوم من عمله', ok:'تم', image:'صورة',
+  fasl1:'رسوم فصل 1', bus1:'باص فصل 1', marfo3_fasl1:'مرفوع فصل 1', marfo3_bus1:'مرفوع باص 1',
+  fasl2:'رسوم فصل 2', bus2:'باص فصل 2', alqima_almodafa:'القيمة المضافة',
+  alqima_almodafa_old:'القيمة المضافة (قديم)', absent_chk:'غياب', id:'المعرّف'
+};
+var YN = {tamara:1, madeum:1, etesal:1, absent_chk:1};
+
+function extraVal(k, v){
+  var t = String(v).trim();
+  if (YN[k] && (t === '0' || t === '1' || t === 'True' || t === 'False')){
+    return esc((t === '1' || t === 'True') ? 'نعم' : 'لا');
+  }
+  return esc(t);
+}
+
+function fieldCards(s){
+  var h = '', seen = {};
+  FGROUPS.forEach(function(g){
+    var rows = '';
+    g.f.forEach(function(f){
+      seen[f[0]] = 1;
+      rows += frow(f[1], fval(s, f[0], f[2], f[3]));
+    });
+    h += '<div class="card"><div class="fh">' + g.t + '</div>' + rows + '</div>';
+  });
+  /* قسم «حقول إضافية» بالأسماء الإنجليزية اتشال بطلب أحمد — مش بيانات تتعرض. */
+  return h;
+}
+
+function openStudent(ser){
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('q').value = '';
+  document.getElementById('home').classList.add('hidden');
+  var box = document.getElementById('student');
+  box.classList.remove('hidden');
+  var s = M && M.bySer[ser];
+  if (!s){ box.innerHTML = '<div class="err">مش لاقي الطالب.</div>'; return; }
+  var pays = (M.payBySer[ser] || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+  var sum = pays.reduce(function(a,p){ return a + p.amount; }, 0);
+  var h = '';
+  h += '<div class="shead"><button class="back" onclick="backHome()">‹ رجوع</button>';
+  h += '<div><div class="sname">' + esc(s.name) + '</div>';
+  h += '<div class="smeta">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</div></div></div>';
+  h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
+  if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
+  if (s.halat) h += '<span class="chip">' + esc(s.halat) + '</span>';
+  h += '<span class="chip ' + (s.rest > 0 ? 'bad' : 'ok') + '">' + (s.rest > 0 ? 'عليه متبقي' : 'سدّد كامل') + '</span>';
+  if (s.mobil) { var mm = fixPhone(s.mobil); h += '<a class="chip tel" href="tel:' + esc(mm.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(mm) + '</a>'; }
+  /* father_no هو الرقم المدني لولي الأمر، مش جوال — بيتعرض كشريحة بدون رابط اتصال.
+     جوال ولي الأمر هو نفسه عمود mobil، وظاهر فوق في شريحة «جوال» فمش بنكرره. */
+  if (s.fatherNo) h += '<span class="chip">الرقم المدني لولي الأمر: ' + esc(s.fatherNo) + '</span>';
+  h += '</div>';
+  h += moneyCard(s);
+  h += fieldCards(s);
+  h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
+  h += '<div class="pill money">' + money(sum) + '</div></div>';
+  var ymap = {}, yorder = [];
+  pays.forEach(function(p){
+    var k = p.year || '-';
+    if (!ymap[k]) { ymap[k] = { n: 0, amt: 0 }; yorder.push(k); }
+    ymap[k].n++; ymap[k].amt += p.amount;
+  });
+  yorder.sort(function(a,b){ return Number(b) - Number(a); });
+  if (yorder.length > 1) {
+    h += '<div class="nums" style="margin:8px 0;flex-wrap:wrap">';
+    yorder.forEach(function(k){
+      h += '<span>' + esc(yearName(k)) + ': <b class="money">' + money(ymap[k].amt) + '</b> (' + ymap[k].n + ')</span>';
+    });
+    h += '</div>';
+  }
+  if (!pays.length){
+    h += '<div class="empty">لا توجد سدادات مسجّلة.</div>';
+  } else {
+    h += '<div class="tw"><table><thead><tr><th>التاريخ</th><th>السند</th><th>النوع</th><th>نوع الرسوم</th><th>المبلغ</th></tr></thead><tbody>';
+    pays.forEach(function(p){
+      h += '<tr><td class="money">' + esc(p.date) + '</td><td>' + esc(p.receipt) + '</td>';
+      h += '<td>' + esc(p.type) + '</td><td style="white-space:normal">' + esc(yearName(p.year)) + '</td>';
+      h += '<td class="money">' + money(p.amount) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
+function backHome(){
+  document.getElementById('student').classList.add('hidden');
+  document.getElementById('home').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('pw').addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter') submitPass();
+});
+
+load(false);
+</script>
+</body>
+</html>
