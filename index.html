@@ -73,6 +73,28 @@
   .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
   .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
   .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
+  .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;white-space:nowrap;padding:9px 12px}
+  .bcard{padding:0;overflow:hidden}
+  .bschool{padding:12px 12px 4px;text-align:center;line-height:1.5}
+  .bschool .s1{font-weight:800;font-size:13.5px}
+  .bschool .s2{font-size:11.5px;color:var(--muted)}
+  .bschool .s3{font-size:11px;color:var(--muted)}
+  .btitle{text-align:center;font-weight:800;font-size:14px;padding:8px 12px 2px}
+  .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
+    font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .bt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+  .bt th{font-weight:700;font-size:11px;color:var(--muted);padding:7px 6px;border-bottom:1px solid var(--line)}
+  .bt td{padding:7px 6px;border-bottom:1px solid rgba(37,50,77,.55)}
+  .bt tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
+  .bt .bn{text-align:right;line-height:1.35;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+  .bt .bv{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums;width:84px;direction:ltr;
+    font-size:11.5px;overflow:hidden;text-overflow:clip}
+  .bt tr.tot td{background:rgba(250,204,21,.10)!important;font-weight:800;border-top:1px solid var(--line)}
+  .bt tr.prof td{background:rgba(34,197,94,.12)!important;font-weight:800}
+  .bsign{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:11.5px;color:var(--muted)}
+  .bline{display:flex;justify-content:space-between;padding:0 16px 14px;font-size:11px;color:#3c4a66}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
   .card.ncard{padding:14px 8px}
   .card .row1{display:flex;align-items:center;gap:10px}
@@ -1111,9 +1133,11 @@ function renderDash(){
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')">داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')">خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')">الموظفين</div>';
+  h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')">الارباح والخسائر</div>';
   h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
   h += '</div><div id="pane"></div>';
   document.getElementById('dash').innerHTML = h;
+  try { var at = document.querySelector('.tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
   renderPane();
 }
 
@@ -1127,8 +1151,50 @@ function renderPane(){
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
   else if (TAB === 'out') p.innerHTML = paneStatus('out');
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
+  else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'reports') p.innerHTML = paneReports();
   else p.innerHTML = paneYears();
+}
+
+function fmtB(v){
+  var n = Number(v);
+  if (!isFinite(n) || n === 0) return '0';
+  var s = (Math.round(n * 1000) / 1000).toFixed(3);
+  s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s;
+}
+
+function bDate(iso){
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  var p = function(n){ return n < 10 ? '0' + n : '' + n; };
+  return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
+}
+
+/* حساب الارباح والخسائر: نفس صفوف التقرير وترتيبه وقيمه كما في الطبع، قائمة واحدة */
+function paneBudget(){
+  var B = (RAW && RAW.budget) ? RAW.budget : null;
+  if (!B || !B.rows || !B.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
+  var rows = B.rows;
+  var h = '<div class="card bcard">';
+  h += '<div class="bschool"><div class="s1">مدارس أجيال الخفجي الأهلية</div>'
+     + '<div class="s2">ابتدائي - متوسط - ثانوي</div>'
+     + '<div class="s3">تحت إشراف وزارة التعليم</div></div>';
+  h += '<div class="btitle">حساب الارباح و الخسائر</div>';
+  h += '<div class="bdate"><span>تاريخ طباعة ' + esc(bDate(M.updated)) + '</span><span></span></div>';
+  h += '<table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
+  for (var i = 0; i < rows.length; i++){
+    var r = rows[i];
+    h += '<tr><td class="bn">' + esc(r.n) + '</td><td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
+  }
+  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + fmtB(B.debit) + '</td><td class="bv">' + fmtB(B.credit) + '</td></tr>';
+  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + fmtB(B.profit) + '</td><td class="bv"></td></tr>';
+  h += '</tbody></table>';
+  h += '<div class="bsign"><span>المدير</span><span>المحاسب</span></div>';
+  h += '<div class="bline"><span>...................................................</span><span>...................................................</span></div>';
+  h += '</div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  return h;
 }
 
 function paneSchools(){
