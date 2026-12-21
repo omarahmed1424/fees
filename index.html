@@ -668,7 +668,7 @@ function loadPhotos(cb){
   PHOTOS_BUSY = true;
   apiJsonp('&api=photos&t=' + encodeURIComponent(TOK), function(obj){
     PHOTOS_BUSY = false;
-    var d = (obj && obj.ok) ? decryptBlob(obj, KEY) : null;
+    var d = (obj && (obj.v || obj.d)) ? decryptBlob(obj, KEY) : null;
     if (d && d.p){ PHOTOS = d.p; PHOTOS_LOADED = true; } else { PHOTOS_FAIL = true; }
     var w = PHOTOS_WAIT; PHOTOS_WAIT = [];
     w.forEach(function(f){ try { f(); } catch(e) {} });
