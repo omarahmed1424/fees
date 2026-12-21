@@ -1216,9 +1216,7 @@ function paneBudget(){
   if (!B || !B.rows || !B.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
   var rows = B.rows;
   var h = '<div class="card bcard">';
-  h += '<div class="bschool"><div class="s1">مدارس أجيال الخفجي الأهلية</div>'
-     + '<div class="s2">ابتدائي - متوسط - ثانوي</div>'
-     + '<div class="s3">تحت إشراف وزارة التعليم</div></div>';
+  /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
   h += '<div class="btitle">حساب الارباح و الخسائر</div>';
   h += '<div class="bdate"><span>تاريخ طباعة ' + esc(bDate(M.updated)) + '</span><span></span></div>';
   h += '<table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
@@ -1269,9 +1267,7 @@ function paneRecent(){
   });
 
   var h = '<div class="card bcard">';
-  h += '<div class="bschool"><div class="s1">مدارس أجيال الخفجي الأهلية</div>'
-     + '<div class="s2">ابتدائي - متوسط - ثانوي</div>'
-     + '<div class="s3">تحت إشراف وزارة التعليم</div></div>';
+  /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
   h += '<div class="btitle">آخر عمليات سداد الرسوم</div>';
   h += '<div class="bdate"><span>من ' + d1.split('-').reverse().join('/') + ' إلى ' + d0.split('-').reverse().join('/') + '</span><span>' + rows.length + ' سند</span></div>';
 
