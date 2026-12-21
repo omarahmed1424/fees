@@ -196,6 +196,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .ek.warn{color:#facc15}
   .ek.ok{color:#86efac}
   .top-row .mt.ek{font-size:11px;margin-top:1px}
+  .top-row .ek{font-size:11.5px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:8px}
   .top-row .amt{margin-inline-start:auto;color:var(--red);font-weight:800;font-size:13px;white-space:nowrap}
   .shead{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
   .back{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
@@ -1158,6 +1159,7 @@ function renderDash(){
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')">طلاب داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')">طلاب خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')">الموظفين</div>';
+  h += '<div class="tab ' + (TAB==='iqama'?'on':'') + '" onclick="setTab(\'iqama\')">الإقامات</div>';
   h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')">الارباح والخسائر</div>';
   h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')">آخر عمليات سداد الرسوم</div>';
   h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
@@ -1180,6 +1182,7 @@ function renderPane(){
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
   else if (TAB === 'out') p.innerHTML = paneStatus('out');
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
+  else if (TAB === 'iqama') p.innerHTML = paneIqama();
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
   else if (TAB === 'reports') p.innerHTML = paneReports();
@@ -1319,6 +1322,48 @@ function paneRecent(){
   });
   h += '<div class="ln g"><span>قيمة إجمالي سندات القبض</span><b class="money">' + money(total) + '</b></div>';
   h += '</div></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  return h;
+}
+
+/* تبويب الإقامات: غير السعوديين بس، قسمين — منتهية، واللي تنتهي خلال 15 يوم */
+var IQAMA_WARN = 15;
+function iqGroup(title, list, isExpired){
+  var h = '<div class="card"><div class="fh">' + title + ' (' + list.length + ')</div>';
+  if (!list.length){
+    h += '<div class="empty">' + (isExpired ? 'لا توجد إقامات منتهية.' : 'لا يوجد أحد تنتهي إقامته خلال 15 يومًا.') + '</div>';
+    return h + '</div>';
+  }
+  list.forEach(function(o){
+    var badge = isExpired ? ('منتهية منذ ' + Math.abs(o.days) + ' يوم')
+                          : (o.days === 0 ? 'تنتهي اليوم' : (o.days + ' يوم'));
+    h += '<div class="top-row" onclick="openEmp(\'' + esc(o.code) + '\')">';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(o.name) + '</div>';
+    h += '<div class="mt">كود ' + esc(o.code) + (o.nat ? ' · ' + esc(o.nat) : '') + ' · ' + esc(o.date) + '</div></div>';
+    h += '<span class="ek ' + (isExpired ? 'bad' : 'warn') + '">' + esc(badge) + '</span>';
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function paneIqama(){
+  var all = (M && M.employees) || [];
+  if (!all.length) return '<div class="empty">لسه مفيش بيانات موظفين.</div>';
+  var exp = [], soon = [];
+  all.forEach(function(e){
+    var k = ekamaLeft(e);
+    if (!k) return;
+    var o = { code: e.code, name: e.name, nat: natName(e.natCode), date: k.date, days: k.days };
+    if (k.days < 0) exp.push(o);
+    else if (k.days <= IQAMA_WARN) soon.push(o);
+  });
+  exp.sort(function(a, b){ return a.days - b.days; });
+  soon.sort(function(a, b){ return a.days - b.days; });
+  var h = '<div class="kpis">';
+  h += kpi('إقامات منتهية', exp.length, 'r');
+  h += kpi('تنتهي خلال 15 يومًا', soon.length, 'b');
+  h += '</div>';
+  h += iqGroup('منتهية', exp, true);
+  h += iqGroup('تنتهي خلال 15 يومًا', soon, false);
   h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
   return h;
 }
@@ -1851,7 +1896,7 @@ function ekamaLeft(e){
   if (isNaN(days)) return null;
   return { days: days, date: t };
 }
-function ekamaCls(d){ return (d <= 30) ? 'bad' : (d <= 90 ? 'warn' : 'ok'); }
+function ekamaCls(d){ return (d <= 15) ? 'bad' : (d <= 60 ? 'warn' : 'ok'); }
 function ekamaText(d){
   if (d < 0) return 'منتهية منذ ' + Math.abs(d) + ' يوم';
   if (d === 0) return 'تنتهي اليوم';
