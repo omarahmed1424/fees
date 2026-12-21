@@ -191,6 +191,11 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .lb .cap{color:#dbe6fb;font-size:14px;font-weight:800;text-align:center}
   .lb .hint{color:#8fa3c4;font-size:11.5px}
   .erow .mt{line-height:1.5}
+  .ek{font-weight:800}
+  .ek.bad{color:#f87171}
+  .ek.warn{color:#facc15}
+  .ek.ok{color:#86efac}
+  .top-row .mt.ek{font-size:11px;margin-top:1px}
   .top-row .amt{margin-inline-start:auto;color:var(--red);font-weight:800;font-size:13px;white-space:nowrap}
   .shead{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
   .back{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
@@ -1557,7 +1562,10 @@ function empListHtml(){
     h += '<div class="top-row erow" onclick="openEmp(\'' + esc(e.code) + '\')">';
     h += avatarHtml(e, false);
     h += '<div><div class="nm">' + esc(e.name) + '</div>';
-    h += '<div class="mt">' + esc(e.job) + (e.school ? ' · ' + esc(e.school) : '') + (e.natCode ? ' · ' + esc(natName(e.natCode)) : '') + '</div></div>';
+    h += '<div class="mt">' + esc(e.job) + (e.school ? ' · ' + esc(e.school) : '') + (e.natCode ? ' · ' + esc(natName(e.natCode)) : '') + '</div>';
+    var ekL = ekamaLeft(e);
+    if (ekL) h += '<div class="mt ek ' + ekamaCls(ekL.days) + '">الإقامة: ' + esc(ekamaText(ekL.days)) + '</div>';
+    h += '</div>';
     h += '</div>';
   });
   return h;
@@ -1614,6 +1622,11 @@ function openEmp(code){
       var v = String(f[1] == null ? '' : f[1]).trim();
       if (v !== '') rows += frow(f[0], esc(v));
     });
+    if (g.t === 'الهوية والإقامة'){
+      var ek = ekamaLeft(e);
+      if (ek) rows += '<div class="frow"><span class="fl">المتبقي على انتهاء الإقامة</span>'
+        + '<span class="fv"><b class="ek ' + ekamaCls(ek.days) + '">' + esc(ekamaText(ek.days)) + '</b></span></div>';
+    }
     if (rows) h += '<div class="card"><div class="fh">' + g.t + '</div>' + rows + '</div>';
   });
   box.innerHTML = h;
@@ -1820,6 +1833,29 @@ function natName(code){
   if (!c) return '';
   var nn = (M && M.natNames ? M.natNames[c] : '') || NAT_FALLBACK[c] || '';
   return nn || c;
+}
+
+/* المتبقي على انتهاء الإقامة: لغير السعوديين بس.
+   سعودي = مفيش سطر خالص، وتاريخ ناقص = مفيش سطر خالص. */
+function ekamaLeft(e){
+  if (!e) return null;
+  var nn = String(natName(e.natCode) || '');
+  if (nn.indexOf('سعود') === 0) return null;
+  var t = String(e.ekamaEnd == null ? '' : e.ekamaEnd).trim().slice(0, 10);
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(t)) return null;
+  var p = t.split('-');
+  var exp = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+  var n = new Date();
+  var now = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  var days = Math.round((exp - now) / 86400000);
+  if (isNaN(days)) return null;
+  return { days: days, date: t };
+}
+function ekamaCls(d){ return (d <= 30) ? 'bad' : (d <= 90 ? 'warn' : 'ok'); }
+function ekamaText(d){
+  if (d < 0) return 'منتهية منذ ' + Math.abs(d) + ' يوم';
+  if (d === 0) return 'تنتهي اليوم';
+  return d + ' يوم';
 }
 
 var YEAR_NAMES = {
