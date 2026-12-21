@@ -71,6 +71,7 @@
   .mchart .bl{fill:#a9b8d4;font-size:9.5px}
   .mchart .yl{fill:#5f7296;font-size:7px}
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+  .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:#facc15;margin:-2px 0 10px;min-height:16px;line-height:1.4}
   .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
   .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
   .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
@@ -257,6 +258,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     <span class="mag">⌕</span>
   </div>
   <div class="results" id="results"></div>
+  <div id="topstamp" class="topstamp"></div>
 
   <div id="home"><div id="dash" class="load">جارٍ التحميل…</div></div>
   <div id="student" class="hidden"></div>
@@ -1120,7 +1122,6 @@ function renderDash(){
   h += '<div class="sbar"><i style="width:' + (inN + outN > 0 ? (inN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (inN + outN > 0 ? (outN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
   h += '<div class="lg">' + lgN('#facc15','داخل المدارس', inN + ' طالب') + lgN('#f97316','خارج المدارس', outN + ' طالب') + '</div>';
   h += '<div class="stamp"><span>' + t.paidOff + ' سدّد كامل</span><span>·</span><span>' + t.due + ' عليه متبقي</span></div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
   h += '<div class="nums" style="margin-top:10px;gap:16px">';
   h += '<span>رسوم السنة الحالية <b class="money">' + money(t.curFees) + '</b></span>';
   h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
@@ -1136,6 +1137,8 @@ function renderDash(){
   h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
   h += '</div><div id="pane"></div>';
   document.getElementById('dash').innerHTML = h;
+  var ts = document.getElementById('topstamp');
+  if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
   try { var at = document.querySelector('.tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
   renderPane();
 }
