@@ -1227,8 +1227,7 @@ function paneBudget(){
   h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + fmt2(B.debit) + '</td><td class="bv">' + fmt2(B.credit) + '</td></tr>';
   h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + fmt2(B.profit) + '</td><td class="bv"></td></tr>';
   h += '</tbody></table>';
-  h += '<div class="bsign"><span>المدير</span><span>المحاسب</span></div>';
-  h += '<div class="bline"><span>...................................................</span><span>...................................................</span></div>';
+  /* سطر التوقيع (المدير/المحاسب) اتشال بطلب أحمد */
   h += '</div>';
   h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
   return h;
