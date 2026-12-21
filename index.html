@@ -1136,7 +1136,8 @@ function renderDash(){
   h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')">الارباح والخسائر</div>';
   h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
   h += '</div><div id="pane"></div>';
-  document.getElementById('dash').innerHTML = h;
+  var dEl = document.getElementById('dash');
+  if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
   var ts = document.getElementById('topstamp');
   if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
   try { var at = document.querySelector('.tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
