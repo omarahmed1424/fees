@@ -97,10 +97,11 @@
   .bsign{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:11.5px;color:var(--muted)}
   .bline{display:flex;justify-content:space-between;padding:0 16px 14px;font-size:11px;color:#3c4a66}
   .rcwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .rc{font-size:11px;min-width:560px}
-  .rc th,.rc td{padding:6px 5px;white-space:nowrap;border-bottom:1px solid rgba(37,50,77,.55)}
-  .rc th{font-size:10.5px;color:var(--muted);font-weight:700}
-  .rc td.nm{white-space:normal;min-width:130px;text-align:right;line-height:1.3}
+  .rc{font-size:10.5px;width:100%}
+  .rc th,.rc td{padding:6px 3px;white-space:nowrap;border-bottom:1px solid rgba(37,50,77,.55)}
+  .rc th{font-size:9.5px;color:var(--muted);font-weight:700;line-height:1.25}
+  .rc td.nm{white-space:normal;min-width:88px;text-align:right;line-height:1.3}
+  .rc td.yr{white-space:normal;line-height:1.25;max-width:56px}
   .rc td.money{text-align:left;font-variant-numeric:tabular-nums}
   .rc tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
   .rtot{padding:6px 12px 14px}
@@ -1279,13 +1280,14 @@ function paneRecent(){
        + '<td class="money">' + esc(r.d.split('-').reverse().join('/')) + '</td>'
        + '<td>' + esc(PAY_LABELS[r.t] || r.t) + '</td>'
        + '<td class="money">' + money(r.amt) + '</td>'
-       + '<td>' + esc(yearName(r.y)) + '</td></tr>';
+       + '<td class="yr">' + esc(yearName(r.y)) + '</td></tr>';
   });
   h += '</tbody></table></div>';
 
   h += '<div class="rtot">';
+  var TOT_LABELS = { '1': 'النقدي', '3': 'تحويلات', '5': 'شبكة' };
   ['1', '3', '5'].forEach(function(k){
-    h += '<div class="ln"><span>قيمة سندات القبض بالسداد ' + PAY_LABELS[k] + '</span><b class="money">' + money(sums[k] || 0) + '</b></div>';
+    h += '<div class="ln"><span>قيمة سندات القبض بالسداد ' + TOT_LABELS[k] + '</span><b class="money">' + money(sums[k] || 0) + '</b></div>';
   });
   Object.keys(sums).forEach(function(k){
     if (k === '1' || k === '3' || k === '5') return;
