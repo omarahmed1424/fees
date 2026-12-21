@@ -1155,7 +1155,6 @@ function renderDash(){
   h += '<div class="tabs">';
   h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')">المراحل الدراسية</div>';
   h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')">أعلى المتأخرات</div>';
-  h += '<div class="tab ' + (TAB==='years'?'on':'') + '" onclick="setTab(\'years\')">تفاصيل عمليات السداد</div>';
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')">طلاب داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')">طلاب خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')">الموظفين</div>';
@@ -1185,8 +1184,7 @@ function renderPane(){
   else if (TAB === 'iqama') p.innerHTML = paneIqama();
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
-  else if (TAB === 'reports') p.innerHTML = paneReports();
-  else p.innerHTML = paneYears();
+  else p.innerHTML = paneReports();
 }
 
 function fmtB(v){
@@ -1544,7 +1542,7 @@ function paneReports(){
         + '</div>';
   if (RTAB === 'nats') return h + reportNats();
   if (!M || !M.grades || !M.grades.length) return h + '<div class="empty">لا توجد بيانات بعد.</div>';
-  return h + reportTable('cur') + reportTable('prev') + reportPayTypes() + reportMonths();
+  return h + reportTable('cur') + reportTable('prev') + reportPayTypes() + reportMonths() + paneYears(true);
 }
 
 /* ===== الموظفون ===== */
@@ -1738,12 +1736,13 @@ function reportNats(){
   return h;
 }
 
-function paneYears(){
+function paneYears(withTitle){
   if (!M.years.length) return '<div class="empty">لا توجد سدادات مسجّلة.</div>';
   var ymax = 0, ylist = [];
   M.years.forEach(function(y){ if (y.amount > ymax) ymax = y.amount; });
   var yA = 0; M.years.forEach(function(y){ yA += y.amount; });
   var h = '<div class="card">';
+  if (withTitle) h += '<div class="fh">تفاصيل عمليات السداد حسب نوع الرسوم</div>';
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد', money(yA)) + '</div>';
   M.years.forEach(function(y){
     var code = String(y.year).trim();
