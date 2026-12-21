@@ -1326,44 +1326,35 @@ function paneRecent(){
   return h;
 }
 
-/* تبويب الإقامات: غير السعوديين بس، قسمين — منتهية، واللي تنتهي خلال 15 يوم */
+/* تبويب الإقامات: غير السعوديين بس — قائمة واحدة فيها المنتهية واللي تنتهي خلال 15 يوم */
 var IQAMA_WARN = 15;
-function iqGroup(title, list, isExpired){
-  var h = '<div class="card"><div class="fh">' + title + ' (' + list.length + ')</div>';
-  if (!list.length){
-    h += '<div class="empty">' + (isExpired ? 'لا توجد إقامات منتهية.' : 'لا يوجد أحد تنتهي إقامته خلال 15 يومًا.') + '</div>';
-    return h + '</div>';
-  }
-  list.forEach(function(o){
-    var badge = isExpired ? ('منتهية منذ ' + Math.abs(o.days) + ' يوم')
-                          : (o.days === 0 ? 'تنتهي اليوم' : (o.days + ' يوم'));
-    h += '<div class="top-row" onclick="openEmp(\'' + esc(o.code) + '\')">';
-    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(o.name) + '</div>';
-    h += '<div class="mt">كود ' + esc(o.code) + (o.nat ? ' · ' + esc(o.nat) : '') + ' · ' + esc(o.date) + '</div></div>';
-    h += '<span class="ek ' + (isExpired ? 'bad' : 'warn') + '">' + esc(badge) + '</span>';
-    h += '</div>';
-  });
-  return h + '</div>';
-}
 function paneIqama(){
   var all = (M && M.employees) || [];
   if (!all.length) return '<div class="empty">لسه مفيش بيانات موظفين.</div>';
   var exp = [], soon = [];
   all.forEach(function(e){
     var k = ekamaLeft(e);
-    if (!k) return;
+    if (!k || k.days > IQAMA_WARN) return;
     var o = { code: e.code, name: e.name, nat: natName(e.natCode), date: k.date, days: k.days };
-    if (k.days < 0) exp.push(o);
-    else if (k.days <= IQAMA_WARN) soon.push(o);
+    if (k.days < 0) exp.push(o); else soon.push(o);
   });
-  exp.sort(function(a, b){ return a.days - b.days; });
+  exp.sort(function(a, b){ return b.days - a.days; });
   soon.sort(function(a, b){ return a.days - b.days; });
-  var h = '<div class="kpis">';
-  h += kpi('إقامات منتهية', exp.length, 'r');
-  h += kpi('تنتهي خلال 15 يومًا', soon.length, 'b');
+  var list = exp.concat(soon);
+  var h = '<div class="card"><div class="fh">إقامات منتهية أو تنتهي خلال 15 يومًا (' + list.length + ')</div>';
+  if (!list.length){
+    return h + '<div class="empty">لا توجد إقامات منتهية ولا أحد تنتهي إقامته خلال 15 يومًا.</div></div>';
+  }
+  list.forEach(function(o){
+    var isExp = o.days < 0;
+    var badge = isExp ? 'منتهية' : (o.days === 0 ? 'تنتهي اليوم' : ('تنتهي خلال ' + o.days + ' يوم'));
+    h += '<div class="top-row" onclick="openEmp(\'' + esc(o.code) + '\')">';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(o.name) + '</div>';
+    h += '<div class="mt">كود ' + esc(o.code) + (o.nat ? ' · ' + esc(o.nat) : '') + ' · ' + esc(o.date) + '</div></div>';
+    h += '<span class="ek ' + (isExp ? 'bad' : 'warn') + '">' + esc(badge) + '</span>';
+    h += '</div>';
+  });
   h += '</div>';
-  h += iqGroup('منتهية', exp, true);
-  h += iqGroup('تنتهي خلال 15 يومًا', soon, false);
   h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
   return h;
 }
@@ -1889,7 +1880,9 @@ function ekamaLeft(e){
   var t = String(e.ekamaEnd == null ? '' : e.ekamaEnd).trim().slice(0, 10);
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(t)) return null;
   var p = t.split('-');
-  var exp = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+  var yy = +p[0];
+  if (!(yy >= 1900 && yy <= 2100)) return null;   // تاريخ هجري في خانة الميلادي: مش صالح للحساب
+  var exp = Date.UTC(yy, +p[1] - 1, +p[2]);
   var n = new Date();
   var now = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
   var days = Math.round((exp - now) / 86400000);
