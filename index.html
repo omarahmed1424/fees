@@ -1164,6 +1164,12 @@ function fmtB(v){
   return s;
 }
 
+function fmt2(v){
+  var n = Number(v);
+  if (!isFinite(n)) return '0.00';
+  return n.toFixed(2);
+}
+
 function bDate(iso){
   var d = new Date(iso);
   if (isNaN(d.getTime())) return '';
@@ -1187,8 +1193,8 @@ function paneBudget(){
     var r = rows[i];
     h += '<tr><td class="bn">' + esc(r.n) + '</td><td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
   }
-  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + fmtB(B.debit) + '</td><td class="bv">' + fmtB(B.credit) + '</td></tr>';
-  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + fmtB(B.profit) + '</td><td class="bv"></td></tr>';
+  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + fmt2(B.debit) + '</td><td class="bv">' + fmt2(B.credit) + '</td></tr>';
+  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + fmt2(B.profit) + '</td><td class="bv"></td></tr>';
   h += '</tbody></table>';
   h += '<div class="bsign"><span>المدير</span><span>المحاسب</span></div>';
   h += '<div class="bline"><span>...................................................</span><span>...................................................</span></div>';
