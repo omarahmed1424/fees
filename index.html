@@ -97,13 +97,20 @@
   .bsign{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:11.5px;color:var(--muted)}
   .bline{display:flex;justify-content:space-between;padding:0 16px 14px;font-size:11px;color:#3c4a66}
   .rcwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .rc{font-size:10px;width:100%}
-  .rc th,.rc td{padding:5px 2px;white-space:nowrap;border-bottom:1px solid rgba(37,50,77,.55)}
-  .rc th{font-size:9px;color:var(--muted);font-weight:700;line-height:1.25}
-  .rc td.nm{white-space:normal;min-width:70px;text-align:right;line-height:1.3}
-  .rc td.yr{white-space:normal;line-height:1.25;max-width:42px}
+  .rc{font-size:11px;min-width:640px;width:100%}
+  .rc th,.rc td{padding:6px 5px;white-space:nowrap;border-bottom:1px solid rgba(37,50,77,.55)}
+  .rc th{font-size:10.5px;color:var(--muted);font-weight:700}
+  .rc td.nm{white-space:normal;min-width:140px;text-align:right;line-height:1.35}
   .rc td.money{text-align:left;font-variant-numeric:tabular-nums}
+  .rc td.yr{white-space:normal;line-height:1.3;min-width:64px}
   .rc tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
+  .rnarrow{display:none}
+  .rp{padding:9px 12px;border-top:1px solid rgba(37,50,77,.6)}
+  .rp .l1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .rp .l1 .n{font-size:12.5px;font-weight:700;line-height:1.4}
+  .rp .l1 .a{font-size:13px;font-weight:800;color:#86efac;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .rp .l2{font-size:10.5px;color:#93a4c4;margin-top:4px;line-height:1.55}
+  @media (max-width: 640px){ .rwide{display:none} .rnarrow{display:block} }
   .rtot{padding:6px 12px 14px}
   .rtot .ln{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;
     border-top:1px dashed rgba(37,50,77,.7)}
@@ -1228,7 +1235,8 @@ function ymdLocal(d){
 
 var PAY_LABELS = { '1': 'نقدي', '2': 'شيك', '3': 'تحويلات', '4': 'خصم راتب', '5': 'شبكة', '6': 'فاتورة آجل', '7': 'تمارا' };
 
-/* آخر عمليات سداد: آخر يومين بس، الأحدث أولاً، والمجاميع زي الطبع */
+/* آخر عمليات سداد: آخر يومين بس، الأحدث أولاً، والمجاميع زي الطبع.
+   على الموبايل بتتعرض كروت (كل الحقول مقروءة)، وعلى الشاشة الكبيرة جدول زي الطبع. */
 function paneRecent(){
   if (!RAW || !RAW.payment || !RAW.payment.rows) return '<div class="empty">لا توجد بيانات بعد.</div>';
   var rp = reader(RAW.payment);
@@ -1264,28 +1272,39 @@ function paneRecent(){
     return h;
   }
 
-  h += '<div class="rcwrap"><table class="rc"><thead><tr>'
+  function dshow(d){ return d.split('-').reverse().join('/'); }
+
+  h += '<div class="rwide"><div class="rcwrap"><table class="rc"><thead><tr>'
      + '<th>م</th><th>اسم الطالب</th><th>صف</th><th>جنسية</th>'
      + '<th>ايصال</th><th>تاريخ الدفع</th><th>النوع</th>'
      + '<th>المبلغ</th><th>السنة</th></tr></thead><tbody>';
-  var sums = {}, total = 0;
   rows.forEach(function(r, i){
-    sums[r.t] = (sums[r.t] || 0) + r.amt;
-    total += r.amt;
     h += '<tr><td class="money">' + (i + 1) + '</td>'
        + '<td class="nm">' + esc(r.n) + '</td>'
        + '<td>' + esc(r.g) + '</td>'
        + '<td>' + esc(r.nat) + '</td>'
        + '<td class="money">' + esc(r.rec) + '</td>'
-       + '<td class="money">' + esc(r.d.split('-').reverse().join('/')) + '</td>'
+       + '<td class="money">' + esc(dshow(r.d)) + '</td>'
        + '<td>' + esc(PAY_LABELS[r.t] || r.t) + '</td>'
        + '<td class="money">' + money(r.amt) + '</td>'
        + '<td class="yr">' + esc(yearName(r.y)) + '</td></tr>';
   });
-  h += '</tbody></table></div>';
+  h += '</tbody></table></div></div>';
 
-  h += '<div class="rtot">';
+  h += '<div class="rnarrow">';
+  rows.forEach(function(r, i){
+    h += '<div class="rp"><div class="l1"><span class="n">' + esc(r.n) + '</span>'
+       + '<span class="a">' + money(r.amt) + '</span></div>'
+       + '<div class="l2">' + (i + 1) + ' · ' + esc(r.g) + ' · ' + esc(r.nat)
+       + ' · ايصال ' + esc(r.rec) + ' · ' + esc(dshow(r.d))
+       + ' · ' + esc(PAY_LABELS[r.t] || r.t) + ' · ' + esc(yearName(r.y)) + '</div></div>';
+  });
+  h += '</div>';
+
+  var sums = {}, total = 0;
+  rows.forEach(function(r){ sums[r.t] = (sums[r.t] || 0) + r.amt; total += r.amt; });
   var TOT_LABELS = { '1': 'النقدي', '3': 'تحويلات', '5': 'شبكة' };
+  h += '<div class="rtot">';
   ['1', '3', '5'].forEach(function(k){
     h += '<div class="ln"><span>قيمة سندات القبض بالسداد ' + TOT_LABELS[k] + '</span><b class="money">' + money(sums[k] || 0) + '</b></div>';
   });
