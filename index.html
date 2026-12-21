@@ -1218,7 +1218,7 @@ function paneBudget(){
   var h = '<div class="card bcard">';
   /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
   h += '<div class="btitle">حساب الارباح و الخسائر</div>';
-  h += '<div class="bdate"><span>تاريخ طباعة ' + esc(bDate(M.updated)) + '</span><span></span></div>';
+  h += '<div class="bdate"><span>آخر تحديث للبيانات: ' + esc(stamp(M.updated)) + '</span><span></span></div>';
   h += '<table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++){
     var r = rows[i];
