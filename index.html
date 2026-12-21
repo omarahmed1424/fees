@@ -44,6 +44,7 @@
   .kpi .lbl{font-size:11.5px;color:var(--muted);margin-bottom:4px}
   .kpi .val{font-size:19px;font-weight:800}
   .kpi .val.g{color:var(--green)} .kpi .val.r{color:var(--red)} .kpi .val.b{color:var(--blue)}
+  .kpi .val.y{color:#facc15}
   .bar{height:8px;border-radius:99px;background:var(--unpaid);overflow:hidden;margin-top:10px}
   .bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#16a34a)}
   .dwrap{display:flex;align-items:center;gap:14px;margin-top:10px}
@@ -1615,6 +1616,7 @@ function paneEmployees(){
   var h = sub + '<div class="kpis">';
   h += kpi('عدد الموظفين', all.length, 'b');
   h += kpi('سعوديون', saud, 'g');
+  h += kpi('غير السعوديين', all.length - saud, 'y');
   h += '</div>';
   h += '<div class="card"><div class="fh">الموظفون</div>';
   h += '<div class="search" style="margin:2px 0 10px"><input id="eq" type="search" placeholder="ابحث باسم الموظف أو رقم الهوية…" oninput="setEmpQ(this.value)" autocomplete="off"><span class="mag">⌕</span></div>';
