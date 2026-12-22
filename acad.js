@@ -501,14 +501,14 @@ function aAv(name){
   return '<span class="av">' + aEsc(aInit(name)) + '</span>';
 }
 
-/* قايمة المتأخرين في الأكاديمية — الأكبر أولاً + واتساب لولي الأمر */
+/* قائمة المتأخرين في الأكاديمية — الأكبر أولاً + واتساب لولي الأمر */
 function aPaneArrears(m){
   var list = (m.students || []).filter(function(s){ return aNum(s.rest) > 0.5; })
     .sort(function(a, b){ return aNum(b.rest) - aNum(a.rest); });
   if (!list.length) return '<div class="card"><div class="empty">مفيش متأخرات على طلاب الأكاديمية.</div></div>';
   var tot = 0;
   list.forEach(function(s){ tot += aNum(s.rest); });
-  var h = '<div class="card"><div class="fh">قايمة المتأخرين — ' + list.length + ' طالب · ' + aMoney(tot) + '</div>';
+  var h = '<div class="card"><div class="fh">قائمة المتأخرين — ' + list.length + ' طالب · ' + aMoney(tot) + '</div>';
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', aMoney(tot)) + '</div>';
   list.forEach(function(s, i){
     var sub = (s.subs || []).join(' · ');
