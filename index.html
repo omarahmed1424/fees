@@ -344,6 +344,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mcol.z .mbar{background:rgba(120,140,175,.35);min-height:3px}
   .mlab{font-size:9.5px;color:#a9b8d4;font-weight:700;margin-top:6px;white-space:nowrap;line-height:1.15;text-align:center}
   .mlab .myr{display:block;font-size:8px;color:#5f7296;font-weight:600}
+  .mpc{font-size:8.5px;color:#9fb0cc;font-weight:700;line-height:1;margin-bottom:3px;white-space:nowrap}
+  .mchart2.many .mpc{font-size:8px}
   .mchart2.many{padding-bottom:34px;height:190px}
   .mchart2.many .mcol{overflow:visible}
   .mchart2.many .mlab{position:absolute;top:100%;left:0;right:0;margin-top:2px;font-size:9px;text-align:center}
@@ -1284,17 +1286,19 @@ function hbRow(label, val, total, color, note){
     '<span class="v">' + money(val) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span></div>';
 }
 
+/* طول العمود = الشهر ÷ إجمالي كل الشهور (مش ÷ أكبر شهر) */
 function monthChart(list){
   if (!list || !list.length) return '';
-  var max = 0;
-  list.forEach(function(m){ if (m.amount > max) max = m.amount; });
+  var tot = 0;
+  list.forEach(function(m){ tot += (Number(m.amount) || 0); });
   var h = '<div class="mchart2' + (list.length > 12 ? ' many' : '') + '">';
   list.forEach(function(m){
-    var pct = max > 0 ? (m.amount / max * 100) : 0;
+    var share = tot > 0 ? (Number(m.amount) || 0) / tot * 100 : 0;
     var zero = !(m.amount > 0);
-    if (!zero && pct < 3) pct = 3;
+    var pct = zero ? 0 : Math.max(share, 1.5);
     var yr = (m.m === 1) ? '<span class="myr">' + m.y + '</span>' : '';
-    h += '<div class="mcol' + (zero ? ' z' : '') + (m.m === 1 ? ' ny' : '') + '">'
+    h += '<div class="mcol' + (zero ? ' z' : '') + (m.m === 1 ? ' ny' : '') + '" title="' + esc(MONTH_FULL[m.m - 1] + ' — ' + money(m.amount) + ' — ' + share.toFixed(1) + '%') + '">'
+       + '<div class="mpc">' + (zero ? '' : share.toFixed(share < 10 ? 1 : 0) + '%') + '</div>'
        + '<div class="mbar" style="height:' + (zero ? 0 : pct).toFixed(1) + '%"></div>'
        + '<div class="mlab">' + MONTH_FULL[m.m - 1] + yr + '</div>'
        + '</div>';
@@ -2527,6 +2531,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=27"></script>
+<script src="acad.js?v=28"></script>
 </body>
 </html>
