@@ -835,7 +835,18 @@ function gradeRank(name){
   }
   return 50;
 }
-function money(n){ n = Math.round(Number(n)||0); return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/* الأرقام زي ما هي في القاعدة: مفيش تدوير ومفيش قص لكسر عشري — بس فواصل آلاف */
+function money(n){
+  var v = Number(n);
+  if (!isFinite(v)) v = 0;
+  var s = String(v);
+  if (/e/i.test(s)) s = v.toFixed(6);
+  var neg = s.charAt(0) === '-';
+  if (neg) s = s.slice(1);
+  var parts = s.split('.');
+  var ip = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + (parts.length > 1 ? ip + '.' + parts[1] : ip);
+}
 /* مفتاح اللون: نقطة + الكلمة + الرقم اللي اللون بيقصده */
 function lg(dot, label, valHtml){
   return '<span><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '<b class="money">' + valHtml + '</b></span>';
@@ -1611,7 +1622,7 @@ function reportTable(which){
     var fees = isCur ? g.curFees : g.prevFees;
     var paid = isCur ? g.curPaid : g.prevPaid;
     return { code: g.code, name: g.name, school: g.school, fees: fees, paid: paid, rest: fees - paid };
-  }).filter(function(r){ return Math.round(r.fees) !== 0 || Math.round(r.paid) !== 0; });
+  }).filter(function(r){ return Number(r.fees) !== 0 || Number(r.paid) !== 0; });
 
   var groups = [], order = [], map = {};
   rows.forEach(function(r){
