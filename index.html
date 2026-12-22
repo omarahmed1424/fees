@@ -335,7 +335,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .pm.on{border-color:#facc15;background:rgba(250,204,21,.16);color:#fde68a}
   .row1{padding:2px 0}
   .row1 .pm{margin-inline-start:10px}
-  /* قايمة المتأخرين + زر واتساب */
+  /* قائمة المتأخرين + زر واتساب */
   .arow{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--line)}
   .arow .rn{width:26px;flex:none;text-align:center;color:var(--muted);font-weight:800;font-size:11.5px}
   .arow .nm{font-weight:700;font-size:13.5px}
@@ -1443,7 +1443,7 @@ function tabLabel(){
     var am = { summary: 'ملخص', students: 'الطلاب', subs: 'الاشتراكات', months: 'الشهور', trainers: 'المدربون', pay: 'السداد' };
     return 'أكاديمية أجيال القيم للتدريب — ' + (am[(typeof A_TAB === 'undefined' ? '' : A_TAB)] || '');
   }
-  var sm = { schools: 'المراحل الدراسية', top: 'قايمة المتأخرين', in: 'طلاب داخل المدارس',
+  var sm = { schools: 'المراحل الدراسية', top: 'قائمة المتأخرين', in: 'طلاب داخل المدارس',
              out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
@@ -1573,7 +1573,7 @@ function renderDash(){
   }
   h += '<div class="tabs">';
   h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
-  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قايمة المتأخرين</div>';
+  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قائمة المتأخرين</div>';
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
@@ -1996,7 +1996,7 @@ function paneTop(){
   if (!list.length) return '<div class="empty">لا يوجد متأخرات.</div>';
   var tot = 0;
   list.forEach(function(s){ tot += s.rest; });
-  var h = '<div class="card"><div class="fh">قايمة المتأخرين — ' + list.length + ' طالب · ' + moneyH(tot) + '</div>';
+  var h = '<div class="card"><div class="fh">قائمة المتأخرين — ' + list.length + ' طالب · ' + moneyH(tot) + '</div>';
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', moneyH(tot)) + '</div>';
   list.forEach(function(s, i){
     h += '<div class="arow" onclick="openStudent(\'' + esc(s.ser) + '\')">';
