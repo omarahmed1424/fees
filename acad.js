@@ -1,7 +1,7 @@
 /* ===== أكاديمية أجيال القيم للتدريب — تاب داخل البوابة =====
    البيانات بتيجي من نفس الرفعة: جداول ac_* (ac_student, ac_payment, …)
    المتغيرات العامة المستخدمة من صفحة البوابة: RAW, money(), reader(), mapOf(), str(), num() */
-var A_TAB = 'students', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null;
+var A_TAB = 'students', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null, A_TR = '';
 
 function aEsc(s){
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -57,6 +57,7 @@ function aModel(){
       sub: sub,
       method: payN[str(rdp(r,'pay_type_code'))] || str(rdp(r,'pay_type_code')),
       month: str(rdp(r,'month_no')),
+      mod: str(rdp(r,'modarib_code')),
       tax: aNum(rdp(r,'dariba')),
       net: aNum(rdp(r,'bdon_dariba'))
     };
@@ -201,6 +202,7 @@ function aInner(){
   h += '<div class="tab ' + (A_TAB==='students'?'on':'') + '" onclick="aSetTab(\'students\')">الطلاب</div>';
   h += '<div class="tab ' + (A_TAB==='subs'?'on':'') + '" onclick="aSetTab(\'subs\')">الاشتراكات</div>';
   h += '<div class="tab ' + (A_TAB==='months'?'on':'') + '" onclick="aSetTab(\'months\')">الشهور</div>';
+  h += '<div class="tab ' + (A_TAB==='trainers'?'on':'') + '" onclick="aSetTab(\'trainers\')">المدربون</div>';
   h += '<div class="tab ' + (A_TAB==='pay'?'on':'') + '" onclick="aSetTab(\'pay\')">السداد</div>';
   h += '</div>';
 
@@ -221,6 +223,8 @@ function aInner(){
     h += aPaneSubs(m);
   } else if (A_TAB === 'months'){
     h += aPaneMonths(m);
+  } else if (A_TAB === 'trainers'){
+    h += aPaneTrainers(m);
   } else {
     h += aPanePay(m);
   }
@@ -276,6 +280,86 @@ function aPaneMonths(m){
     });
     h += '</tbody></table></div></div>';
   });
+  return h;
+}
+
+/* المدربون: تجميع الدفعات حسب modarib_code + نوع الاشتراك + الشهر */
+function aSetTr(code){ A_TR = (A_TR === code) ? '' : code; aPaint(); }
+
+function aPaneTrainers(m){
+  var names = {}, order = [];
+  ((RAW && RAW.ac_modarib && RAW.ac_modarib.rows) || []).forEach(function(r){
+    var c = String(r[0]).trim();
+    if (c === '' || c === '0') return;
+    names[c] = String(r[1] || '').trim();
+    order.push(c);
+  });
+  var byT = {}, extra = [];
+  m.payments.forEach(function(p){
+    var k = String(p.mod || '').trim();
+    if (k === '' || k === '0') k = '';
+    if (!byT.hasOwnProperty(k)) { byT[k] = { lines: {}, total: 0, n: 0, who: {} }; if (k && names[k] == null) extra.push(k); }
+    var g = byT[k];
+    var lk = (p.sub || '') + '|' + (p.month || '');
+    if (!g.lines[lk]) g.lines[lk] = { sub: p.sub || 'غير محدد', month: p.month || '', n: 0, amt: 0, who: {} };
+    var L = g.lines[lk];
+    L.n++; L.amt += aNum(p.amount); L.who[p.ser] = 1;
+    g.total += aNum(p.amount); g.n++; g.who[p.ser] = 1;
+  });
+
+  var keys = order.concat(extra);
+  var h = '';
+  var shown = 0;
+  keys.forEach(function(c){
+    var g = byT[c];
+    if (!g) g = { lines: {}, total: 0, n: 0, who: {} };
+    var nm = names[c] || ('مدرب ' + c);
+    var open = (A_TR === c);
+    shown += g.n;
+    h += '<div class="card" onclick="aSetTr(\'' + aEsc(c) + '\')" style="cursor:pointer">' +
+      '<div class="ashead"><span class="av">' + aEsc(aInit(nm)) + '</span>' +
+      '<div class="asnm"><div class="nm">' + aEsc(nm) + '</div>' +
+      '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
+      '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div></div>';
+    if (open){
+      var lk = Object.keys(g.lines);
+      lk.sort(function(a,b){ return g.lines[b].amt - g.lines[a].amt; });
+      if (!lk.length){
+        h += '<div class="empty">مفيش اشتراكات مسجلة على المدرب ده.</div>';
+      } else {
+        h += '<div class="rcwrap"><table class="rt"><thead><tr><th>الاشتراك</th><th>الشهر</th><th>عدد الطلاب</th><th>المبلغ</th></tr></thead><tbody>';
+        lk.forEach(function(k){
+          var L = g.lines[k];
+          h += '<tr><td>' + aEsc(L.sub) + '</td><td>' + (L.month ? ('شهر ' + aEsc(L.month)) : '—') + '</td>' +
+               '<td class="money">' + Object.keys(L.who).length + '</td><td class="money">' + aMoney(L.amt) + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
+    }
+    h += '</div>';
+  });
+
+  var g0 = byT[''];
+  if (g0 && g0.n){
+    var open0 = (A_TR === '0');
+    h += '<div class="card" onclick="aSetTr(\'0\')" style="cursor:pointer">' +
+      '<div class="ashead"><span class="av">—</span>' +
+      '<div class="asnm"><div class="nm">بدون مدرب</div>' +
+      '<div class="meta">' + g0.n + ' عملية · ' + Object.keys(g0.who).length + ' طالب</div></div>' +
+      '<div class="asrest">' + aMoney(g0.total) + '</div></div>';
+    if (open0){
+      var l0 = Object.keys(g0.lines);
+      l0.sort(function(a,b){ return g0.lines[b].amt - g0.lines[a].amt; });
+      h += '<div class="rcwrap"><table class="rt"><thead><tr><th>الاشتراك</th><th>الشهر</th><th>عدد الطلاب</th><th>المبلغ</th></tr></thead><tbody>';
+      l0.forEach(function(k){
+        var L = g0.lines[k];
+        h += '<tr><td>' + aEsc(L.sub) + '</td><td>' + (L.month ? ('شهر ' + aEsc(L.month)) : '—') + '</td>' +
+             '<td class="money">' + Object.keys(L.who).length + '</td><td class="money">' + aMoney(L.amt) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    h += '</div>';
+  }
   return h;
 }
 
