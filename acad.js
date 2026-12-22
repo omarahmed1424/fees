@@ -354,11 +354,13 @@ function aPaneSubs(m){
   h += '<div class="hb" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">' +
        '<span class="l" style="color:var(--ink);font-weight:700">الإجمالي</span><span class="t" style="visibility:hidden"></span>' +
        '<span class="v">' + aMoney(total) + '<small>' + keys.length + ' نوع · 100%</small></span></div>';
-  h += '<div class="rlist">';
+  var bodyS = '<div class="rlist">';
   keys.forEach(function(k){
-    h += rrow(k, [['عدد الطلاب', Object.keys(map[k].who).length], ['عدد العمليات', map[k].n], ['الإجمالي', aMoney(map[k].amt)]]);
+    bodyS += rrow(k, [['عدد الطلاب', Object.keys(map[k].who).length], ['عدد العمليات', map[k].n], ['الإجمالي', aMoney(map[k].amt)]]);
   });
-  return h + '</div></div>';
+  bodyS += '</div>';
+  h += foldHead('asubs', 'تفاصيل كل اشتراك<small>' + keys.length + ' نوع · ' + aMoney(total) + '</small>') + foldBody('asubs', bodyS);
+  return h + '</div>';
 }
 
 /* الشهور: تجميع الاشتراكات حسب month_no — الشهور بتطلع من البيانات نفسها */
@@ -399,12 +401,12 @@ function aPaneMonths(m){
   keys.forEach(function(k){
     var b = byM[k];
     var subs = Object.keys(b.map).sort(function(a,c){ return b.map[c].amt - b.map[a].amt; });
-    h += '<div class="card"><div class="fh">شهر ' + aEsc(k) + ' — ' + b.n + ' عملية · ' + aMoney(b.total) + '</div>';
-    h += '<div class="rlist">';
+    var bodyM = '<div class="rlist">';
     subs.forEach(function(t){
-      h += rrow(t, [['عدد الطلاب', Object.keys(b.map[t].who).length], ['عدد العمليات', b.map[t].n], ['الإجمالي', aMoney(b.map[t].amt)]]);
+      bodyM += rrow(t, [['عدد الطلاب', Object.keys(b.map[t].who).length], ['عدد العمليات', b.map[t].n], ['الإجمالي', aMoney(b.map[t].amt)]]);
     });
-    h += '</div></div>';
+    bodyM += '</div>';
+    h += '<div class="card">' + foldHead('mon' + k, 'شهر ' + aEsc(k) + '<small>' + b.n + ' عملية · ' + aMoney(b.total) + '</small>') + foldBody('mon' + k, bodyM) + '</div>';
   });
   return h;
 }
@@ -648,15 +650,17 @@ function aPanePay(m){
     return aNum(b.rec) - aNum(a.rec);
   }).slice(0, 10);
   if (recent.length){
-    h += '<div class="card"><div class="fh">آخر 10 عمليات سداد</div>';
+    var bodyP = '';
+    var rTot = 0;
     recent.forEach(function(p){
+      rTot += aNum(p.amount);
       var s = m.bySer[p.ser] || {};
       var dt = aDate(p.date);
-      h += '<div class="apcard"><div class="aprow"><span class="pnm">' + aEsc(s.name || ('#' + p.ser)) + '</span><b class="money">' + aMoney(p.amount) + '</b></div>' +
+      bodyP += '<div class="apcard"><div class="aprow"><span class="pnm">' + aEsc(s.name || ('#' + p.ser)) + '</span><b class="money">' + aMoney(p.amount) + '</b></div>' +
         '<div class="apmeta">' + aEsc(p.sub || '') + (p.method ? ' · ' + aEsc(p.method) : '') + (dt.t ? ' · ' + aEsc(dt.d) + ' ' + aEsc(dt.t) : '') + (p.rec ? ' · إيصال ' + aEsc(p.rec) : '') + '</div>' +
         '<div class="apmeta">ضريبة ' + aMoney(p.tax) + ' · صافي ' + aMoney(p.net) + '</div></div>';
     });
-    h += '</div>';
+    h += '<div class="card">' + foldHead('apay', 'آخر 10 عمليات سداد<small>' + recent.length + ' عملية · ' + aMoney(rTot) + '</small>') + foldBody('apay', bodyP) + '</div>';
   }
   return h;
 }
