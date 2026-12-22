@@ -256,7 +256,7 @@ function aInner(){
     if (cKeys.length){
       var nShow = allow ? Object.keys(allow).length : stCount(m);
       h += '<div class="card"><div class="fh">الطلاب حسب نوع الاشتراك</div>' +
-           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = عدد الطلاب من إجمالي ' + aMoney(nShow) + ' طالب', aMoney(nShow)) + '</div>';
+           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'عدد الطلاب لكل اشتراك — من إجمالي ', aMoney(nShow) + ' طالب') + '</div>';
       cKeys.forEach(function(k){
         var n = Object.keys(cWho[k]).length;
         var pc = nShow > 0 ? (n / nShow * 100).toFixed(1) : '0';
@@ -498,7 +498,7 @@ function aPaneTrainers(m){
   var shown = 0;
   var totT = 0;
   keys.forEach(function(c){ var g0 = byT[c]; if (g0) totT += g0.total; });
-  h += '<div class="card" style="padding:12px 14px"><div class="lg">' + lg('var(--paid)', 'كل مدرب من إجمالي ' + aMoney(totT) + ' مسدَّد', aMoney(totT)) + '</div></div>';
+  h += '<div class="card" style="padding:12px 14px"><div class="lg">' + lg('var(--paid)', 'إجمالي مسدَّد المدربين ', aMoney(totT)) + '</div></div>';
 
   keys.forEach(function(c){
     var g = byT[c];
