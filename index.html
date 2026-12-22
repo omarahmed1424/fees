@@ -300,6 +300,18 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mchart .bl{font-weight:700}
   .mchart .yl{font-weight:700}
   .hal{color:#facc15;font-size:.88em;font-weight:700;letter-spacing:.2px}
+  /* إشارة الضغط على الموبايل: حدود وظل وشكل زرار — مش معتمدة على الهوفر */
+  .acch{background:rgba(255,255,255,.035);border:1px solid rgba(120,140,175,.30);border-radius:12px;
+    box-shadow:0 2px 5px rgba(0,0,0,.28);margin:6px;padding:12px 12px}
+  .acch .accv{width:28px;height:28px;border-radius:9px;border:1px solid #3b82f6;background:rgba(37,99,235,.18);
+    color:#bfdbfe;font-size:17px;line-height:1}
+  .acc.open .acch .accv{border-color:#facc15;background:rgba(250,204,21,.16);color:#fde68a}
+  .acch .acct::after{font-size:15px;opacity:.9}
+  .card[onclick]{border:1px solid rgba(120,140,175,.32);box-shadow:0 2px 6px rgba(0,0,0,.28)}
+  .top-row,.res{border:1px solid rgba(120,140,175,.26);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.22);
+    background:rgba(255,255,255,.02);padding:8px 10px}
+  .bt tr.brow td{border-top:1px solid rgba(120,140,175,.18)}
+  .bt tr.brow:first-child td{border-top:0}
   .minibar{height:6px;border-radius:5px;background:rgba(255,255,255,.08);margin:7px 2px 0;overflow:hidden}
   .minibar i{display:block;height:100%;border-radius:5px;background:var(--paid)}
   .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
