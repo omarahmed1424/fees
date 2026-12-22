@@ -2883,7 +2883,7 @@ function openClass(school, grade){
       h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
       h += '<div class="mt">' + esc(x.klass) + ' · <span style="color:' + (x.outF ? '#f97316' : '#facc15') + '">' +
            (x.outF ? 'خارج المدارس' : 'داخل المدارس') + '</span></div></div>';
-      h += '<div class="amt money">' + moneyH(x.rest) + '</div>';
+      h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span style="color:#22c55e">مسدَّد</span>') + '</div>';
       h += waBtn(x, 'مدارس أجيال الخفجي الأهلية');
       h += '</div>';
     });
