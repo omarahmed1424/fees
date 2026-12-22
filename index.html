@@ -125,6 +125,7 @@
   .btitle{text-align:center;font-weight:800;font-size:14px;padding:8px 12px 2px}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .bt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
   .bt th{font-weight:700;font-size:11px;color:var(--muted);padding:7px 6px;border-bottom:1px solid var(--line)}
   .bt td{padding:7px 6px;border-bottom:1px solid rgba(37,50,77,.55)}
@@ -1406,7 +1407,7 @@ function paneBudget(){
   /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
   h += '<div class="btitle">حساب الارباح و الخسائر</div>';
   h += '<div class="bdate"><span>آخر تحديث للبيانات: ' + esc(stamp(M.updated)) + '</span><span></span></div>';
-  h += '<table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
+  h += '<div class="btwrap"><table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++){
     var r = rows[i];
     h += '<tr class="brow" onclick="openAccount(\'' + esc(r.k) + '\')">'
@@ -1415,7 +1416,7 @@ function paneBudget(){
   }
   h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + money(B.debit) + '</td><td class="bv">' + money(B.credit) + '</td></tr>';
   h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + money(B.profit) + '</td><td class="bv"></td></tr>';
-  h += '</tbody></table>';
+  h += '</tbody></table></div>';
   /* سطر التوقيع (المدير/المحاسب) اتشال بطلب أحمد */
   h += '</div>';
   h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
