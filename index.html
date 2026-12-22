@@ -1002,7 +1002,7 @@ function buildModel(d){
     var amt = num(rp(r,'amount',3)), y = str(rp(r,'year_code',4));
     var p = { receipt: str(rp(r,'reciept_no',1)), date: fmtDate(str(rp(r,'reciept_date',2))), amount: amt,
               year: y, type: payN[str(rp(r,'pay_type_code',5))] || str(rp(r,'pay_type_code',5)),
-              bank: str(rp(r,'bank_code',6)) };
+              bank: str(rp(r,'bank_code',6)), ptype: str(rp(r,'pay_type_code',5)) };
     if (!payBySer[ser]) payBySer[ser] = [];
     payBySer[ser].push(p);
     if (y){ if (!years[y]) years[y] = { year:y, amount:0, count:0 }; years[y].amount += amt; years[y].count++; }
@@ -1139,7 +1139,7 @@ function buildModel(d){
   return {
     totals: totals, schools: schoolList, top: top.slice(0, 25), years: yearList, grades: gradeList,
     students: S, bySer: bySer, payBySer: payBySer, natNames: natN, employees: emps, drivers: drvN,
-    bankName: bankN,
+    bankName: bankN, payTypeName: payN,
     statuses: statusList, byStatus: byStatus,
     statusesOut: statusListOut, byStatusOut: byStatusOut, payTypes: payTypeList, months: monthList,
     updated: String(d.meta.last || ''), counts: { s: d.student.rows.length, p: d.payment.rows.length }
@@ -1753,21 +1753,28 @@ function reportMonths(){
   return h;
 }
 
-/* تحويلات البنوك: تجميع سداد المدارس على كود البنك، والأسماء من جدول bank نفسه */
+/* تحويلات البنوك: سدادات نوعها «تحويل» بس، مجموعة على كود البنك — الأسماء من جدول bank */
+function transferCode(){
+  var out = null;
+  Object.keys(M.payTypeName || {}).forEach(function(k){
+    if (out == null && String(M.payTypeName[k]).indexOf('تحويل') === 0) out = String(k);
+  });
+  return out;
+}
 function reportBanks(){
-  var by = {}, order = [];
-  var none = { n: 0, amt: 0 };
+  var tc = transferCode();
+  var by = {}, order = [], total = 0, count = 0;
   Object.keys(M.payBySer || {}).forEach(function(ser){
     M.payBySer[ser].forEach(function(p){
+      if (tc == null || String(p.ptype) !== tc) return;
       var code = String(p.bank == null ? '' : p.bank).trim();
       var name = M.bankName[code];
-      if (code === '' || code === '0' || name == null || name === '0'){ none.n++; none.amt += p.amount; return; }
+      if (!name || name === '0') return;
       if (!by[code]){ by[code] = { name: name, n: 0, amt: 0 }; order.push(code); }
       by[code].n++; by[code].amt += p.amount;
+      total += p.amount; count++;
     });
   });
-  var total = 0;
-  order.forEach(function(k){ total += by[k].amt; });
   order.sort(function(a, b){ return by[b].amt - by[a].amt; });
   var h = '<div class="rlist">';
   if (!order.length) h += '<div class="empty">مفيش تحويلات بنوك مسجلة.</div>';
@@ -1776,8 +1783,7 @@ function reportBanks(){
     var pct = total > 0 ? (b.amt / total * 100) : 0;
     h += rrow(b.name, [['عدد العمليات', b.n], ['المبلغ', money(b.amt)], ['النسبة', pct.toFixed(1) + '%']]);
   });
-  h += rrow('إجمالي التحويلات', [['عدد العمليات', order.reduce(function(a, k){ return a + by[k].n; }, 0)], ['المبلغ', money(total)]], 'grand');
-  if (none.n) h += rrow('بدون بنك مسجّل', [['عدد العمليات', none.n], ['المبلغ', money(none.amt)]], 'sub');
+  h += rrow('إجمالي التحويلات', [['عدد العمليات', count], ['المبلغ', money(total)]], 'grand');
   return h + '</div>';
 }
 
