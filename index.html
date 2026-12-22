@@ -305,10 +305,15 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mcol.z .mbar{background:rgba(120,140,175,.35);min-height:3px}
   .mlab{font-size:9.5px;color:#a9b8d4;font-weight:700;margin-top:6px;white-space:nowrap;line-height:1.15;text-align:center}
   .mlab .myr{display:block;font-size:8px;color:#5f7296;font-weight:600}
+  .mchart2.many{padding-bottom:44px;height:200px}
+  .mchart2.many .mlab{transform:rotate(-55deg);transform-origin:top right;position:absolute;top:100%;right:50%;margin-top:4px;font-size:9px}
+  .mchart2.many .mcol{overflow:visible}
   @media (max-width:520px){
     .mchart2{height:150px;gap:2px}
+    .mchart2.many{height:170px;padding-bottom:36px}
     .mlab{transform:rotate(-60deg);transform-origin:top right;margin-top:8px;font-size:9px}
     .mcol:nth-child(even) .mlab{display:none}
+    .mchart2.many .mcol:nth-child(even) .mlab{display:none}
   }
   .lg{font-weight:600}
   .lg b{font-weight:800}
@@ -1196,7 +1201,7 @@ function monthChart(list){
   if (!list || !list.length) return '';
   var max = 0;
   list.forEach(function(m){ if (m.amount > max) max = m.amount; });
-  var h = '<div class="mchart2">';
+  var h = '<div class="mchart2' + (list.length > 12 ? ' many' : '') + '">';
   list.forEach(function(m){
     var pct = max > 0 ? (m.amount / max * 100) : 0;
     var zero = !(m.amount > 0);
