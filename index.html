@@ -1425,6 +1425,18 @@ function phoneFromRow(row, head, prefer){
   return '';
 }
 
+/* نصوص الواتساب: قايمة المتأخرين ليها نص، وصفحة الطالب ليها تحية بس */
+var WA_GREET = 'السلام عليكم ورحمة الله وبركاته';
+var WA_ACAD = 'السلام عليكم ورحمة الله وبركاته، مع حضرتك أكاديمية أجيال القيم للتدريب';
+function waHref(num, text){
+  return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+}
+function waAnchor(num, text){
+  if (!num) return '';
+  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
+}
+
 function waBtn(o, org){
   var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">مفيش رقم</span>';
@@ -2800,6 +2812,9 @@ function openStudent(ser){
   h += '<span class="chip ' + (s.rest > 0 ? 'bad' : 'ok') + '">' + (s.rest > 0 ? 'عليه متبقي' : 'سدّد كامل') + '</span>';
   var telNo = s.phone ? ('0' + String(s.phone).replace(/^966/, '')) : s.mobil;
   if (telNo) { var mm = fixPhone(telNo); h += '<a class="chip tel" href="tel:' + esc(mm.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(mm) + '</a>'; }
+  /* واتساب من صفحة الطالب: تحية بس وهو بيكمل الكلام */
+  var waNum = s.phone || waNumber(s.mobil);
+  if (waNum) h += waAnchor(waNum, WA_GREET);
   /* father_no هو الرقم المدني لولي الأمر، مش جوال — بيتعرض كشريحة بدون رابط اتصال.
      جوال ولي الأمر هو نفسه عمود mobil، وظاهر فوق في شريحة «جوال» فمش بنكرره. */
   if (s.fatherNo) h += '<span class="chip">الرقم المدني لولي الأمر: ' + esc(s.fatherNo) + '</span>';
@@ -2850,6 +2865,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=38"></script>
+<script src="acad.js?v=39"></script>
 </body>
 </html>
