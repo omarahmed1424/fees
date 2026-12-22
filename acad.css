@@ -36,3 +36,5 @@
 .apmeta{font-size:11px;color:var(--muted);margin-top:3px}
 .av.ph{padding:0;overflow:hidden;background:#0f1729;width:40px;height:40px}
 .av.ph img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.av.ph.sv{display:flex;align-items:center;justify-content:center}
+.av.ph.sv svg{width:26px;height:26px;display:block}
