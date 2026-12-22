@@ -1568,7 +1568,7 @@ function renderDash(){
   h += '<div class="dwrap">' + donut(t.ratio) +
        '<div class="dlegend">' +
        '<div><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(t.paid) + '</b></div>' +
-       '<div><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد <b class="money" style="color:var(--red)">' + money(t.rest) + '</b></div>' +
+       '<div><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد ' + restHtml(t.rest) + '</div>' +
        '</div></div>';
   /* العدد بيتقسم داخل/خارج المدارس — ما يظهرش رقم مجمّع واحد */
   var inN = 0, outN = 0;
@@ -1581,7 +1581,7 @@ function renderDash(){
   h += '<div class="stamp"><span>' + t.paidOff + ' سدّد كامل</span><span>·</span><span>' + t.due + ' عليه متبقي</span></div>';
   h += '<div class="nums" style="margin-top:10px;gap:16px">';
   h += '<span>رسوم السنة الحالية <b class="money">' + money(t.curFees) + '</b></span>';
-  h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
+  if (t.prevDue > 0.5) h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
   h += '</div></div>';
   }
   h += '<div class="tabs">';
@@ -1974,7 +1974,7 @@ function paneSchools(){
     h += '<div class="bar"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
     h += '<div class="nums"><span>مطلوب <b class="money">' + money(s.req) + '</b></span>';
     h += '<span><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(s.paid) + '</b></span>';
-    h += '<span><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد <b class="money" style="color:var(--red)">' + money(s.rest) + '</b></span></div>';
+    h += '<span><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد ' + restHtml(s.rest) + '</span></div>';
     h += '<div class="nums" style="margin-top:4px"><span><span class="dot" style="background:#facc15"></span>داخل المرحلة <b>' + s.inN + '</b> طالب · عليهم <b class="money">' + money(s.inRest) + '</b></span>';
     h += '<span><span class="dot" style="background:#f97316"></span>خارج المرحلة <b>' + s.outN + '</b> طالب · عليهم <b class="money">' + money(s.outRest) + '</b></span></div>';
     var io = s.inN + s.outN;
@@ -1983,7 +1983,7 @@ function paneSchools(){
     s.grades.forEach(function(g){
       h += '<div class="grade gtap" onclick="openClass(\'' + esc(s.name) + '\',\'' + esc(g.name) + '\')">' +
            '<div class="grow"><span class="gn">' + esc(g.name) + '</span>';
-      h += '<span class="gv">متبقي <b class="money">' + money(g.rest) + '</b> · <span class="money">' + g.ratio + '%</span>' +
+      h += '<span class="gv">متبقي ' + restHtml(g.rest) + ' · <span class="money">' + g.ratio + '%</span>' +
            '<span class="gchev">\u2039</span></span></div>';
       h += '<div class="gc">' + lgN('#facc15','داخل المدارس', g.inN) + lgN('#f97316','خارج المدارس', g.outN) + '</div></div>';
     });
@@ -2060,7 +2060,7 @@ function paneStatus(grp){
   var tr = tot.req > 0 ? Math.round(tot.paid / tot.req * 100) : 0;
   h += '<div class="top-row total"><div><div class="nm">إجمالي ' + (grp === 'out' ? 'خارج المدارس' : 'داخل المدارس') + '</div>';
   h += '<div class="mt">' + tot.n + ' طالب · مطلوب ' + money(tot.req) + ' · مسدد ' + money(tot.paid) + ' · ' + tr + '%</div></div>';
-  h += '<div class="amt money">' + money(tot.rest) + '</div></div>';
+  h += '<div class="amt money">' + restHtml(tot.rest) + '</div></div>';
   h += '</div>';
 
   if (ST_SEL && bySrc[ST_SEL] && statusInGroup(ST_SEL, grp)){
@@ -2070,7 +2070,7 @@ function paneStatus(grp){
     h += '<div class="kpis">';
     h += kpi('المطلوب', money(st0.req), 'b');
     h += kpi('المسدَّد', money(st0.paid), 'g');
-    h += kpi('المتبقي', money(st0.rest), 'r');
+    h += kpi('المتبقي', st0.rest > 0.5 ? money(st0.rest) : 'مسدَّد', st0.rest > 0.5 ? 'r' : 'g');
     h += kpi('نسبة السداد', st0.ratio + '%', st0.ratio >= 75 ? 'g' : 'b');
     h += '</div>';
     h += '<div class="card"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' طالب</div>';
