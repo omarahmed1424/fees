@@ -1191,7 +1191,7 @@ function renderPane(){
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
-  else if (TAB === 'acad') p.innerHTML = paneAcad();
+  else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
   else p.innerHTML = paneReports();
 }
 
