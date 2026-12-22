@@ -254,8 +254,6 @@ function aInner(){
     });
     var cKeys = Object.keys(cWho).sort(function(a,b){ return Object.keys(cWho[b]).length - Object.keys(cWho[a]).length; });
     if (cKeys.length){
-      var cMax = 0;
-      cKeys.forEach(function(k){ var n = Object.keys(cWho[k]).length; if (n > cMax) cMax = n; });
       var cTot = 0;
       cKeys.forEach(function(k){ cTot += Object.keys(cWho[k]).length; });
       var nShow = allow ? Object.keys(allow).length : stCount(m);
@@ -264,7 +262,7 @@ function aInner(){
       cKeys.forEach(function(k){
         var n = Object.keys(cWho[k]).length;
         var pc = cTot > 0 ? (n / cTot * 100).toFixed(1) : '0';
-        h += hbRow(k, n, cMax, 'var(--paid)', n + ' طالب · ' + pc + '%');
+        h += hbRow(k, n, cTot, 'var(--paid)', n + ' طالب · ' + pc + '%');
       });
       h += '</div>';
     }
@@ -345,12 +343,10 @@ function aPaneSubs(m){
   var total = 0; keys.forEach(function(k){ total += map[k].amt; });
   var h = '<div class="card"><div class="fh">الاشتراكات — ' + aMoney(total) + ' إجمالي</div>';
   if (!keys.length) return h + '<div class="empty">مفيش اشتراكات مسجلة.</div></div>';
-  var mx = 0;
-  keys.forEach(function(k){ if (map[k].amt > mx) mx = map[k].amt; });
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(total)) + '</div>';
   keys.forEach(function(k){
     var pc = total > 0 ? (map[k].amt / total * 100).toFixed(1) : '0';
-    h += hbRow(k, map[k].amt, mx, 'var(--paid)',
+    h += hbRow(k, map[k].amt, total, 'var(--paid)',
       map[k].n + ' عملية · ' + Object.keys(map[k].who).length + ' طالب · ' + pc + '%');
   });
   h += '<div class="hb" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">' +
