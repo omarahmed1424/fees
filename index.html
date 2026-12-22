@@ -1426,14 +1426,14 @@ function phoneFromRow(row, head, prefer){
 }
 
 /* نصوص الواتساب: قايمة المتأخرين ليها نص، وصفحة الطالب ليها تحية بس */
-var WA_GREET = 'السلام عليكم ورحمة الله وبركاته، مع حضرتك مدارس أجيال الخفجي الأهلية';
-var WA_ACAD = 'السلام عليكم ورحمة الله وبركاته، مع حضرتك أكاديمية أجيال القيم للتدريب';
+var WA_GREET = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية';
+var WA_ACAD = 'السلام عليكم ورحمة الله وبركاته، معك أكاديمية أجيال القيم للتدريب';
 function waHref(num, text){
   return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
 }
 function waAnchor(num, text){
   if (!num) return '';
-  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener">' +
+  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
 }
 
@@ -1951,6 +1951,7 @@ function paneIqama(){
     h += avatarHtml(o.e, false, true);
     h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(o.name) + '</div>';
     h += '<div class="mt">كود ' + esc(o.code) + (o.nat ? ' · ' + esc(o.nat) : '') + ' · ' + esc(o.date) + '</div></div>';
+    h += waAnchor(waNumber(o.phone), WA_GREET);
     h += '<span class="ek ' + (isExp ? 'bad' : 'warn') + '">' + esc(badge) + '</span>';
     h += '</div>';
   });
@@ -2399,6 +2400,8 @@ function openEmp(code){
   h += '<div class="chips"><span class="chip">رقم الموظف ' + esc(e.code) + '</span>';
   if (nat) h += '<span class="chip">' + esc(nat) + '</span>';
   if (tel) h += '<a class="chip tel" href="tel:' + esc(tel.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(tel) + '</a>';
+  var empWa = waNumber(e.phone);
+  if (empWa) h += waAnchor(empWa, WA_GREET);
   if (e.email) h += '<a class="chip" href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>';
   h += '</div>';
   var groups = [
@@ -2865,6 +2868,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=39"></script>
+<script src="acad.js?v=40"></script>
 </body>
 </html>
