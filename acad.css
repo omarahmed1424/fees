@@ -1,0 +1,36 @@
+/* ===== أكاديمية أجيال القيم للتدريب — تاب داخل البوابة ===== */
+.ahero{position:relative;border-radius:18px;padding:18px 14px 14px;margin:10px 0 6px;text-align:center;
+  background:radial-gradient(125% 130% at 50% 0%,#17264d 0%,#101a33 55%,#0c1424 100%);
+  border:1px solid rgba(212,175,55,.38);box-shadow:inset 0 0 0 1px rgba(212,175,55,.10),0 10px 30px rgba(0,0,0,.28)}
+.ahero .alogo{width:150px;height:150px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 12px;
+  box-shadow:0 0 0 2px rgba(212,175,55,.55),0 12px 28px rgba(0,0,0,.5);background:#0b1220}
+.ahero h2{margin:0;font-size:17.5px;font-weight:800;color:#f3d98b;letter-spacing:.2px;line-height:1.4}
+.ahero .asub{margin-top:5px;font-size:11.5px;color:var(--muted)}
+.ahero .aline{height:2px;width:70px;margin:10px auto 0;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#d4af37,transparent)}
+.tab.gold.on{background:linear-gradient(180deg,#2c2512,#1e1a0d);color:#f3d98b;border:1px solid rgba(212,175,55,.45)}
+.tab.gold{color:#d9c07a}
+.amin{margin:12px 0 10px}
+.aq{position:relative;margin:10px 0 8px}
+.aq input{width:100%;padding:12px 40px 12px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card2);color:var(--ink);font-size:14px;outline:none;font-family:inherit}
+.aq input:focus{border-color:rgba(212,175,55,.6);box-shadow:0 0 0 3px rgba(212,175,55,.13)}
+.aq .mag{position:absolute;top:9px;right:13px;color:var(--muted);font-size:16px;pointer-events:none}
+.aslist{display:flex;flex-direction:column;gap:8px}
+.ascard{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.ashead{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  background:#1d2a47;color:#c9d8f5;font-size:12px;font-weight:800;border:1px solid var(--line)}
+.asnm{min-width:0;flex:1}
+.asnm .nm{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asnm .meta{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asrest{font-size:13px;font-weight:800;white-space:nowrap}
+.asrest.g{color:var(--green)} .asrest.r{color:var(--red)}
+.asrow{display:flex;gap:12px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(37,50,77,.7);
+  font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.asrow b{margin-inline-start:5px}
+.asrow b.g{color:var(--green)} .asrow b.r{color:var(--red)}
+.apcard{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-top:7px}
+.aprow{display:flex;align-items:center;gap:8px;font-size:13px}
+.aprow .pnm{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apmeta{font-size:11px;color:var(--muted);margin-top:3px}
