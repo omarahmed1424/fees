@@ -570,12 +570,10 @@ function aPanePay(m){
   var h = '<div class="card"><div class="fh">أنواع السداد</div>';
   if (!keys.length) return h + '<div class="empty">مفيش عمليات سداد.</div></div>';
   /* نفس شكل المدارس: عمود لكل طريقة سداد + تفصيلة تحته */
-  var max = 0;
-  keys.forEach(function(k){ if (map[k].amt > max) max = map[k].amt; });
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(total)) + '</div>';
   keys.forEach(function(k){
     var pc = total > 0 ? (map[k].amt / total * 100).toFixed(1) : '0';
-    h += hbRow(k, map[k].amt, max, 'var(--paid)',
+    h += hbRow(k, map[k].amt, total, 'var(--paid)',
       map[k].n + ' سند · ' + Object.keys(map[k].who).length + ' طالب · ' + pc + '%');
   });
   h += '<div class="hb" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">' +
