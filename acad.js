@@ -14,7 +14,7 @@ function aNorm(s){
     .replace(/\s+/g,' ').trim();
 }
 function aNum(v){ var n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g,'')); return isFinite(n) ? n : 0; }
-function aMoney(n){ return money(aNum(n)); }
+function aMoney(n){ return moneyH(aNum(n)); }
 function aInit(n){ var p = String(n||'').trim().split(/\s+/); return (p[0]||'').slice(0,1) + (p[1]||'').slice(0,1); }
 function aDate(v){
   var s = String(v == null ? '' : v).trim();
