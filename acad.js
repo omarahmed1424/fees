@@ -43,7 +43,7 @@ function aModel(){
     var k = String(r[0]).trim(); if (k && yOrder[k] == null) yOrder[k] = yi++;
   });
 
-  var pays = [], bySer = {}, subsBy = {}, taxBy = {};
+  var pays = [], bySer = {}, subsBy = {}, subsDet = {}, taxBy = {};
   (py && py.rows ? py.rows : []).forEach(function(r){
     var ser = str(rdp(r,'student_ser'));
     if (!ser) return;
@@ -65,6 +65,12 @@ function aModel(){
     pays.push(p);
     if (!subsBy[ser]) subsBy[ser] = {};
     if (sub) subsBy[ser][sub] = 1;
+    if (sub){
+      if (!subsDet[ser]) subsDet[ser] = {};
+      var sk = sub + '|' + p.month;
+      if (!subsDet[ser][sk]) subsDet[ser][sk] = { sub: sub, month: p.month, yc: yc, n: 0 };
+      subsDet[ser][sk].n++;
+    }
     taxBy[ser] = (taxBy[ser] || 0) + p.tax;
   });
 
@@ -106,6 +112,13 @@ function aModel(){
       return oa - ob;
     });
     o.subs = names;
+    var det = Object.keys(subsDet[ser] || {}).map(function(k){ return subsDet[ser][k]; });
+    det.sort(function(a,b){
+      var oa = yOrder[a.yc] == null ? 999 : yOrder[a.yc], ob = yOrder[b.yc] == null ? 999 : yOrder[b.yc];
+      if (oa !== ob) return oa - ob;
+      return (aNum(a.month) || 0) - (aNum(b.month) || 0);
+    });
+    o.subsDet = det;
     students.push(o); bySer[ser] = o;
   });
 
@@ -161,7 +174,11 @@ function aList(rows){
   rows.forEach(function(s){
     var rest = aNum(s.rest);
     var chips = '';
-    (s.subs || []).forEach(function(x){ chips += '<span class="chip">' + aEsc(x) + '</span>'; });
+    var det = (s.subsDet && s.subsDet.length) ? s.subsDet : (s.subs || []).map(function(x){ return { sub: x, month: '', n: 1 }; });
+    det.forEach(function(x){
+      var lbl = x.sub + (x.month ? (' \u00b7 \u0634\u0647\u0631 ' + x.month) : '') + (x.n > 1 ? (' \u00d7' + x.n) : '');
+      chips += '<span class="chip">' + aEsc(lbl) + '</span>';
+    });
     var meta = [s.grade, s.school, s.state].filter(function(x){ return !!x; }).join(' · ');
     h += '<div class="ascard">' +
       '<div class="ashead">' +
