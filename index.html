@@ -994,7 +994,8 @@ function submitPass(){
         KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
         RAW = d; M = buildModel(d); el.value = ''; hideGate(); try { applyHash(); } catch (e) {} renderDash(); return;
       }
-      err.textContent = 'تعذّر تحميل البيانات — جرّب تحديث الصفحة';
+      if (state === 'auth'){ err.textContent = 'الجلسة انتهت — اكتب كلمة المرور تاني'; return; }
+      err.innerHTML = 'البيانات مجابتش — <a href="#" onclick="submitPass();return false" style="color:#93c5fd">جرّب تاني</a>';
     });
   });
 }
@@ -1571,6 +1572,15 @@ function copyPdfUrl(){
   if (st) st.textContent = ok ? 'اتنسخ — الصقه في المتصفح واطبع' : 'انسخ اللينك اللي تحت بإيدك';
   return false;
 }
+function openInBrowser(){
+  var url = browserUrl();
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
+    location.href = url;
+    return;
+  }
+  location.href = 'intent://' + location.host + location.pathname + '?' + stateQS() +
+    '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+}
 function showPdfMsg(){
   var box = document.getElementById('pdfmsg');
   if (!box) return;
@@ -1580,7 +1590,8 @@ function showPdfMsg(){
     '<button type="button" class="pdfopen" onclick="return copyPdfUrl();">انسخ اللينك</button>' +
     '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
     '<div style="margin-top:8px;font-size:11px;color:var(--muted)">أو اضغط على اللينك ده مطوّل وانسخه:</div>' +
-    '<div class="pdfurl">' + esc(url) + '</div>';
+    '<div class="pdfurl">' + esc(url) + '</div>' +
+    '<button type="button" class="pdfopen" style="background:#1f2937;border:1px solid #334155" onclick="openInBrowser();return false;">افتح في المتصفح</button>';
   box.style.display = 'block';
   try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
 }
@@ -3016,6 +3027,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=44"></script>
+<script src="acad.js?v=45"></script>
 </body>
 </html>
