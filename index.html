@@ -79,6 +79,14 @@
   .tab .tbic{width:15px;height:15px;border-radius:50%;object-fit:cover;display:block;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
   .tabs{flex-wrap:wrap;row-gap:6px;align-items:center}
   .tab{flex:0 0 auto;white-space:nowrap;padding:8px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+  .acc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden}
+  .acch{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-weight:800;font-size:13px;line-height:1.45}
+  .acch .acct{flex:1}
+  .acch .accv{width:24px;height:24px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:800;flex:none}
+  .accb{display:none;padding:0 10px 10px}
+  .acc.open .accb{display:block}
+  .accb .card{background:transparent;border:0;padding:0;margin:0}
+  .accb .card .fh{display:none}
   .bcard{padding:0;overflow:hidden}
   .bschool{padding:12px 12px 4px;text-align:center;line-height:1.5}
   .bschool .s1{font-weight:800;font-size:13.5px}
@@ -1646,6 +1654,19 @@ function reportMonths(){
   return h;
 }
 
+var ACC = {};
+function toggleAcc(k){ ACC[k] = !ACC[k]; renderPane(); }
+function accItem(key, title, html){
+  if (!html) return '';
+  var open = !!ACC[key];
+  return '<div class="acc' + (open ? ' open' : '') + '">' +
+    '<div class="acch" onclick="toggleAcc(\'' + key + '\')">' +
+      '<span class="acct">' + esc(title) + '</span>' +
+      '<span class="accv">' + (open ? '\u2212' : '+') + '</span>' +
+    '</div>' +
+    '<div class="accb">' + html + '</div>' +
+  '</div>';
+}
 var RTAB = 'fees';
 function setRTab(id){ RTAB = id; renderPane(); }
 
@@ -1656,7 +1677,12 @@ function paneReports(){
         + '</div>';
   if (RTAB === 'nats') return h + reportNats();
   if (!M || !M.grades || !M.grades.length) return h + '<div class="empty">لا توجد بيانات بعد.</div>';
-  return h + reportTable('cur') + reportTable('prev') + reportPayTypes() + reportMonths() + paneYears(true);
+  return h
+    + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
+    + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
+    + accItem('pay', 'أنواع السداد', reportPayTypes())
+    + accItem('months', 'السداد حسب الشهر', reportMonths())
+    + accItem('years', 'تفاصيل عمليات السداد حسب نوع الرسوم', paneYears(true));
 }
 
 /* ===== الموظفون ===== */
