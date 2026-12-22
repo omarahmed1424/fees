@@ -846,6 +846,7 @@ function gradeRank(name){
 function money(n){
   var v = Number(n);
   if (!isFinite(v)) v = 0;
+  v = Math.round(v * 10000) / 10000;
   var s = String(v);
   if (/e/i.test(s)) s = v.toFixed(6);
   var neg = s.charAt(0) === '-';
@@ -1328,7 +1329,7 @@ function openAccount(code){
       h += '<span>مبلغ الفاتورة <b class="money">' + money(r.amt) + '</b></span>';
       h += '<span>تاريخ الفاتورة <b>' + (r.date ? esc(r.date.split('-').reverse().join('/')) : '') + '</b></span>';
       h += '<span>رقم القيد <b>' + esc(r.no) + '</b></span>';
-      h += '<span>مكان الصرف <b>' + esc(r.where) + '</b></span>';
+      h += '<span>مكان الصرف <b>' + esc(z0(r.where)) + '</b></span>';
       h += '</div></div>';
     });
     h += '</div></div>';
