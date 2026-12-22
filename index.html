@@ -383,8 +383,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   #pdfmsg .pdfurl{margin-top:4px;background:#0b1220;border:1px dashed #475569;border-radius:10px;
     padding:8px 10px;font-size:11px;color:#e2e8f0;word-break:break-all;direction:ltr;text-align:left;
     -webkit-user-select:text;user-select:text}
-  #pdfmsg .pdfopen{display:inline-block;margin-top:8px;background:#2563eb;color:#fff;border-radius:10px;
-    padding:9px 14px;font-weight:800;font-size:13px;text-decoration:none}
+  #pdfmsg .pdfopen{display:inline-block;margin-top:8px;background:#2563eb;color:#fff;border:0;border-radius:10px;
+    padding:10px 16px;font-weight:800;font-size:13px;text-decoration:none;font-family:inherit}
   /* كارت بيتقفل: رأس فيه الاسم والإجمالي + شارة */
   .fhead{display:flex;align-items:center;gap:9px;cursor:pointer;padding:2px 0}
   .fhead .ft{flex:1;min-width:0;font-weight:800;font-size:13px}
@@ -1575,11 +1575,10 @@ function showPdfMsg(){
   var url = browserUrl();
   box.innerHTML =
     '<div>الطباعة مش متاحة جوه التطبيق. انسخ اللينك وافتحه في المتصفح، وهتلاقي نفس التاب اللي انت فيه، واطبع من هناك.</div>' +
-    '<a class="pdfopen" href="' + esc(url) + '" onclick="return copyPdfUrl();">انسخ اللينك</a>' +
+    '<button type="button" class="pdfopen" onclick="return copyPdfUrl();">انسخ اللينك</button>' +
     '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
     '<div style="margin-top:8px;font-size:11px;color:var(--muted)">أو اضغط على اللينك ده مطوّل وانسخه:</div>' +
-    '<div class="pdfurl" onclick="this.select?this.select():0" style="-webkit-user-select:text;user-select:text">' + esc(url) + '</div>' +
-    '<a class="pdfopen" style="background:#1f2937;border:1px solid #334155" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في المتصفح</a>';
+    '<div class="pdfurl">' + esc(url) + '</div>';
   box.style.display = 'block';
   try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
 }
@@ -1616,7 +1615,7 @@ function makePdf(){
         b2.innerHTML = '<div>اتنزّل ملف الـPDF: ' + esc(pdfFileName()) + '</div>' +
           '<div style="margin-top:6px;font-size:11.5px;color:var(--muted)">لو الملف مانزلش، انسخ اللينك وافتحه في المتصفح:</div>';
         b2.insertAdjacentHTML('beforeend',
-          '<a class="pdfopen" href="' + esc(browserUrl()) + '" onclick="return copyPdfUrl();">انسخ اللينك</a>' +
+          '<button type="button" class="pdfopen" onclick="return copyPdfUrl();">انسخ اللينك</button>' +
           '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
           '<div class="pdfurl">' + esc(browserUrl()) + '</div>');
       }
@@ -3015,6 +3014,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=43"></script>
+<script src="acad.js?v=44"></script>
 </body>
 </html>
