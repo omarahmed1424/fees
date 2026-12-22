@@ -355,6 +355,11 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       padding:9px 11px;font-size:12.5px;font-weight:800}
   .cmp .diff.up{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.14)}
   .cmp .diff.dn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14)}
+  /* كارت بيتقفل: رأس فيه الاسم والإجمالي + شارة */
+  .fhead{display:flex;align-items:center;gap:9px;cursor:pointer;padding:2px 0}
+  .fhead .ft{flex:1;min-width:0;font-weight:800;font-size:13px}
+  .fhead .ft small{display:block;font-weight:700;font-size:11px;color:var(--muted);margin-top:2px}
+  .fbody{margin-top:8px}
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
@@ -1461,6 +1466,26 @@ function doPdf(){
     var m = document.getElementById('pdfmsg');
     if (m){ m.textContent = 'المتصفح ده مش بيدعم الطباعة — افتح الصفحة في كروم أو سفاري.'; m.style.display = 'block'; }
   }
+}
+
+/* كارت بيتقفل: العنوان والإجمالي ظاهرين، والتفاصيل بتتفتح بالضغط — مقفول في الأول */
+var FOLD = {};
+function toggleFold(id){
+  FOLD[id] = !FOLD[id];
+  var b = document.getElementById('fold_' + id);
+  var m = document.getElementById('pm_' + id);
+  if (b) b.style.display = FOLD[id] ? 'block' : 'none';
+  if (m){ m.textContent = FOLD[id] ? '\u2212' : '+'; m.className = 'pm' + (FOLD[id] ? ' on' : ''); }
+}
+function foldHead(id, html){
+  var on = !!FOLD[id];
+  return '<div class="fhead" onclick="toggleFold(\'' + id + '\')">' +
+         '<span class="ft">' + html + '</span>' +
+         '<span class="pm' + (on ? ' on' : '') + '" id="pm_' + id + '">' + (on ? '\u2212' : '+') + '</span></div>';
+}
+function foldBody(id, html){
+  var on = !!FOLD[id];
+  return '<div class="fbody" id="fold_' + id + '" style="display:' + (on ? 'block' : 'none') + '">' + html + '</div>';
 }
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
@@ -2775,6 +2800,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=33"></script>
+<script src="acad.js?v=34"></script>
 </body>
 </html>
