@@ -311,8 +311,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div class="tabs" id="tabs">
     <div class="tab on" data-t="students" onclick="setTab('students')">الطلاب</div>
     <div class="tab" data-t="subs" onclick="setTab('subs')">الاشتراكات</div>
-    <div class="tab" data-t="pay" onclick="setTab('pay')">أنواع السداد</div>
-    <div class="tab" data-t="recent" onclick="setTab('recent')">آخر عمليات السداد</div>
+    <div class="tab" data-t="pay" onclick="setTab('pay')">السداد</div>
+    <div class="tab" data-t="recent" onclick="setTab('recent')">آخر العمليات</div>
   </div>
   <div id="pane"></div>
 </div>
@@ -398,11 +398,12 @@ function paneRecent(pay, st){
   var days = {};
   pay.forEach(function(p){ var d = String(p.date || '').slice(0,10); days[d] = (days[d] || 0) + 1; });
   var dkeys = Object.keys(days).sort().reverse().slice(0,2);
+  function fmt(d){ var p = String(d).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : d; }
   var h = '';
   dkeys.forEach(function(d){
     var list = pay.filter(function(p){ return String(p.date||'').slice(0,10) === d; }).sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
     var tot = 0; list.forEach(function(p){ tot += Number(p.amount||0); });
-    h += '<div class="card"><div class="fh">' + esc(d) + ' — ' + list.length + ' عملية · ' + money(tot) + '</div>';
+    h += '<div class="card"><div class="fh">' + esc(fmt(d)) + ' — ' + list.length + ' عملية · ' + money(tot) + '</div>';
     list.forEach(function(p){
       var s = bySer[p.ser] || {};
       h += '<div class="pcard"><div class="prow"><span class="pnm">' + esc(s.name || ('#' + p.ser)) + '</span><b class="money">' + money(p.amount) + '</b></div>' +
