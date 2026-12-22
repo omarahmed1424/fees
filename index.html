@@ -1398,14 +1398,14 @@ function openAccount(code){
   window.scrollTo(0, 0);
 }
 
-/* حساب الارباح والخسائر: نفس صفوف التقرير وترتيبه وقيمه كما في الطبع، قائمة واحدة */
+/* قائمة الموازنة العامة: نفس صفوف التقرير وترتيبه وقيمه كما في الطبع، قائمة واحدة */
 function paneBudget(){
   var B = (RAW && RAW.budget) ? RAW.budget : null;
   if (!B || !B.rows || !B.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
   var rows = B.rows;
   var h = '<div class="card bcard">';
   /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
-  h += '<div class="btitle">حساب الارباح و الخسائر</div>';
+  h += '<div class="btitle">قائمة الموازنة العامة</div>';
   h += '<div class="bdate"><span>آخر تحديث للبيانات: ' + esc(stamp(M.updated)) + '</span><span></span></div>';
   h += '<div class="btwrap"><table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++){
