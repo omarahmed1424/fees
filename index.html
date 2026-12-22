@@ -1414,8 +1414,8 @@ function paneBudget(){
        + '<td class="bn">' + esc(r.n) + '<span class="bchev">\u2039</span></td>'
        + '<td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
   }
-  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + money(B.debit) + '</td><td class="bv">' + money(B.credit) + '</td></tr>';
-  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + money(B.profit) + '</td><td class="bv"></td></tr>';
+  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + moneyH(B.debit) + '</td><td class="bv">' + moneyH(B.credit) + '</td></tr>';
+  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + moneyH(B.profit) + '</td><td class="bv"></td></tr>';
   h += '</tbody></table></div>';
   /* سطر التوقيع (المدير/المحاسب) اتشال بطلب أحمد */
   h += '</div>';
