@@ -1392,11 +1392,8 @@ function waNumber(v){
 function phoneFromRow(row, head, prefer){
   if (!row) return '';
   var vals = {};
-  if (head && head.length){
-    head.forEach(function(h, i){ vals[String(h).trim().toLowerCase()] = row[i]; });
-  } else {
-    (prefer || []).forEach(function(k, i){ vals[k] = row[i]; });
-  }
+  if (!head || !head.length) return '';
+  head.forEach(function(h, i){ vals[String(h).trim().toLowerCase()] = row[i]; });
   var order = (prefer || []).slice();
   var extra = ['father_no', 'father_mobil', 'father_phone', 'father_tel', 'mobil', 'mobile',
                'phone', 'hometel', 'worktel', 'tel', 'telephone', 'jawal', 'whatsapp', 'tel_no'];
