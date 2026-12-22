@@ -283,10 +283,57 @@ function aPaneMonths(m){
   return h;
 }
 
+/* صورة المدرب: مطابقة بالاسم مع موظفي قاعدة المدارس (نفس صور تاب الغياب)
+   الترتيب: اسم مطابق تمامًا -> بداية الاسم (فريد) -> كل كلمات الاسم موجودة بالترتيب (فريد) -> وإلا الحروف */
+var A_PH = null, A_PH_SRC = null;
+function aTokens(s){ return aNorm(s).split(' ').filter(function(x){ return !!x; }); }
+function aSubseq(toks, etoks){
+  var i = 0;
+  for (var k = 0; k < etoks.length; k++){ if (i < toks.length && etoks[k] === toks[i]) i++; }
+  return i === toks.length;
+}
+function aPhotoFor(name){
+  try {
+    if (typeof PHOTOS === 'undefined' || !PHOTOS) return '';
+    if (A_PH_SRC !== M || !A_PH){
+      A_PH = { byName: {}, list: [] };
+      A_PH_SRC = M;
+      ((M && M.employees) || []).forEach(function(e){
+        var n = aNorm(e && e.name);
+        if (!n) return;
+        if (!A_PH.byName[n]) A_PH.byName[n] = e.code;
+        A_PH.list.push({ c: e.code, t: n.split(' ') });
+      });
+    }
+    var n = aNorm(name);
+    if (!n) return '';
+    var code = A_PH.byName[n];
+    if (!code){
+      var toks = aTokens(n);
+      var key = toks.join(' ');
+      var pf = A_PH.list.filter(function(e){ return e.t.slice(0, toks.length).join(' ') === key; });
+      if (pf.length === 1) code = pf[0].c;
+      else if (!pf.length){
+        var sq = A_PH.list.filter(function(e){ return aSubseq(toks, e.t); });
+        if (sq.length === 1) code = sq[0].c;
+      }
+    }
+    return (code && PHOTOS[code]) ? PHOTOS[code] : '';
+  } catch (e) { return ''; }
+}
+function aAv(name){
+  var ph = aPhotoFor(name);
+  if (ph) return '<span class="av ph"><img src="data:image/jpeg;base64,' + ph + '" alt=""></span>';
+  return '<span class="av">' + aEsc(aInit(name)) + '</span>';
+}
+
 /* المدربون: تجميع الدفعات حسب modarib_code + نوع الاشتراك + الشهر */
 function aSetTr(code){ A_TR = (A_TR === code) ? '' : code; aPaint(); }
 
 function aPaneTrainers(m){
+  if (typeof PHOTOS_LOADED !== 'undefined' && !PHOTOS_LOADED && !PHOTOS_FAIL && typeof loadPhotos === 'function'){
+    loadPhotos(function(){ if (A_TAB === 'trainers') aPaint(); });
+  }
   var names = {}, order = [];
   ((RAW && RAW.ac_modarib && RAW.ac_modarib.rows) || []).forEach(function(r){
     var c = String(r[0]).trim();
@@ -317,7 +364,7 @@ function aPaneTrainers(m){
     var open = (A_TR === c);
     shown += g.n;
     h += '<div class="card" onclick="aSetTr(\'' + aEsc(c) + '\')" style="cursor:pointer">' +
-      '<div class="ashead"><span class="av">' + aEsc(aInit(nm)) + '</span>' +
+      '<div class="ashead">' + aAv(nm) +
       '<div class="asnm"><div class="nm">' + aEsc(nm) + '</div>' +
       '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
       '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div></div>';
