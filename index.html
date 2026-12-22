@@ -2094,11 +2094,14 @@ function paneStatus(grp){
     h += '</div>';
     h += '<div class="card"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' طالب</div>';
     h += '<button class="back" onclick="pickStatus(\'\')">إلغاء الفلتر</button></div>';
-    rows.slice(0, 300).forEach(function(s2){
+    /* كل طلاب الحالة، والعدد في الرأس لازم يطابق الصفوف — وزر واتساب بتحية بس على كل صف */
+    rows.forEach(function(s2){
       h += '<div class="top-row" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
       h += '<div><div class="nm">' + esc(s2.name) + '</div>';
       h += '<div class="mt">' + esc(s2.school) + ' · ' + esc(s2.grade) + ' · كود ' + esc(s2.ser) + '</div></div>';
-      h += '<div class="amt money">' + restHtml(s2.rest) + '</div></div>';
+      h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
+      h += waBtnGreet(s2);
+      h += '</div>';
     });
     h += '</div>';
   }
