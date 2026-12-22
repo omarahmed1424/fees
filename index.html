@@ -1456,34 +1456,33 @@ function inWebview(){
   if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
   return false;
 }
-/* التاب المفتوح بيتنقل مع اللينك في الهاش */
-function stateHash(){
-  if (TAB === 'acad') return '#t=acad&a=' + encodeURIComponent(A_TAB || 'summary');
-  return '#t=' + encodeURIComponent(TAB || 'schools');
+/* التاب المفتوح بيتنقل مع اللينك في الكويري (مش الهاش — الهاش محجوز لصيغة intent) */
+function stateQS(){
+  var q = new URLSearchParams(location.search || '');
+  if (TAB === 'acad'){ q.set('t', 'acad'); q.set('a', A_TAB || 'summary'); }
+  else { q.set('t', TAB || 'schools'); q.delete('a'); }
+  return q.toString();
 }
 function applyHash(){
-  var h = String(location.hash || '').replace(/^#/, '');
-  if (!h) return false;
-  var o = {};
-  h.split('&').forEach(function(kv){ var p = kv.split('='); o[p[0]] = decodeURIComponent(p[1] || ''); });
-  if (!o.t) return false;
-  if (o.t === 'acad'){ TAB = 'acad'; if (o.a) A_TAB = o.a; }
-  else { TAB = o.t; }
+  var q;
+  try { q = new URLSearchParams(location.search || ''); } catch (e) { return false; }
+  var t = q.get('t');
+  if (!t) return false;
+  if (t === 'acad'){ TAB = 'acad'; var a = q.get('a'); if (a) A_TAB = a; }
+  else { TAB = t; }
   return true;
 }
 function browserUrl(){
-  var host = location.host + location.pathname + location.search;
-  return 'https://' + host + stateHash();
+  return 'https://' + location.host + location.pathname + '?' + stateQS();
 }
 function openInBrowser(){
   var url = browserUrl();
   if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
-    location.href = url;   /* iOS: بيفتح المتصفح الافتراضي */
+    location.href = url;   /* iOS: المتصفح الافتراضي */
     return;
   }
-  /* أندرويد: intent من غير package — النظام يختار المتصفح الافتراضي، ولو مفيش بيرجع للرابط */
-  var host = location.host + location.pathname + location.search;
-  location.href = 'intent://' + host + stateHash() +
+  /* أندرويد: من غير package — النظام يختار المتصفح الافتراضي، والرابط الاحتياطي https */
+  location.href = 'intent://' + location.host + location.pathname + '?' + stateQS() +
     '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
 }
 function showPdfMsg(){
@@ -2851,6 +2850,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=37"></script>
+<script src="acad.js?v=38"></script>
 </body>
 </html>
