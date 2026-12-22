@@ -67,6 +67,16 @@ function aModel(){
     taxBy[ser] = (taxBy[ser] || 0) + p.tax;
   });
 
+  /* الفصل ممكن ييجي من الرفعة كنص (أ / 1) أو ككود (1 / 0) حسب طريقة التصدير —
+     بنعرف من البيانات نفسها: لو فيه قيمة بالحروف يبقى نص، غير كده يبقى كود */
+  var clsVals = {};
+  st.rows.forEach(function(r){ var v = str(rds(r,'class_code')); if (v) clsVals[v] = 1; });
+  var clsNamesMode = Object.keys(clsVals).some(function(v){ return !/^[0-9]+$/.test(v); });
+  function isInside(v){
+    var shown = clsNamesMode ? v : (clsN[v] || v);
+    return !/^[0-9]+$/.test(shown);
+  }
+
   var students = [];
   st.rows.forEach(function(r){
     var ser = str(rds(r,'student_ser'));
@@ -82,7 +92,7 @@ function aModel(){
       state: stateN[str(rds(r,'state_code'))] || '',
       cls: clsN[cls] || cls,
       /* داخل المدارس = فصل بالحروف (أ) · خارج المدارس = فصل برقم (1) */
-      inside: !/^[0-9]+$/.test(cls),
+      inside: isInside(cls),
       rosoom: aNum(rds(r,'tot_rosoom')),
       paid: aNum(rds(r,'tot_pay')),
       rest: aNum(rds(r,'rest')),
@@ -164,7 +174,7 @@ function aList(rows){
         '<span>الرسوم <b class="money">' + aMoney(s.rosoom) + '</b></span>' +
         '<span>المسدد <b class="money g">' + aMoney(s.paid) + '</b></span>' +
         '<span>المتبقي <b class="money ' + (rest > 0 ? 'r' : 'g') + '">' + aMoney(rest) + '</b></span>' +
-        (aNum(s.tax) > 0 ? '<span>الضريبة ١٥٪ <b class="money">' + aMoney(s.tax) + '</b></span>' : '') +
+        (aNum(s.tax) > 0 ? '<span>الضريبة <span dir="ltr">15%</span> <b class="money">' + aMoney(s.tax) + '</b></span>' : '') +
       '</div></div>';
   });
   return h + '</div>';
@@ -288,10 +298,10 @@ function aPanePay(m){
     h += '<tr><td>' + aEsc(k) + '</td><td class="money">' + Object.keys(map[k].who).length + '</td><td class="money">' + map[k].n + '</td><td class="money">' + aMoney(map[k].amt) + '</td></tr>';
   });
   h += '</tbody></table></div>';
-  h += '<div class="tot">' +
+  h += '<div class="rtot">' +
        '<div class="ln"><span>الإجمالي</span><b class="money">' + aMoney(total) + '</b></div>' +
-       '<div class="ln"><span>الضريبة ١٥٪</span><b class="money">' + aMoney(tax) + '</b></div>' +
-       '<div class="ln strong"><span>الصافي</span><b class="money g">' + aMoney(net) + '</b></div>' +
+       '<div class="ln"><span>الضريبة <span dir="ltr">15%</span></span><b class="money">' + aMoney(tax) + '</b></div>' +
+       '<div class="ln g"><span>الصافي</span><b class="money">' + aMoney(net) + '</b></div>' +
        '</div></div>';
 
   /* آخر عمليات السداد */
