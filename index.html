@@ -2013,11 +2013,11 @@ function reportCompare(){
   h += '<div class="cbox"><div class="ch">' + esc(pm) + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + moneyH(b) + '</b></div>' +
        '<div class="cl"><span>عدد السندات</span><b>' + bn + '</b></div>' +
-       '<div class="cl"><span>متوسط السند</span><b class="money">' + moneyH(bn > 0 ? b / bn : 0) + '</b></div></div>';
+       '<div class="cl"><span>متوسط السند</span><b class="money">' + moneyH(bn > 0 ? Math.round(b / bn * 100) / 100 : 0) + '</b></div></div>';
   h += '<div class="cbox"><div class="ch">' + esc(cm) + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + moneyH(a) + '</b></div>' +
        '<div class="cl"><span>عدد السندات</span><b>' + an + '</b></div>' +
-       '<div class="cl"><span>متوسط السند</span><b class="money">' + moneyH(an > 0 ? a / an : 0) + '</b></div></div>';
+       '<div class="cl"><span>متوسط السند</span><b class="money">' + moneyH(an > 0 ? Math.round(a / an * 100) / 100 : 0) + '</b></div></div>';
   h += '</div>';
   h += '<div class="diff' + cls + '"><span>' + arrow + ' الفرق في المبلغ</span><b class="money">' +
        (d >= 0 ? '+' : '\u2212') + moneyH(Math.abs(d)) + (b > 0 ? (' · ' + (dp >= 0 ? '+' : '\u2212') + Math.abs(dp).toFixed(1) + '%') : '') + '</b></div>';
