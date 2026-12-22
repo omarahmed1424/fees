@@ -118,9 +118,13 @@
   .bt th{font-weight:700;font-size:11px;color:var(--muted);padding:7px 6px;border-bottom:1px solid var(--line)}
   .bt td{padding:7px 6px;border-bottom:1px solid rgba(37,50,77,.55)}
   .bt tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
-  .bt .bn{text-align:right;line-height:1.35;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
-  .bt .bv{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums;width:84px;direction:ltr;
-    font-size:11.5px;overflow:hidden;text-overflow:clip}
+  .bt .bn{text-align:right;line-height:1.5;white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+    padding:8px 10px 8px 14px}
+  .bt .bv{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums;width:92px;direction:ltr;
+    font-size:11.5px;overflow:hidden;text-overflow:clip;padding:8px 4px 8px 8px}
+  .bt .bv:nth-child(2){border-inline-start:1px solid rgba(37,50,77,.5)}
+  .bt th.bn{padding:7px 10px 7px 14px}
+  .bt th.bv{padding:7px 4px 7px 8px}
   .bt tr.tot td{background:rgba(250,204,21,.10)!important;font-weight:800;border-top:1px solid var(--line)}
   .bt tr.prof td{background:rgba(34,197,94,.12)!important;font-weight:800}
   .bsign{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:11.5px;color:var(--muted)}
@@ -226,10 +230,12 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .ek.ok{color:#86efac}
   .top-row .mt.ek{font-size:11px;margin-top:1px}
   .top-row .ek{font-size:11.5px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:8px}
-  table.abs td.nmcell{display:flex;align-items:center;gap:9px;text-align:right;white-space:normal;line-height:1.35}
-  table.abs td.nmcell .nm{font-weight:600}
-  table.abs td.days{text-align:left;font-weight:800;white-space:nowrap}
-  table.abs th:last-child{text-align:left}
+  table.abs td.nmcell{display:flex;align-items:center;gap:9px;text-align:right;white-space:normal;line-height:1.45;
+    padding-inline-end:12px}
+  table.abs td.nmcell .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
+  table.abs td.days{text-align:left;font-weight:800;white-space:nowrap;width:64px;font-variant-numeric:tabular-nums;
+    border-inline-start:1px solid rgba(37,50,77,.45);padding-inline-start:8px}
+  table.abs th:last-child{text-align:left;width:64px}
   .top-row .amt{margin-inline-start:auto;color:var(--red);font-weight:800;font-size:13px;white-space:nowrap}
   .shead{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
   .back{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
@@ -1243,9 +1249,7 @@ function renderPane(){
 function fmtB(v){
   var n = Number(v);
   if (!isFinite(n) || n === 0) return '0';
-  var s = (Math.round(n * 1000) / 1000).toFixed(3);
-  s = s.replace(/0+$/, '').replace(/\.$/, '');
-  return s;
+  return money(n);
 }
 
 function fmt2(v){
@@ -1275,8 +1279,8 @@ function paneBudget(){
     var r = rows[i];
     h += '<tr><td class="bn">' + esc(r.n) + '</td><td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
   }
-  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + fmt2(B.debit) + '</td><td class="bv">' + fmt2(B.credit) + '</td></tr>';
-  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + fmt2(B.profit) + '</td><td class="bv"></td></tr>';
+  h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + money(B.debit) + '</td><td class="bv">' + money(B.credit) + '</td></tr>';
+  h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + money(B.profit) + '</td><td class="bv"></td></tr>';
   h += '</tbody></table>';
   /* سطر التوقيع (المدير/المحاسب) اتشال بطلب أحمد */
   h += '</div>';
