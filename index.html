@@ -329,6 +329,12 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     .dgrid .dcard:nth-child(3){grid-column:1 / -1}
     .dcard .donut{width:88px;height:88px}
   }
+  /* شارة +/− لكل حاجة بتتفتح بالضغط: كروت المراحل وكروت المدربين زي عناوين الأكورديون */
+  .pm{width:26px;height:26px;border-radius:9px;border:1px solid #3b82f6;background:rgba(37,99,235,.18);
+    color:#bfdbfe;font-weight:800;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none}
+  .pm.on{border-color:#facc15;background:rgba(250,204,21,.16);color:#fde68a}
+  .row1{padding:2px 0}
+  .row1 .pm{margin-inline-start:10px}
   /* أي حاجة بتتضغط: مؤشر إيد + سهم صغير يقول إنها بتفتح */
   [onclick],button,.tab,.acch,.acc,.top-row,.res,.ashead,.chip.tel,tr.brow{cursor:pointer}
   tr.brow:hover td{background:rgba(37,99,235,.12)}
@@ -1719,9 +1725,11 @@ function paneSchools(){
   if (!M.schools.length) return '<div class="empty">لا توجد بيانات بعد.</div>';
   var h = '';
   M.schools.forEach(function(s, i){
+    var gOpen = !!GRADES_OPEN[i];
     h += '<div class="card"><div class="row1" onclick="toggleGrades(' + i + ')">';
     h += '<div><div class="nm">' + esc(s.name) + '</div><div style="font-size:11.5px;color:var(--muted)">' + s.n + ' طالب</div></div>';
-    h += '<div class="pill">' + s.ratio + '%</div></div>';
+    h += '<div class="pill">' + s.ratio + '%</div>';
+    h += '<span class="pm' + (gOpen ? ' on' : '') + '" id="gp' + i + '">' + (gOpen ? '\u2212' : '+') + '</span></div>';
     h += '<div class="bar"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
     h += '<div class="nums"><span>مطلوب <b class="money">' + money(s.req) + '</b></span>';
     h += '<span><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(s.paid) + '</b></span>';
@@ -1730,7 +1738,7 @@ function paneSchools(){
     h += '<span><span class="dot" style="background:#f97316"></span>خارج المرحلة <b>' + s.outN + '</b> طالب · عليهم <b class="money">' + money(s.outRest) + '</b></span></div>';
     var io = s.inN + s.outN;
     h += '<div class="sbar"><i style="width:' + (io > 0 ? (s.inN / io * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (io > 0 ? (s.outN / io * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
-    h += '<div class="grades" id="g' + i + '">';
+    h += '<div class="grades' + (gOpen ? ' open' : '') + '" id="g' + i + '">';
     s.grades.forEach(function(g){
       h += '<div class="grade"><div class="grow"><span class="gn">' + esc(g.name) + '</span>';
       h += '<span class="gv">متبقي <b class="money">' + money(g.rest) + '</b> · <span class="money">' + g.ratio + '%</span></span></div>';
@@ -1741,9 +1749,18 @@ function paneSchools(){
   return h;
 }
 
+var GRADES_OPEN = {};
 function toggleGrades(i){
   var el = document.getElementById('g' + i);
-  if (el) el.classList.toggle('open');
+  if (!el) return;
+  el.classList.toggle('open');
+  GRADES_OPEN[i] = el.classList.contains('open');
+  var b = document.getElementById('gp' + i);
+  if (b){
+    var on = el.classList.contains('open');
+    b.textContent = on ? '\u2212' : '+';
+    b.className = 'pm' + (on ? ' on' : '');
+  }
 }
 
 function paneTop(){
@@ -2531,6 +2548,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=28"></script>
+<script src="acad.js?v=29"></script>
 </body>
 </html>
