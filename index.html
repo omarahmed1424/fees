@@ -76,9 +76,9 @@
   .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
   .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
   .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
-  .tab .tbic{width:15px;height:15px;border-radius:50%;object-fit:cover;vertical-align:-3px;margin-inline-end:5px;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
-  .tabs{flex-wrap:wrap}
-  .tab{flex:0 0 auto;white-space:nowrap;padding:8px 10px;font-size:12px}
+  .tab .tbic{width:15px;height:15px;border-radius:50%;object-fit:cover;display:block;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+  .tabs{flex-wrap:wrap;row-gap:6px;align-items:center}
+  .tab{flex:0 0 auto;white-space:nowrap;padding:8px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px}
   .bcard{padding:0;overflow:hidden}
   .bschool{padding:12px 12px 4px;text-align:center;line-height:1.5}
   .bschool .s1{font-weight:800;font-size:13.5px}
@@ -1167,14 +1167,14 @@ function renderDash(){
   h += '</div></div>';
   }
   h += '<div class="tabs">';
-  h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')">المراحل الدراسية</div>';
-  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')">أعلى المتأخرات</div>';
-  h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')">طلاب داخل المدارس</div>';
-  h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')">طلاب خارج المدارس</div>';
-  h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')">الموظفين</div>';
-  h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')">الارباح والخسائر</div>';
-  h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')">آخر عمليات سداد الرسوم</div>';
-  h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
+  h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
+  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">أعلى المتأخرات</div>';
+  h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
+  h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
+  h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
+  h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">الارباح والخسائر</div>';
+  h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
+  h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
   h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
   h += '</div><div id="pane"></div>';
   var dEl = document.getElementById('dash');
