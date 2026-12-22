@@ -780,6 +780,17 @@ function submitPass(){
 }
 
 /* ترتيب الصفوف: الأول ← السادس، والمتخرج آخر المرحلة */
+function stageRank(name){
+  /* الترتيب الطبيعي: ابتدائي ثم متوسط ثم ثانوي، والبنين قبل البنات، ثم الروضة، ثم الباقي */
+  var n = String(name || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ـ/g, '');
+  var girls = n.indexOf('بنات') !== -1 ? 3 : 0;
+  if (n.indexOf('ابتد') !== -1) return 1 + girls;
+  if (n.indexOf('متوسط') !== -1) return 2 + girls;
+  if (n.indexOf('ثانو') !== -1) return 3 + girls;
+  if (n.indexOf('روض') !== -1 || n.indexOf('تمهيد') !== -1) return 7;
+  if (n.indexOf('متخرج') !== -1) return 9;
+  return 8;
+}
 function gradeRank(name){
   /* نوحّد الهمزات والألف المقصورة عشان أسماء الصفوف تترتب مهما كتبت */
   var n = String(name || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
@@ -925,7 +936,7 @@ function buildModel(d){
       return d !== 0 ? d : (b.req - a.req);
     });
     return s;
-  }).sort(function(a,b){ return b.req - a.req; });
+  }).sort(function(a,b){ var d = stageRank(a.name) - stageRank(b.name); return d !== 0 ? d : (b.req - a.req); });
 
   top.sort(function(a,b){ return b.rest - a.rest; });
 
