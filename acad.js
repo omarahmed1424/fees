@@ -1,7 +1,7 @@
 /* ===== أكاديمية أجيال القيم للتدريب — تاب داخل البوابة =====
    البيانات بتيجي من نفس الرفعة: جداول ac_* (ac_student, ac_payment, …)
    المتغيرات العامة المستخدمة من صفحة البوابة: RAW, money(), reader(), mapOf(), str(), num() */
-var A_TAB = 'students', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null, A_TR = '';
+var A_TAB = 'summary', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null, A_TR = '';
 
 function aEsc(s){
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -216,6 +216,7 @@ function aInner(){
   h += '</div>';
 
   h += '<div class="tabs amin">';
+  h += '<div class="tab ' + (A_TAB==='summary'?'on':'') + '" onclick="aSetTab(\'summary\')">ملخص</div>';
   h += '<div class="tab ' + (A_TAB==='students'?'on':'') + '" onclick="aSetTab(\'students\')">الطلاب</div>';
   h += '<div class="tab ' + (A_TAB==='subs'?'on':'') + '" onclick="aSetTab(\'subs\')">الاشتراكات</div>';
   h += '<div class="tab ' + (A_TAB==='months'?'on':'') + '" onclick="aSetTab(\'months\')">الشهور</div>';
@@ -236,6 +237,8 @@ function aInner(){
     var rows = aFiltered(m);
     h += '<div class="card"><div class="fh" id="acnt">' + aEsc(aCountText(rows)) + '</div>';
     h += '<div id="alist">' + aList(rows) + '</div></div>';
+  } else if (A_TAB === 'summary'){
+    h += aPaneSummary(m);
   } else if (A_TAB === 'subs'){
     h += aPaneSubs(m);
   } else if (A_TAB === 'months'){
@@ -245,6 +248,58 @@ function aInner(){
   } else {
     h += aPanePay(m);
   }
+  return h;
+}
+
+/* ملخص الأكاديمية: نسب التحصيل والتوزيع */
+function aPct(a, b){ var v = b > 0 ? (aNum(a) / aNum(b) * 100) : 0; return v; }
+function aSline(lbl, val, pct, cls){
+  var w = Math.max(0, Math.min(100, pct));
+  return '<div class="sline"><span class="sn">' + aEsc(lbl) + '</span><b>' + aEsc(val) + '</b>' +
+    '<em>' + w.toFixed(1) + '%</em></div>' +
+    '<div class="sbar ' + (cls || '') + '"><i style="width:' + w.toFixed(1) + '%"></i></div>';
+}
+function aPaneSummary(m){
+  var st = m.students;
+  var nIn = 0, nOut = 0, tRos = 0, tPaid = 0, tRest = 0;
+  st.forEach(function(s){
+    if (s.inside) nIn++; else nOut++;
+    tRos += aNum(s.rosoom); tPaid += aNum(s.paid); tRest += aNum(s.rest);
+  });
+  var bySub = {}, byMeth = {}, tax = 0, net = 0;
+  m.payments.forEach(function(p){
+    var k = p.sub || 'غير محدد';
+    bySub[k] = (bySub[k] || 0) + aNum(p.amount);
+    var k2 = p.method || 'غير محدد';
+    byMeth[k2] = (byMeth[k2] || 0) + aNum(p.amount);
+    tax += aNum(p.tax); net += aNum(p.net);
+  });
+  var subs = Object.keys(bySub).sort(function(a,b){ return bySub[b] - bySub[a]; });
+  var meths = Object.keys(byMeth).sort(function(a,b){ return byMeth[b] - byMeth[a]; });
+
+  var h = '';
+  h += '<div class="card"><div class="fh">التحصيل</div>';
+  h += aSline('المسدد', aMoney(tPaid), aPct(tPaid, tRos), 'g');
+  h += aSline('المتبقي', aMoney(tRest), aPct(tRest, tRos), 'r');
+  h += '</div>';
+
+  h += '<div class="card"><div class="fh">توزيع الطلاب — ' + aMoney(st.length) + ' طالب</div>';
+  h += aSline('داخل المدارس', aMoney(nIn), aPct(nIn, st.length), 'y');
+  h += aSline('خارج المدارس', aMoney(nOut), aPct(nOut, st.length), 'o');
+  h += '</div>';
+
+  h += '<div class="card"><div class="fh">توزيع الاشتراكات — ' + aMoney(tPaid) + '</div>';
+  subs.forEach(function(k){ h += aSline(k, aMoney(bySub[k]), aPct(bySub[k], tPaid), ''); });
+  h += '</div>';
+
+  h += '<div class="card"><div class="fh">توزيع السداد — ' + aMoney(tPaid) + '</div>';
+  meths.forEach(function(k){ h += aSline(k, aMoney(byMeth[k]), aPct(byMeth[k], tPaid), ''); });
+  h += '</div>';
+
+  h += '<div class="card"><div class="fh">الضريبة</div>';
+  h += aSline('الضريبة 15%', aMoney(tax), aPct(tax, tPaid), '');
+  h += aSline('الصافي بعد الضريبة', aMoney(net), aPct(net, tPaid), 'g');
+  h += '</div>';
   return h;
 }
 
