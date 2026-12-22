@@ -479,21 +479,17 @@ function aPaneTrainers(m){
   if (typeof PHOTOS_LOADED !== 'undefined' && !PHOTOS_LOADED && !PHOTOS_FAIL && typeof loadPhotos === 'function'){
     loadPhotos(function(){ if (A_TAB === 'trainers') aPaint(); });
   }
-  var names = {}, order = [], clubCodes = {};
+  var names = {}, order = [];
   ((RAW && RAW.ac_modarib && RAW.ac_modarib.rows) || []).forEach(function(r){
     var c = String(r[0]).trim();
     if (c === '' || c === '0') return;
-    var nm0 = String(r[1] || '').trim();
-    /* النادي مش مدرب: بيتفصل وبيظهر في كارت لوحده */
-    if (aIsClub(nm0)){ clubCodes[c] = 1; return; }
-    names[c] = nm0;
+    names[c] = String(r[1] || '').trim();
     order.push(c);
   });
   var byT = {}, extra = [];
   m.payments.forEach(function(p){
     var k = String(p.mod || '').trim();
     if (k === '' || k === '0') k = '';
-    if (clubCodes[k]) return;
     if (!byT.hasOwnProperty(k)) { byT[k] = { lines: {}, total: 0, n: 0, who: {} }; if (k && names[k] == null) extra.push(k); }
     var g = byT[k];
     var lk = (p.sub || '') + '|' + (p.month || '');
@@ -510,25 +506,6 @@ function aPaneTrainers(m){
   keys.forEach(function(c){ var g0 = byT[c]; if (g0 && g0.total > mxT) mxT = g0.total; });
   var totT = 0;
   keys.forEach(function(c){ var g0 = byT[c]; if (g0) totT += g0.total; });
-  /* كارت النادي لوحده — مش مدرب ومش داخل في أي نسبة */
-  var club = null;
-  m.payments.forEach(function(p){
-    var k = String(p.mod || '').trim();
-    if (!clubCodes[k]) return;
-    if (!club) club = { n: 0, amt: 0, who: {}, nm: '' };
-    club.n++; club.amt += aNum(p.amount); club.who[p.ser] = 1;
-  });
-  if (club){
-    (RAW.ac_modarib.rows || []).forEach(function(r){
-      if (String(r[0]).trim() === String(Object.keys(clubCodes)[0])) club.nm = String(r[1] || '').trim();
-    });
-    h += '<div class="card"><div class="fh">الاشتراك الرياضي (النادي)</div>' +
-         '<div class="rlist">' + rrow(club.nm || 'نادي', [
-           ['عدد الطلاب', Object.keys(club.who).length],
-           ['عدد العمليات', club.n],
-           ['الإجمالي', aMoney(club.amt)]
-         ]) + '</div></div>';
-  }
 
   keys.forEach(function(c){
     var g = byT[c];
