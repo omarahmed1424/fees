@@ -357,6 +357,9 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .cmp .diff.dn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14)}
   #pdfmsg{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);border-radius:12px;
     padding:10px 12px;margin:8px 0;font-size:12.5px;color:#fecaca;line-height:1.6}
+  #pdfmsg .pdfurl{margin-top:4px;background:#0b1220;border:1px dashed #475569;border-radius:10px;
+    padding:8px 10px;font-size:11px;color:#e2e8f0;word-break:break-all;direction:ltr;text-align:left;
+    -webkit-user-select:text;user-select:text}
   #pdfmsg .pdfopen{display:inline-block;margin-top:8px;background:#2563eb;color:#fff;border-radius:10px;
     padding:9px 14px;font-weight:800;font-size:13px;text-decoration:none}
   /* كارت بيتقفل: رأس فيه الاسم والإجمالي + شارة */
@@ -1487,22 +1490,43 @@ function applyHash(){
 function browserUrl(){
   return 'https://' + location.host + location.pathname + '?' + stateQS();
 }
-function openInBrowser(){
+function copyText(t){
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return true;
+  } catch (e) { return false; }
+}
+function copyPdfUrl(){
   var url = browserUrl();
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
-    location.href = url;   /* iOS: المتصفح الافتراضي */
-    return;
-  }
-  /* أندرويد: من غير package — النظام يختار المتصفح الافتراضي، والرابط الاحتياطي https */
-  location.href = 'intent://' + location.host + location.pathname + '?' + stateQS() +
-    '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  var ok = copyText(url);
+  var st = document.getElementById('pdfcopied');
+  if (st) st.textContent = ok ? 'اتنسخ — الصقه في المتصفح واطبع' : 'انسخ اللينك اللي تحت بإيدك';
+  return false;
 }
 function showPdfMsg(){
   var box = document.getElementById('pdfmsg');
   if (!box) return;
   var url = browserUrl();
-  box.innerHTML = '<div>الطباعة مش متاحة جوه التطبيق. افتح الصفحة في المتصفح واطبع من هناك — هتلاقي نفس التاب اللي انت فيه.</div>' +
-    '<a class="pdfopen" href="' + esc(url) + '" onclick="openInBrowser();return false;">افتح في المتصفح واطبع</a>';
+  box.innerHTML =
+    '<div>الطباعة مش متاحة جوه التطبيق. انسخ اللينك وافتحه في المتصفح، وهتلاقي نفس التاب اللي انت فيه، واطبع من هناك.</div>' +
+    '<a class="pdfopen" href="' + esc(url) + '" onclick="return copyPdfUrl();">انسخ اللينك</a>' +
+    '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
+    '<div style="margin-top:8px;font-size:11px;color:var(--muted)">أو اضغط على اللينك ده مطوّل وانسخه:</div>' +
+    '<div class="pdfurl" onclick="this.select?this.select():0" style="-webkit-user-select:text;user-select:text">' + esc(url) + '</div>' +
+    '<a class="pdfopen" style="background:#1f2937;border:1px solid #334155" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في المتصفح</a>';
   box.style.display = 'block';
   try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
 }
@@ -2869,6 +2893,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=40"></script>
+<script src="acad.js?v=41"></script>
 </body>
 </html>
