@@ -441,6 +441,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
 
 <div class="wrap">
   <div id="printhead"></div>
+  <div id="pdfmsg" style="display:none;font-size:12px;color:#f87171;padding:4px 2px"></div>
   <div class="search">
     <input id="q" type="search" placeholder="ابحث باسم الطالب أو رقمه…" autocomplete="off">
     <span class="mag">⌕</span>
@@ -1056,7 +1057,7 @@ function buildModel(d){
       rosoom: num(rd(r,'rosoom',10)), bus: num(rd(r,'bus',11)), lastYear: num(rd(r,'last_year',12)),
       mobil: str(rd(r,'mobil',15)),
       fatherNo: str(rd(r,'father_no',16)),
-      phone: phoneFromRow(r, d.student.head, ['father_no','w_m','mobil','hometel','worktel']),
+      phone: phoneFromRow(r, d.student.head, ['w_m','mobil','hometel','worktel']),
       raw: raw
     };
     o.curGross = o.rosoom + o.bus;
@@ -1388,15 +1389,15 @@ function waNumber(v){
   if (best.length === 9 && best.charAt(0) === '5') return '966' + best;
   return '';
 }
-/* أرقام الصف: ولي الأمر أولاً، وبعده الطالب، وبعده أي خانة تليفون فيها رقم جوال صالح */
+/* رقم الجوال: خانة الواتساب w_m ثم mobil (جوال الطالب/ولي الأمر) ثم الهاتف — وممنوع father_no (رقم مدني) */
 function phoneFromRow(row, head, prefer){
   if (!row) return '';
   var vals = {};
   if (!head || !head.length) return '';
   head.forEach(function(h, i){ vals[String(h).trim().toLowerCase()] = row[i]; });
   var order = (prefer || []).slice();
-  var extra = ['father_no', 'father_mobil', 'father_phone', 'father_tel', 'w_m', 'mobil', 'mobile',
-               'phone', 'hometel', 'worktel', 'tel', 'telephone', 'jawal', 'whatsapp', 'wa', 'tel_no'];
+  var extra = ['w_m', 'mobil', 'mobile', 'hometel', 'worktel', 'phone', 'tel', 'telephone',
+               'jawal', 'whatsapp', 'wa', 'tel_no'];
   extra.forEach(function(k){ if (order.indexOf(k) < 0) order.push(k); });
   for (var i = 0; i < order.length; i++){
     var n = waNumber(vals[order[i]]);
@@ -1414,7 +1415,7 @@ function phoneFromRow(row, head, prefer){
 }
 
 function waBtn(o, org){
-  var n = o.phone || waNumber(o.fatherNo) || waNumber(o.mobil);
+  var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">مفيش رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
             'الطالب: ' + o.name + '\n' +
@@ -1437,16 +1438,27 @@ function tabLabel(){
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
 }
 function doPdf(){
-  var ph = document.getElementById('printhead');
   var lbl = tabLabel();
-  if (ph){
-    ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
-      '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
-      '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
+  var ph = document.getElementById('printhead');
+  if (!ph){
+    ph = document.createElement('div');
+    ph.id = 'printhead';
+    var w = document.querySelector('.wrap') || document.body;
+    w.insertBefore(ph, w.firstChild);
   }
-  var old = document.title;
+  ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
+    '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
+    '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
+  /* print لازم يتنفّذ جوه الضغطة نفسها — أي تأخير بيلغيها على سفاري/الموبايل */
+  var t0 = document.title;
   document.title = 'بوابة الرسوم — ' + lbl;
-  setTimeout(function(){ window.print(); document.title = old; }, 80);
+  window.onafterprint = function(){ document.title = t0; window.onafterprint = null; };
+  try {
+    window.print();
+  } catch (e) {
+    var m = document.getElementById('pdfmsg');
+    if (m){ m.textContent = 'المتصفح ده مش بيدعم الطباعة — افتح الصفحة في كروم أو سفاري.'; m.style.display = 'block'; }
+  }
 }
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
@@ -2709,7 +2721,8 @@ function openStudent(ser){
   if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
   if (s.halat) h += '<span class="chip">' + esc(s.halat) + '</span>';
   h += '<span class="chip ' + (s.rest > 0 ? 'bad' : 'ok') + '">' + (s.rest > 0 ? 'عليه متبقي' : 'سدّد كامل') + '</span>';
-  if (s.mobil) { var mm = fixPhone(s.mobil); h += '<a class="chip tel" href="tel:' + esc(mm.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(mm) + '</a>'; }
+  var telNo = s.phone ? ('0' + String(s.phone).replace(/^966/, '')) : s.mobil;
+  if (telNo) { var mm = fixPhone(telNo); h += '<a class="chip tel" href="tel:' + esc(mm.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(mm) + '</a>'; }
   /* father_no هو الرقم المدني لولي الأمر، مش جوال — بيتعرض كشريحة بدون رابط اتصال.
      جوال ولي الأمر هو نفسه عمود mobil، وظاهر فوق في شريحة «جوال» فمش بنكرره. */
   if (s.fatherNo) h += '<span class="chip">الرقم المدني لولي الأمر: ' + esc(s.fatherNo) + '</span>';
@@ -2760,6 +2773,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=32"></script>
+<script src="acad.js?v=33"></script>
 </body>
 </html>
