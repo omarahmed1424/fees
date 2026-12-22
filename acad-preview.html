@@ -343,7 +343,7 @@ var ACAD = null, TAB = 'students', STF = 'all';
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function money(n){ return Number(n || 0).toLocaleString('en-US'); }
 function initials(n){ var p = String(n||'').trim().split(/\s+/); return ((p[0]||'').slice(0,1)) + ((p[1]||'').slice(0,1)); }
-function setStf(f){ STF = f; renderAcad(); }
+function setStf(el){ STF = el.getAttribute('data-f'); renderAcad(); }
 function setTab(t){
   TAB = t;
   [].forEach.call(document.querySelectorAll('#tabs .tab'), function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
@@ -379,9 +379,9 @@ function paneStudents(st){
   var rows = list.filter(function(s){ if (!q) return true; return (s.name||'').indexOf(q) >= 0 || (s.computer_no||'').indexOf(q) >= 0 || (s.mobil||'').indexOf(q) >= 0; });
   var nAll = st.length, nIn = st.filter(function(s){ return s.inside; }).length, nOut = nAll - nIn;
   var h = '<div class="tabs mini" id="stabs">' +
-    '<div class="tab ' + (STF==='all'?'on':'') + '" onclick="setStf('all')">طلاب عام ' + nAll + '</div>' +
-    '<div class="tab ' + (STF==='in'?'on':'') + '" onclick="setStf('in')">داخل المدارس ' + nIn + '</div>' +
-    '<div class="tab ' + (STF==='out'?'on':'') + '" onclick="setStf('out')">خارج المدارس ' + nOut + '</div>' +
+    '<div class="tab ' + (STF==='all'?'on':'') + '" data-f="all" onclick="setStf(this)">طلاب عام ' + nAll + '</div>' +
+    '<div class="tab ' + (STF==='in'?'on':'') + '" data-f="in" onclick="setStf(this)">داخل المدارس ' + nIn + '</div>' +
+    '<div class="tab ' + (STF==='out'?'on':'') + '" data-f="out" onclick="setStf(this)">خارج المدارس ' + nOut + '</div>' +
     '</div>';
   h += '<div class="card"><div class="fh">' + (STF==='in' ? 'طلاب من داخل المدارس' : (STF==='out' ? 'طلاب من خارج المدارس' : 'الطلاب')) + ' — ' + rows.length + ' طالب</div>';
   if (!rows.length) return h + '<div class="empty">مفيش نتائج.</div></div>';
