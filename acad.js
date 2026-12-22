@@ -254,15 +254,13 @@ function aInner(){
     });
     var cKeys = Object.keys(cWho).sort(function(a,b){ return Object.keys(cWho[b]).length - Object.keys(cWho[a]).length; });
     if (cKeys.length){
-      var cTot = 0;
-      cKeys.forEach(function(k){ cTot += Object.keys(cWho[k]).length; });
       var nShow = allow ? Object.keys(allow).length : stCount(m);
       h += '<div class="card"><div class="fh">الطلاب حسب نوع الاشتراك</div>' +
-           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = عدد الطلاب', aMoney(nShow)) + '</div>';
+           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = عدد الطلاب من إجمالي ' + aMoney(nShow) + ' طالب', aMoney(nShow)) + '</div>';
       cKeys.forEach(function(k){
         var n = Object.keys(cWho[k]).length;
-        var pc = cTot > 0 ? (n / cTot * 100).toFixed(1) : '0';
-        h += hbRow(k, n, cTot, 'var(--paid)', n + ' طالب · ' + pc + '%');
+        var pc = nShow > 0 ? (n / nShow * 100).toFixed(1) : '0';
+        h += hbRow(k, n, nShow, 'var(--paid)', n + ' من ' + aMoney(nShow) + ' طالب · ' + pc + '%');
       });
       h += '</div>';
     }
@@ -498,10 +496,9 @@ function aPaneTrainers(m){
   var keys = order.concat(extra);
   var h = '';
   var shown = 0;
-  var mxT = 0;
-  keys.forEach(function(c){ var g0 = byT[c]; if (g0 && g0.total > mxT) mxT = g0.total; });
   var totT = 0;
   keys.forEach(function(c){ var g0 = byT[c]; if (g0) totT += g0.total; });
+  h += '<div class="card" style="padding:12px 14px"><div class="lg">' + lg('var(--paid)', 'كل مدرب من إجمالي ' + aMoney(totT) + ' مسدَّد', aMoney(totT)) + '</div></div>';
 
   keys.forEach(function(c){
     var g = byT[c];
@@ -538,8 +535,9 @@ function aPaneTrainers(m){
     h += '<div class="card" onclick="aSetTr(\'0\')" style="cursor:pointer">' +
       '<div class="ashead"><span class="av">—</span>' +
       '<div class="asnm"><div class="nm">بدون مدرب</div>' +
-      '<div class="meta">' + g0.n + ' عملية · ' + Object.keys(g0.who).length + ' طالب</div></div>' +
-      '<div class="asrest">' + aMoney(g0.total) + '</div></div>';
+      '<div class="meta">' + g0.n + ' عملية · ' + Object.keys(g0.who).length + ' طالب · ' + (totT > 0 ? (g0.total / totT * 100).toFixed(1) : '0') + '%</div></div>' +
+      '<div class="asrest">' + aMoney(g0.total) + '</div></div>' +
+      '<div class="minibar"><i style="width:' + (totT > 0 ? Math.max(1.5, g0.total / totT * 100).toFixed(1) : '0') + '%"></i></div>';
     if (open0){
       var l0 = Object.keys(g0.lines);
       l0.sort(function(a,b){ return g0.lines[b].amt - g0.lines[a].amt; });
