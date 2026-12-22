@@ -440,7 +440,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       <h1>بوابة مدارس أجيال الخفجي الأهلية</h1>
     </div>
     <div class="sp"></div>
-    <button class="iconbtn" onclick="doPdf()">PDF</button>
+    <button class="iconbtn" id="pdfbtn" onclick="doPdf()">PDF</button>
     <button class="iconbtn" onclick="hardRefresh()">تحديث</button>
     <button class="iconbtn" onclick="logout()">خروج</button>
   </div>
@@ -1491,6 +1491,21 @@ function tabLabel(){
 /* التاب المفتوح بيتنقل مع اللينك في الكويري (مش الهاش — الهاش محجوز لصيغة intent) */
 
 
+
+/* الطباعة ممنوعة جوه ويب فيو التطبيق — الزرار مبيظهرش هناك، وبيشتغل عادي في المتصفح */
+function inWebview(){
+  var ua = navigator.userAgent || '';
+  if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true;
+  if (/Instinct|FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) return true;
+  if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
+  return false;
+}
+function initPdfBtn(){
+  var b = document.getElementById('pdfbtn');
+  if (b && inWebview()) b.style.display = 'none';
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPdfBtn);
+else initPdfBtn();
 
 function doPdf(){
   var lbl = tabLabel();
@@ -2846,6 +2861,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=46"></script>
+<script src="acad.js?v=47"></script>
 </body>
 </html>
