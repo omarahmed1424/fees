@@ -76,6 +76,7 @@
   .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
   .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
   .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
+  .tab .tbic{width:15px;height:15px;border-radius:50%;object-fit:cover;vertical-align:-3px;margin-inline-end:5px;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
   .tabs{flex-wrap:wrap}
   .tab{flex:0 0 auto;white-space:nowrap;padding:8px 10px;font-size:12px}
   .bcard{padding:0;overflow:hidden}
@@ -1173,7 +1174,7 @@ function renderDash(){
   h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')">الارباح والخسائر</div>';
   h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')">آخر عمليات سداد الرسوم</div>';
   h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
-  h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')">أكاديمية أجيال القيم للتدريب</div>';
+  h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
   h += '</div><div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
