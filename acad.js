@@ -423,11 +423,11 @@ function aCompare(seq, byM){
   h += '<div class="cbox"><div class="ch">' + (prev ? ('شهر ' + prev.m) : 'مفيش شهر قبله') + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + aMoney(b) + '</b></div>' +
        '<div class="cl"><span>عدد العمليات</span><b>' + bn + '</b></div>' +
-       '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(bn > 0 ? b / bn : 0) + '</b></div></div>';
+       '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(bn > 0 ? Math.round(b / bn * 100) / 100 : 0) + '</b></div></div>';
   h += '<div class="cbox"><div class="ch">شهر ' + last.m + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + aMoney(a) + '</b></div>' +
        '<div class="cl"><span>عدد العمليات</span><b>' + an + '</b></div>' +
-       '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(an > 0 ? a / an : 0) + '</b></div></div>';
+       '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(an > 0 ? Math.round(a / an * 100) / 100 : 0) + '</b></div></div>';
   h += '</div>';
   h += '<div class="diff' + cls + '"><span>' + arrow + ' الفرق في المبلغ</span><b class="money">' +
        (d >= 0 ? '+' : '\u2212') + aMoney(Math.abs(d)) + (b > 0 ? (' · ' + (dp >= 0 ? '+' : '\u2212') + Math.abs(dp).toFixed(1) + '%') : '') + '</b></div>';
