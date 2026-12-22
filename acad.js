@@ -235,6 +235,28 @@ function aInner(){
          '<input id="aq_' + A_STF + '" type="search" autocomplete="off" inputmode="search" ' +
          'placeholder="كود الطالب أو الاسم (أي جزء منه)" value="' + aEsc(A_Q[A_STF] || '') + '" oninput="aQ(this)"></div>';
     var rows = aFiltered(m);
+    /* عدد الطلاب لكل نوع اشتراك — رقم مش مبلغ */
+    var cSub = {}, cWho = {};
+    m.payments.forEach(function(p){
+      var k = p.sub || 'غير محدد';
+      if (!cWho[k]) cWho[k] = {};
+      cWho[k][p.ser] = 1;
+    });
+    var cKeys = Object.keys(cWho).sort(function(a,b){ return Object.keys(cWho[b]).length - Object.keys(cWho[a]).length; });
+    if (cKeys.length){
+      var cMax = 0;
+      cKeys.forEach(function(k){ var n = Object.keys(cWho[k]).length; if (n > cMax) cMax = n; });
+      var cTot = 0;
+      cKeys.forEach(function(k){ cTot += Object.keys(cWho[k]).length; });
+      h += '<div class="card"><div class="fh">الطلاب حسب نوع الاشتراك</div>' +
+           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = عدد الطلاب', aMoney(stCount(m))) + '</div>';
+      cKeys.forEach(function(k){
+        var n = Object.keys(cWho[k]).length;
+        var pc = cTot > 0 ? (n / cTot * 100).toFixed(1) : '0';
+        h += hbRow(k, n, cMax, 'var(--paid)', n + ' طالب · ' + pc + '%');
+      });
+      h += '</div>';
+    }
     h += '<div class="card"><div class="fh" id="acnt">' + aEsc(aCountText(rows)) + '</div>';
     h += '<div id="alist">' + aList(rows) + '</div></div>';
   } else if (A_TAB === 'summary'){
@@ -259,6 +281,8 @@ function aSline(lbl, val, pct, cls){
     '<em>' + w.toFixed(1) + '%</em></div>' +
     '<div class="sbar ' + (cls || '') + '"><i style="width:' + w.toFixed(1) + '%"></i></div>';
 }
+function stCount(m){ return (m && m.students) ? m.students.length : 0; }
+
 function aPaneSummary(m){
   var st = m.students;
   var nIn = 0, nOut = 0, tRos = 0, tPaid = 0, tRest = 0;
@@ -288,14 +312,6 @@ function aPaneSummary(m){
   h += aSline('خارج المدارس', aMoney(nOut), aPct(nOut, st.length), 'o');
   h += '</div>';
 
-  h += '<div class="card"><div class="fh">توزيع الاشتراكات — ' + aMoney(tPaid) + '</div>';
-  subs.forEach(function(k){ h += aSline(k, aMoney(bySub[k]), aPct(bySub[k], tPaid), ''); });
-  h += '</div>';
-
-  h += '<div class="card"><div class="fh">توزيع السداد — ' + aMoney(tPaid) + '</div>';
-  meths.forEach(function(k){ h += aSline(k, aMoney(byMeth[k]), aPct(byMeth[k], tPaid), ''); });
-  h += '</div>';
-
   h += '<div class="card"><div class="fh">الضريبة</div>';
   h += aSline('الضريبة 15%', aMoney(tax), aPct(tax, tPaid), '');
   h += aSline('الصافي بعد الضريبة', aMoney(net), aPct(net, tPaid), 'g');
@@ -314,6 +330,17 @@ function aPaneSubs(m){
   var total = 0; keys.forEach(function(k){ total += map[k].amt; });
   var h = '<div class="card"><div class="fh">الاشتراكات — ' + aMoney(total) + ' إجمالي</div>';
   if (!keys.length) return h + '<div class="empty">مفيش اشتراكات مسجلة.</div></div>';
+  var mx = 0;
+  keys.forEach(function(k){ if (map[k].amt > mx) mx = map[k].amt; });
+  h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(total)) + '</div>';
+  keys.forEach(function(k){
+    var pc = total > 0 ? (map[k].amt / total * 100).toFixed(1) : '0';
+    h += hbRow(k, map[k].amt, mx, 'var(--paid)',
+      map[k].n + ' عملية · ' + Object.keys(map[k].who).length + ' طالب · ' + pc + '%');
+  });
+  h += '<div class="hb" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">' +
+       '<span class="l" style="color:var(--ink);font-weight:700">الإجمالي</span><span class="t" style="visibility:hidden"></span>' +
+       '<span class="v">' + aMoney(total) + '<small>' + keys.length + ' نوع · 100%</small></span></div>';
   h += '<div class="rlist">';
   keys.forEach(function(k){
     h += rrow(k, [['عدد الطلاب', Object.keys(map[k].who).length], ['عدد العمليات', map[k].n], ['الإجمالي', aMoney(map[k].amt)]]);
@@ -341,7 +368,20 @@ function aPaneMonths(m){
     return String(a).localeCompare(String(b));
   });
   if (!keys.length) return '<div class="card"><div class="empty">مفيش شهور مسجلة.</div></div>';
+  var seq = [];
+  keys.forEach(function(k){
+    var n = parseInt(k, 10);
+    if (n >= 1 && n <= 12) seq.push({ m: n, y: '', amount: byM[k].total });
+  });
+  seq.sort(function(a, b){ return a.m - b.m; });
   var h = '';
+  if (seq.length){
+    var mTot = 0;
+    seq.forEach(function(x){ mTot += x.amount; });
+    h += '<div class="card"><div class="fh">السداد حسب الشهر</div>' +
+         '<div class="lg" style="margin:0 0 6px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(mTot)) + '</div>' +
+         monthChart(seq) + '</div>';
+  }
   keys.forEach(function(k){
     var b = byM[k];
     var subs = Object.keys(b.map).sort(function(a,c){ return b.map[c].amt - b.map[a].amt; });
@@ -447,6 +487,22 @@ function aPaneTrainers(m){
   var keys = order.concat(extra);
   var h = '';
   var shown = 0;
+  var mxT = 0;
+  keys.forEach(function(c){ var g0 = byT[c]; if (g0 && g0.total > mxT) mxT = g0.total; });
+  var totT = 0;
+  keys.forEach(function(c){ var g0 = byT[c]; if (g0) totT += g0.total; });
+  if (mxT > 0){
+    h += '<div class="card"><div class="fh">أرقام المدربين</div>' +
+         '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(totT)) + '</div>';
+    keys.forEach(function(c){
+      var g0 = byT[c];
+      if (!g0 || !g0.total) return;
+      var pc = totT > 0 ? (g0.total / totT * 100).toFixed(1) : '0';
+      h += hbRow(names[c] || ('مدرب ' + c), g0.total, mxT, 'var(--paid)',
+        g0.n + ' عملية · ' + Object.keys(g0.who).length + ' طالب · ' + pc + '%');
+    });
+    h += '</div>';
+  }
   keys.forEach(function(c){
     var g = byT[c];
     if (!g) g = { lines: {}, total: 0, n: 0, who: {} };
