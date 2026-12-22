@@ -1448,39 +1448,15 @@ function tabLabel(){
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
 }
-/* الطباعة ممنوعة جوه ويب فيو التطبيق — نكتشفها وندّي طريق يفتح المتصفح الحقيقي */
-function inWebview(){
-  var ua = navigator.userAgent || '';
-  if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true;
-  if (/Instinct|FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) return true;
-  if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
-  return false;
-}
-function openInBrowser(){
-  var host = location.host + location.pathname + location.search;
-  var https = 'https://' + host;
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
-    /* سفاري على iOS */
-    location.href = https.replace(/^https:/, 'x-safari-https:');
-    return;
-  }
-  /* أندرويد: intent يفتح كروم على نفس الصفحة، ولو مفيش كروم بيرجع للرابط */
-  location.href = 'intent://' + host + '#Intent;scheme=https;package=com.android.chrome;end';
-}
+/* رسالة صريحة لو المتصفح رفض الطباعة */
 function showPdfMsg(){
   var box = document.getElementById('pdfmsg');
   if (!box) return;
-  var host = location.host + location.pathname + location.search;
-  var intentHref = 'intent://' + host + '#Intent;scheme=https;package=com.android.chrome;end';
-  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
-  box.innerHTML = '<div>الطباعة مش متاحة جوه التطبيق. افتح الصفحة في المتصفح واطبع من هناك.</div>' +
-    '<a class="pdfopen" href="' + (isIOS ? ('https://' + host) : intentHref) + '" onclick="openInBrowser();return false;">افتح في المتصفح</a>' +
-    '<div style="margin-top:6px;font-size:11px;color:var(--muted)">' + (isIOS ? 'أو اضغط زر المشاركة ↗ واختار «فتح في سفاري».' : 'أو من قائمة المتصفح اختار «فتح في كروم».') + '</div>';
+  box.textContent = 'المتصفح رفض فتح الطباعة. جرّب تفتح الصفحة في متصفح تاني واطبع من هناك.';
   box.style.display = 'block';
   try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
 }
 function doPdf(){
-  if (inWebview()){ showPdfMsg(); return; }
   var lbl = tabLabel();
   var ph = document.getElementById('printhead');
   if (!ph){
@@ -2835,6 +2811,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=35"></script>
+<script src="acad.js?v=36"></script>
 </body>
 </html>
