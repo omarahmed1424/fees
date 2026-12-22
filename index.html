@@ -1334,6 +1334,40 @@ function absSources(){
   });
   return out;
 }
+/* أعمدة جدول الغياب: بالعنوان لو واضح، وإلا بنستنتجها من القيم نفسها
+   (استعلام الأكسس بيرجّع الاسم في عمود اسمه emp_code، والعدد في Countمنmoqef_code) */
+function absCols(t){
+  var head = (t.head || []).map(function(x){ return String(x == null ? '' : x); });
+  var iName = -1, iAbs = -1, i;
+  for (i = 0; i < head.length; i++){
+    var hd = head[i], s2 = hd.toLowerCase();
+    if (iName < 0 && (hd.indexOf('اسم') >= 0 || hd.indexOf('الموظف') >= 0 || s2.indexOf('name') >= 0 || s2.indexOf('emp') >= 0)) iName = i;
+    if (iAbs < 0 && (hd.indexOf('غياب') >= 0 || s2.indexOf('absence') >= 0 || s2.indexOf('absent') >= 0)) iAbs = i;
+  }
+  var txtScore = [], numScore = [], distinct = [];
+  for (i = 0; i < head.length; i++){
+    var txt = 0, numc = 0, vals = {};
+    (t.rows || []).forEach(function(r){
+      var v = String(r[i] == null ? '' : r[i]).trim();
+      if (!v) return;
+      if (/[\u0600-\u06FF]/.test(v) && v.length > 3) txt++;
+      if (/^\s*\d+\s*$/.test(v) && Number(v) > 0){ numc++; vals[String(Number(v))] = 1; }
+    });
+    txtScore.push(txt); numScore.push(numc); distinct.push(Object.keys(vals).length);
+  }
+  var bN = -1, bT = 0;
+  for (i = 0; i < head.length; i++) if (txtScore[i] > bT){ bT = txtScore[i]; bN = i; }
+  if (bN >= 0 && (iName < 0 || txtScore[iName] < bT)) iName = bN;
+  var bA = -1, bD = 0;
+  for (i = 0; i < head.length; i++){
+    if (i === iName || numScore[i] === 0) continue;
+    if (distinct[i] > bD){ bD = distinct[i]; bA = i; }
+  }
+  if (bA >= 0 && (iAbs < 0 || numScore[iAbs] === 0)) iAbs = bA;
+  if (iName < 0) iName = 0;
+  if (iAbs < 0) iAbs = head.length > 1 ? 1 : 0;
+  return { iName: iName, iAbs: iAbs };
+}
 function paneAbsence(){
   var h = '<div class="card"><div class="fh">عدد أيام غياب الموظفين</div>';
   h += '<div class="bdate" style="padding:2px 12px 10px"><span>آخر تحديث للبيانات: ' + esc(stamp(M.updated)) + '</span><span></span></div>';
@@ -1346,14 +1380,7 @@ function paneAbsence(){
   ((M && M.employees) || []).forEach(function(e){ byName[String(e.name || '').trim()] = e; });
   var rows = [], seen = {};
   srcs.forEach(function(t){
-    var iName = -1, iAbs = -1;
-    t.head.forEach(function(hd, i){
-      var s2 = hd.toLowerCase();
-      if (iName < 0 && (hd.indexOf('اسم') >= 0 || hd.indexOf('الموظف') >= 0 || s2.indexOf('name') >= 0 || s2.indexOf('emp') >= 0)) iName = i;
-      if (iAbs < 0 && (hd.indexOf('غياب') >= 0 || s2.indexOf('absence') >= 0 || s2.indexOf('absent') >= 0)) iAbs = i;
-    });
-    if (iName < 0) iName = 0;
-    if (iAbs < 0) iAbs = t.head.length > 1 ? 1 : 0;
+    var cols = absCols(t), iName = cols.iName, iAbs = cols.iAbs;
     t.rows.forEach(function(r){
       var nm = String(r[iName] == null ? '' : r[iName]).trim();
       var d = num(r[iAbs]);
