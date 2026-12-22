@@ -94,7 +94,7 @@ function aModel(){
       name: str(rds(r,'student_name')),
       code: str(rds(r,'computer_no')) || str(rds(r,'file_no')),
       mobil: str(rds(r,'mobil')),
-      phone: (typeof phoneFromRow === 'function') ? phoneFromRow(r, st.head, ['father_no','w_m','mobil','father_mobil','hometel','worktel']) : '',
+      phone: (typeof phoneFromRow === 'function') ? phoneFromRow(r, st.head, ['w_m','mobil','hometel','worktel']) : '',
       grade: gradeN[str(rds(r,'grade_code'))] || '',
       school: schoolN[str(rds(r,'school_code'))] || '',
       state: stateN[str(rds(r,'state_code'))] || '',
