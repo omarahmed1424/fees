@@ -533,18 +533,7 @@ function aPaneTrainers(m){
            ['الإجمالي', aMoney(club.amt)]
          ]) + '</div></div>';
   }
-  if (mxT > 0){
-    h += '<div class="card"><div class="fh">أرقام المدربين</div>' +
-         '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(totT)) + '</div>';
-    keys.forEach(function(c){
-      var g0 = byT[c];
-      if (!g0 || !g0.total) return;
-      var pc = totT > 0 ? (g0.total / totT * 100).toFixed(1) : '0';
-      h += hbRow(names[c] || ('مدرب ' + c), g0.total, mxT, 'var(--paid)',
-        g0.n + ' عملية · ' + Object.keys(g0.who).length + ' طالب · ' + pc + '%');
-    });
-    h += '</div>';
-  }
+
   keys.forEach(function(c){
     var g = byT[c];
     if (!g) g = { lines: {}, total: 0, n: 0, who: {} };
@@ -554,8 +543,9 @@ function aPaneTrainers(m){
     h += '<div class="card" onclick="aSetTr(\'' + aEsc(c) + '\')" style="cursor:pointer">' +
       '<div class="ashead">' + aAv(nm) +
       '<div class="asnm"><div class="nm">' + aEsc(nm) + '</div>' +
-      '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
-      '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div></div>';
+      '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب · ' + (totT > 0 ? (g.total / totT * 100).toFixed(1) : '0') + '%') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
+      '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div></div>' +
+      '<div class="minibar"><i style="width:' + (totT > 0 ? Math.max(1.5, g.total / totT * 100).toFixed(1) : '0') + '%"></i></div>';
     if (open){
       var lk = Object.keys(g.lines);
       lk.sort(function(a,b){ return g.lines[b].amt - g.lines[a].amt; });
