@@ -198,6 +198,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .ek.ok{color:#86efac}
   .top-row .mt.ek{font-size:11px;margin-top:1px}
   .top-row .ek{font-size:11.5px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:8px}
+  table.abs td.nmcell{display:flex;align-items:center;gap:9px;text-align:right;white-space:normal;line-height:1.35}
+  table.abs td.nmcell .nm{font-weight:600}
+  table.abs td.days{text-align:left;font-weight:800;white-space:nowrap}
+  table.abs th:last-child{text-align:left}
   .top-row .amt{margin-inline-start:auto;color:var(--red);font-weight:800;font-size:13px;white-space:nowrap}
   .shead{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
   .back{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
@@ -1318,6 +1322,67 @@ function paneRecent(){
   return h;
 }
 
+/* إحصاء غياب الموظفين: الأرقام من استعلامات qur_* زي ما هي، من غير أي حساب */
+function absSources(){
+  var out = [];
+  if (!RAW) return out;
+  Object.keys(RAW).forEach(function(k){
+    if (!/^qur/i.test(String(k))) return;
+    var t = RAW[k];
+    if (!t || !t.head || !t.head.length || !t.rows || !t.rows.length) return;
+    out.push({ key: k, head: t.head.map(function(x){ return String(x == null ? '' : x).replace(/\uFEFF/g, '').trim(); }), rows: t.rows });
+  });
+  return out;
+}
+function paneAbsence(){
+  var h = '<div class="card"><div class="fh">عدد أيام غياب الموظفين</div>';
+  h += '<div class="bdate" style="padding:2px 12px 10px"><span>آخر تحديث للبيانات: ' + esc(stamp(M.updated)) + '</span><span></span></div>';
+  var srcs = absSources();
+  if (!srcs.length){
+    return h + '<div class="empty">لسه مفيش بيانات غياب — بتنزل مع أول رفعة بعد تصدير الاستعلام من الأكسس.</div></div>';
+  }
+  if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'emp' && EMPTAB === 'absence') renderPane(); });
+  var byName = {};
+  ((M && M.employees) || []).forEach(function(e){ byName[String(e.name || '').trim()] = e; });
+  var rows = [], seen = {};
+  srcs.forEach(function(t){
+    var iName = -1, iAbs = -1;
+    t.head.forEach(function(hd, i){
+      var s2 = hd.toLowerCase();
+      if (iName < 0 && (hd.indexOf('اسم') >= 0 || hd.indexOf('الموظف') >= 0 || s2.indexOf('name') >= 0 || s2.indexOf('emp') >= 0)) iName = i;
+      if (iAbs < 0 && (hd.indexOf('غياب') >= 0 || s2.indexOf('absence') >= 0 || s2.indexOf('absent') >= 0)) iAbs = i;
+    });
+    if (iName < 0) iName = 0;
+    if (iAbs < 0) iAbs = t.head.length > 1 ? 1 : 0;
+    t.rows.forEach(function(r){
+      var nm = String(r[iName] == null ? '' : r[iName]).trim();
+      var d = num(r[iAbs]);
+      if (!nm || !(d > 0)) return;
+      if (seen[nm]) return;
+      seen[nm] = 1;
+      rows.push({ name: nm, days: d, emp: byName[nm] || null });
+    });
+  });
+  if (!rows.length){
+    return h + '<div class="empty">مفيش موظفين عليهم غياب في البيانات الحالية.</div></div>';
+  }
+  rows.sort(function(a, b){ return b.days - a.days; });
+  h += '<div class="fh" style="padding:0 12px 6px">' + rows.length + ' موظف</div>';
+  h += '<div class="rcwrap"><table class="rt abs"><thead><tr><th>اسم الموظف</th><th>أيام الغياب</th></tr></thead><tbody>';
+  rows.forEach(function(o){
+    h += '<tr>';
+    h += '<td class="nmcell">';
+    if (o.emp) h += avatarHtml(o.emp, false, true);
+    else h += '<span class="av">' + esc(initials(o.name)) + '</span>';
+    h += '<span class="nm">' + esc(o.name) + '</span></td>';
+    h += '<td class="money days">' + esc(String(o.days)) + '</td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table></div></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  return h;
+}
+
 /* تبويب الإقامات: غير السعوديين بس — قائمة واحدة فيها المنتهية واللي تنتهي خلال 15 يوم */
 var IQAMA_WARN = 15;
 function paneIqama(){
@@ -1606,8 +1671,10 @@ function paneEmployees(){
   var sub = '<div class="tabs">'
         + '<div class="tab ' + (EMPTAB === 'list' ? 'on' : '') + '" onclick="setEmpTab(\'list\')">الموظفون</div>'
         + '<div class="tab ' + (EMPTAB === 'iqama' ? 'on' : '') + '" onclick="setEmpTab(\'iqama\')">الإقامات</div>'
+        + '<div class="tab ' + (EMPTAB === 'absence' ? 'on' : '') + '" onclick="setEmpTab(\'absence\')">إحصاء غياب الموظفين</div>'
         + '</div>';
   if (EMPTAB === 'iqama') return sub + paneIqama();
+  if (EMPTAB === 'absence') return sub + paneAbsence();
   var all = (M && M.employees) || [];
   if (all.length && !PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'emp') renderPane(); });
   if (!all.length) return sub + '<div class="empty">لسه مفيش بيانات موظفين — بتظهر بعد أول تحديث بعد ما جداول الموظفين تتضمن في الرفع.</div>';
