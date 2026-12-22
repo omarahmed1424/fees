@@ -222,6 +222,7 @@ function aInner(){
   h += '<div class="tab ' + (A_TAB==='months'?'on':'') + '" onclick="aSetTab(\'months\')"><img class="tbic" src="acad-logo.jpg" alt="">الشهور</div>';
   h += '<div class="tab ' + (A_TAB==='trainers'?'on':'') + '" onclick="aSetTab(\'trainers\')"><img class="tbic" src="acad-logo.jpg" alt="">المدربون</div>';
   h += '<div class="tab ' + (A_TAB==='pay'?'on':'') + '" onclick="aSetTab(\'pay\')"><img class="tbic" src="acad-logo.jpg" alt="">السداد</div>';
+  h += '<div class="tab ' + (A_TAB==='arrears'?'on':'') + '" onclick="aSetTab(\'arrears\')"><img class="tbic" src="acad-logo.jpg" alt="">المتأخرون</div>';
   h += '</div>';
 
   if (A_TAB === 'students'){
@@ -274,6 +275,8 @@ function aInner(){
     h += aPaneMonths(m);
   } else if (A_TAB === 'trainers'){
     h += aPaneTrainers(m);
+  } else if (A_TAB === 'arrears'){
+    h += aPaneArrears(m);
   } else {
     h += aPanePay(m);
   }
@@ -390,6 +393,7 @@ function aPaneMonths(m){
     h += '<div class="card"><div class="fh">السداد حسب الشهر</div>' +
          '<div class="lg" style="margin:0 0 6px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(mTot)) + '</div>' +
          monthChart(seq) + '</div>';
+    h += aCompare(seq, byM);
   }
   keys.forEach(function(k){
     var b = byM[k];
@@ -401,6 +405,34 @@ function aPaneMonths(m){
     });
     h += '</div></div>';
   });
+  return h;
+}
+
+/* مقارنة آخر شهر باللي قبله — نفس أرقام المدارس */
+function aCompare(seq, byM){
+  if (!seq || !seq.length) return '';
+  var last = seq[seq.length - 1];
+  var prev = seq.length > 1 ? seq[seq.length - 2] : null;
+  var a = aNum(last.amount), b = prev ? aNum(prev.amount) : 0;
+  var an = (byM[String(last.m)] || {}).n || 0;
+  var bn = prev ? ((byM[String(prev.m)] || {}).n || 0) : 0;
+  var d = a - b, dp = b > 0 ? (d / b * 100) : 0;
+  var cls = d > 0 ? ' up' : (d < 0 ? ' dn' : '');
+  var arrow = d > 0 ? '\u2191' : (d < 0 ? '\u2193' : '\u2194');
+  var h = '<div class="card"><div class="fh">مقارنة بالشهر اللي فات</div><div class="cmp">';
+  h += '<div class="cbox"><div class="ch">' + (prev ? ('شهر ' + prev.m) : 'مفيش شهر قبله') + '</div>' +
+       '<div class="cl"><span>المبلغ</span><b class="money">' + aMoney(b) + '</b></div>' +
+       '<div class="cl"><span>عدد العمليات</span><b>' + bn + '</b></div>' +
+       '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(bn > 0 ? b / bn : 0) + '</b></div></div>';
+  h += '<div class="cbox"><div class="ch">شهر ' + last.m + '</div>' +
+       '<div class="cl"><span>المبلغ</span><b class="money">' + aMoney(a) + '</b></div>' +
+       '<div class="cl"><span>عدد العمليات</span><b>' + an + '</b></div>' +
+       '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(an > 0 ? a / an : 0) + '</b></div></div>';
+  h += '</div>';
+  h += '<div class="diff' + cls + '"><span>' + arrow + ' الفرق في المبلغ</span><b class="money">' +
+       (d >= 0 ? '+' : '\u2212') + aMoney(Math.abs(d)) + (b > 0 ? (' · ' + (dp >= 0 ? '+' : '\u2212') + Math.abs(dp).toFixed(1) + '%') : '') + '</b></div>';
+  h += '<div class="diff' + (an - bn > 0 ? ' up' : (an - bn < 0 ? ' dn' : '')) + '" style="margin-top:7px"><span>الفرق في عدد العمليات</span><b>' +
+       (an - bn >= 0 ? '+' : '\u2212') + Math.abs(an - bn) + '</b></div></div>';
   return h;
 }
 
@@ -464,6 +496,28 @@ function aAv(name){
   var ph = aPhotoFor(name);
   if (ph) return '<span class="av ph"><img src="data:image/jpeg;base64,' + ph + '" alt=""></span>';
   return '<span class="av">' + aEsc(aInit(name)) + '</span>';
+}
+
+/* قايمة المتأخرين في الأكاديمية — الأكبر أولاً + واتساب لولي الأمر */
+function aPaneArrears(m){
+  var list = (m.students || []).filter(function(s){ return aNum(s.rest) > 0.5; })
+    .sort(function(a, b){ return aNum(b.rest) - aNum(a.rest); });
+  if (!list.length) return '<div class="card"><div class="empty">مفيش متأخرات على طلاب الأكاديمية.</div></div>';
+  var tot = 0;
+  list.forEach(function(s){ tot += aNum(s.rest); });
+  var h = '<div class="card"><div class="fh">قايمة المتأخرين — ' + list.length + ' طالب · ' + aMoney(tot) + '</div>';
+  h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', aMoney(tot)) + '</div>';
+  list.forEach(function(s, i){
+    var sub = (s.subs || []).join(' · ');
+    h += '<div class="arow">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + aEsc(s.name) + '</div>';
+    h += '<div class="mt">' + aEsc(sub || s.cls || '') + '</div></div>';
+    h += '<div class="amt money">' + aMoney(s.rest) + '</div>';
+    h += waBtn({ name: s.name, rest: s.rest, mobil: s.mobil }, 'أكاديمية أجيال القيم للتدريب');
+    h += '</div>';
+  });
+  return h + '</div>';
 }
 
 /* المدربون: تجميع الدفعات حسب modarib_code + نوع الاشتراك + الشهر */
