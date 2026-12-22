@@ -2352,6 +2352,7 @@ function empListHtml(){
     var ekL = ekamaLeft(e);
     if (ekL) h += '<div class="mt ek ' + ekamaCls(ekL.days) + '">الإقامة: ' + esc(ekamaText(ekL.days)) + '</div>';
     h += '</div>';
+    h += waAnchor(waNumber(e.phone), WA_GREET);
     h += '</div>';
   });
   return h;
