@@ -986,8 +986,10 @@ function submitPass(){
       else err.textContent = 'مفيش اتصال بالسيرفر — اتأكد من النت وجرّب تاني';
       return;
     }
+    err.textContent = 'بجيب البيانات… (بتاخد شوية على النت البطيء)';
     fetchData(function(state, d){
       btn.disabled = false; btn.textContent = 'دخول';
+      err.textContent = '';
       if (state === 'ok'){
         KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
         RAW = d; M = buildModel(d); el.value = ''; hideGate(); try { applyHash(); } catch (e) {} renderDash(); return;
