@@ -355,6 +355,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       padding:9px 11px;font-size:12.5px;font-weight:800}
   .cmp .diff.up{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.14)}
   .cmp .diff.dn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14)}
+  #pdfmsg{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);border-radius:12px;
+    padding:10px 12px;margin:8px 0;font-size:12.5px;color:#fecaca;line-height:1.6}
+  #pdfmsg .pdfopen{display:inline-block;margin-top:8px;background:#2563eb;color:#fff;border-radius:10px;
+    padding:9px 14px;font-weight:800;font-size:13px;text-decoration:none}
   /* كارت بيتقفل: رأس فيه الاسم والإجمالي + شارة */
   .fhead{display:flex;align-items:center;gap:9px;cursor:pointer;padding:2px 0}
   .fhead .ft{flex:1;min-width:0;font-weight:800;font-size:13px}
@@ -1444,7 +1448,39 @@ function tabLabel(){
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
 }
+/* الطباعة ممنوعة جوه ويب فيو التطبيق — نكتشفها وندّي طريق يفتح المتصفح الحقيقي */
+function inWebview(){
+  var ua = navigator.userAgent || '';
+  if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true;
+  if (/Instinct|FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) return true;
+  if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
+  return false;
+}
+function openInBrowser(){
+  var host = location.host + location.pathname + location.search;
+  var https = 'https://' + host;
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
+    /* سفاري على iOS */
+    location.href = https.replace(/^https:/, 'x-safari-https:');
+    return;
+  }
+  /* أندرويد: intent يفتح كروم على نفس الصفحة، ولو مفيش كروم بيرجع للرابط */
+  location.href = 'intent://' + host + '#Intent;scheme=https;package=com.android.chrome;end';
+}
+function showPdfMsg(){
+  var box = document.getElementById('pdfmsg');
+  if (!box) return;
+  var host = location.host + location.pathname + location.search;
+  var intentHref = 'intent://' + host + '#Intent;scheme=https;package=com.android.chrome;end';
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+  box.innerHTML = '<div>الطباعة مش متاحة جوه التطبيق. افتح الصفحة في المتصفح واطبع من هناك.</div>' +
+    '<a class="pdfopen" href="' + (isIOS ? ('https://' + host) : intentHref) + '" onclick="openInBrowser();return false;">افتح في المتصفح</a>' +
+    '<div style="margin-top:6px;font-size:11px;color:var(--muted)">' + (isIOS ? 'أو اضغط زر المشاركة ↗ واختار «فتح في سفاري».' : 'أو من قائمة المتصفح اختار «فتح في كروم».') + '</div>';
+  box.style.display = 'block';
+  try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
+}
 function doPdf(){
+  if (inWebview()){ showPdfMsg(); return; }
   var lbl = tabLabel();
   var ph = document.getElementById('printhead');
   if (!ph){
@@ -1463,8 +1499,7 @@ function doPdf(){
   try {
     window.print();
   } catch (e) {
-    var m = document.getElementById('pdfmsg');
-    if (m){ m.textContent = 'المتصفح ده مش بيدعم الطباعة — افتح الصفحة في كروم أو سفاري.'; m.style.display = 'block'; }
+    showPdfMsg();
   }
 }
 
@@ -2800,6 +2835,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=34"></script>
+<script src="acad.js?v=35"></script>
 </body>
 </html>
