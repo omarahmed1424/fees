@@ -335,6 +335,41 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .pm.on{border-color:#facc15;background:rgba(250,204,21,.16);color:#fde68a}
   .row1{padding:2px 0}
   .row1 .pm{margin-inline-start:10px}
+  /* قايمة المتأخرين + زر واتساب */
+  .arow{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--line)}
+  .arow .rn{width:26px;flex:none;text-align:center;color:var(--muted);font-weight:800;font-size:11.5px}
+  .arow .nm{font-weight:700;font-size:13.5px}
+  .arow .mt{font-size:11px;color:var(--muted)}
+  .arow .amt{font-weight:800;color:var(--red);white-space:nowrap;font-size:13.5px}
+  .wa{display:flex;align-items:center;gap:5px;background:#128c4a;border:1px solid #0f7a40;color:#fff;
+      border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:800;text-decoration:none;flex:none}
+  .wa svg{width:14px;height:14px;fill:#fff;flex:none}
+  /* مقارنة بالشهر اللي فات */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 0}
+  .cmp .cbox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+  .cmp .ch{font-size:11px;color:var(--muted);font-weight:800;margin-bottom:5px}
+  .cmp .cl{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:2px 0}
+  .cmp .cl b{font-weight:800;white-space:nowrap}
+  .cmp .diff{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;
+      border:1px solid rgba(37,99,235,.35);background:rgba(37,99,235,.12);border-radius:12px;
+      padding:9px 11px;font-size:12.5px;font-weight:800}
+  .cmp .diff.up{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.14)}
+  .cmp .diff.dn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14)}
+  /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
+  #printhead{display:none}
+  @media print{
+    :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444}
+    body{background:#fff !important;color:#111 !important}
+    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm{display:none !important}
+    #printhead{display:block;margin:0 0 10px}
+    #printhead .pt{font-size:16px;font-weight:800}
+    #printhead .ps{font-size:11px;color:#444}
+    .card,.bcard,.acc,.acch,.top-row,.res,.arow,.dcard{background:#fff !important;border:1px solid #c8c8c8 !important;
+      box-shadow:none !important;break-inside:avoid}
+    .bar i,.sbar i,.minibar i,.hb .t i,.mbar,.dln i,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .amt,.money{color:#111 !important}
+    @page{size:A4;margin:10mm}
+  }
   /* أي حاجة بتتضغط: مؤشر إيد + سهم صغير يقول إنها بتفتح */
   [onclick],button,.tab,.acch,.acc,.top-row,.res,.ashead,.chip.tel,tr.brow{cursor:pointer}
   tr.brow:hover td{background:rgba(37,99,235,.12)}
@@ -398,12 +433,14 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       <h1>بوابة مدارس أجيال الخفجي الأهلية</h1>
     </div>
     <div class="sp"></div>
+    <button class="iconbtn" onclick="doPdf()">PDF</button>
     <button class="iconbtn" onclick="hardRefresh()">تحديث</button>
     <button class="iconbtn" onclick="logout()">خروج</button>
   </div>
 </header>
 
 <div class="wrap">
+  <div id="printhead"></div>
   <div class="search">
     <input id="q" type="search" placeholder="ابحث باسم الطالب أو رقمه…" autocomplete="off">
     <span class="mag">⌕</span>
@@ -1335,6 +1372,57 @@ function monthChartByYear(list){
   return h;
 }
 
+/* ===== واتساب: رقم دولي من اللي مخزّن في القاعدة ===== */
+function waNumber(v){
+  var t = String(v == null ? '' : v);
+  var runs = t.match(/[0-9][0-9 +\-]{6,}/g) || [];
+  var best = '';
+  runs.forEach(function(x){ var d = x.replace(/[^0-9]/g, ''); if (d.length > best.length) best = d; });
+  if (!best) best = t.replace(/[^0-9]/g, '');
+  if (!best) return '';
+  if (best.indexOf('00966') === 0) best = best.slice(5);
+  else if (best.indexOf('966') === 0) best = best.slice(3);
+  if (best.charAt(0) === '0') best = best.slice(1);
+  if (best.length > 9) best = best.slice(-9);
+  if (best.length === 9 && best.charAt(0) === '5') return '966' + best;
+  return '';
+}
+function waBtn(o, org){
+  var n = waNumber(o.mobil) || waNumber(o.fatherNo);
+  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">مفيش رقم</span>';
+  var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
+            'الطالب: ' + o.name + '\n' +
+            'المتبقي عليه: ' + money(o.rest) + ' ريال\n' +
+            'نرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
+  return '<a class="wa" href="https://wa.me/' + n + '?text=' + encodeURIComponent(msg) + '"' +
+         ' target="_blank" rel="noopener" onclick="event.stopPropagation()">' +
+         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
+}
+
+/* ===== تصدير PDF: نفس التاب زي ما هو + اسم البوابة وتاريخ البيانات ===== */
+function tabLabel(){
+  if (TAB === 'acad'){
+    var am = { summary: 'ملخص', students: 'الطلاب', subs: 'الاشتراكات', months: 'الشهور', trainers: 'المدربون', pay: 'السداد' };
+    return 'أكاديمية أجيال القيم للتدريب — ' + (am[(typeof A_TAB === 'undefined' ? '' : A_TAB)] || '');
+  }
+  var sm = { schools: 'المراحل الدراسية', top: 'قايمة المتأخرين', in: 'طلاب داخل المدارس',
+             out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
+             recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
+  return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
+}
+function doPdf(){
+  var ph = document.getElementById('printhead');
+  var lbl = tabLabel();
+  if (ph){
+    ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
+      '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
+      '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
+  }
+  var old = document.title;
+  document.title = 'بوابة الرسوم — ' + lbl;
+  setTimeout(function(){ window.print(); document.title = old; }, 80);
+}
+
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
 
 function renderDash(){
@@ -1369,7 +1457,7 @@ function renderDash(){
   }
   h += '<div class="tabs">';
   h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
-  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">أعلى المتأخرات</div>';
+  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قايمة المتأخرين</div>';
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
@@ -1787,13 +1875,21 @@ function toggleGrades(i){
 }
 
 function paneTop(){
-  if (!M.top.length) return '<div class="empty">لا يوجد متأخرات.</div>';
-  var h = '<div class="card">';
-  M.top.forEach(function(s, i){
-    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div class="rank">' + (i+1) + '</div>';
-    h += '<div><div class="nm">' + esc(s.name) + '</div><div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + '</div></div>';
-    h += '<div class="amt money">' + money(s.rest) + '</div></div>';
+  var list = (M.students || []).filter(function(s){ return s.rest > 0.5; })
+    .sort(function(a, b){ return b.rest - a.rest; });
+  if (!list.length) return '<div class="empty">لا يوجد متأخرات.</div>';
+  var tot = 0;
+  list.forEach(function(s){ tot += s.rest; });
+  var h = '<div class="card"><div class="fh">قايمة المتأخرين — ' + list.length + ' طالب · ' + moneyH(tot) + '</div>';
+  h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', moneyH(tot)) + '</div>';
+  list.forEach(function(s, i){
+    h += '<div class="arow" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + '</div></div>';
+    h += '<div class="amt money">' + moneyH(s.rest) + '</div>';
+    h += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
+    h += '</div>';
   });
   return h + '</div>';
 }
@@ -1891,6 +1987,42 @@ function reportTable(which){
   });
   h += rrow('الإجمالي العام', [['الرسوم', money(tot.fees)], ['المسدد', money(tot.paid), 'g'], ['المتبقي', money(tot.rest), 'r'], ['النسبة', pct(tot.paid, tot.fees).toFixed(1) + '%']], 'grand');
   h += '</div>';
+  h += '</div>';
+  return h;
+}
+
+/* مقارنة بالشهر اللي فات — آخر شهر فيه بيانات واللي قبله */
+function reportCompare(){
+  var list = (M.months || []).slice();
+  if (!list.length) return '';
+  list.sort(function(a, b){ return (a.y * 12 + a.m) - (b.y * 12 + b.m); });
+  var last = list[list.length - 1];
+  var pk = last.y * 12 + last.m - 1;
+  var prev = null;
+  list.forEach(function(x){ if (x.y * 12 + x.m === pk) prev = x; });
+  var pm = prev ? MONTH_FULL[prev.m - 1] + ' ' + prev.y : 'الشهر اللي فات';
+  var cm = MONTH_FULL[last.m - 1] + ' ' + last.y;
+  var a = last.amount || 0, b = prev ? (prev.amount || 0) : 0;
+  var an = last.n || 0, bn = prev ? (prev.n || 0) : 0;
+  var d = a - b;
+  var dp = b > 0 ? (d / b * 100) : 0;
+  var cls = d > 0 ? ' up' : (d < 0 ? ' dn' : '');
+  var arrow = d > 0 ? '\u2191' : (d < 0 ? '\u2193' : '\u2194');
+  var h = '<div class="card"><div class="fh">مقارنة بالشهر اللي فات</div>';
+  h += '<div class="cmp">';
+  h += '<div class="cbox"><div class="ch">' + esc(pm) + '</div>' +
+       '<div class="cl"><span>المبلغ</span><b class="money">' + moneyH(b) + '</b></div>' +
+       '<div class="cl"><span>عدد السندات</span><b>' + bn + '</b></div>' +
+       '<div class="cl"><span>متوسط السند</span><b class="money">' + moneyH(bn > 0 ? b / bn : 0) + '</b></div></div>';
+  h += '<div class="cbox"><div class="ch">' + esc(cm) + '</div>' +
+       '<div class="cl"><span>المبلغ</span><b class="money">' + moneyH(a) + '</b></div>' +
+       '<div class="cl"><span>عدد السندات</span><b>' + an + '</b></div>' +
+       '<div class="cl"><span>متوسط السند</span><b class="money">' + moneyH(an > 0 ? a / an : 0) + '</b></div></div>';
+  h += '</div>';
+  h += '<div class="diff' + cls + '"><span>' + arrow + ' الفرق في المبلغ</span><b class="money">' +
+       (d >= 0 ? '+' : '\u2212') + moneyH(Math.abs(d)) + (b > 0 ? (' · ' + (dp >= 0 ? '+' : '\u2212') + Math.abs(dp).toFixed(1) + '%') : '') + '</b></div>';
+  h += '<div class="diff' + (an - bn > 0 ? ' up' : (an - bn < 0 ? ' dn' : '')) + '" style="margin-top:7px"><span>الفرق في عدد السندات</span><b>' +
+       (an - bn >= 0 ? '+' : '\u2212') + Math.abs(an - bn) + '</b></div>';
   h += '</div>';
   return h;
 }
@@ -2003,6 +2135,7 @@ function paneReports(){
   return h
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
+    + accItem('cmp', 'مقارنة بالشهر اللي فات', reportCompare())
     + accItem('pay', 'أنواع السداد', reportPayTypes())
     + accItem('months', 'السداد حسب الشهر', reportMonths())
     + accItem('years', 'تفاصيل عمليات السداد حسب نوع الرسوم', paneYears(true))
@@ -2571,6 +2704,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=30"></script>
+<script src="acad.js?v=31"></script>
 </body>
 </html>
