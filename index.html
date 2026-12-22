@@ -1991,6 +1991,20 @@ function reportTable(which){
   return h;
 }
 
+/* مجموع سدادات شهر لحد يوم معيّن — للمقارنة العادلة */
+function mtdSum(y, m, maxDay){
+  if (!RAW || !RAW.payment || !RAW.payment.rows) return { amt: 0, n: 0 };
+  var rp = reader(RAW.payment), amt = 0, n = 0;
+  RAW.payment.rows.forEach(function(r){
+    var d = str(rp(r, 'reciept_date', 2)).slice(0, 10);
+    if (!d || d.length < 10) return;
+    if (Number(d.slice(0, 4)) !== y || Number(d.slice(5, 7)) !== m) return;
+    if (maxDay && Number(d.slice(8, 10)) > maxDay) return;
+    amt += num(rp(r, 'amount', 3)); n++;
+  });
+  return { amt: amt, n: n };
+}
+
 /* مقارنة بالشهر اللي فات — آخر شهر فيه بيانات واللي قبله */
 function reportCompare(){
   var list = (M.months || []).slice();
@@ -2023,6 +2037,22 @@ function reportCompare(){
        (d >= 0 ? '+' : '\u2212') + moneyH(Math.abs(d)) + (b > 0 ? (' · ' + (dp >= 0 ? '+' : '\u2212') + Math.abs(dp).toFixed(1) + '%') : '') + '</b></div>';
   h += '<div class="diff' + (an - bn > 0 ? ' up' : (an - bn < 0 ? ' dn' : '')) + '" style="margin-top:7px"><span>الفرق في عدد السندات</span><b>' +
        (an - bn >= 0 ? '+' : '\u2212') + Math.abs(an - bn) + '</b></div>';
+  /* لو الشهر الحالي لسه ما خلصش: مقارنة عادلة بنفس عدد الأيام */
+  var now = new Date();
+  if (last.y === now.getFullYear() && last.m === (now.getMonth() + 1)){
+    var day = now.getDate();
+    var cur = mtdSum(last.y, last.m, day);
+    var pre = mtdSum(prev ? prev.y : last.y, prev ? prev.m : last.m, day);
+    var d2 = cur.amt - pre.amt;
+    var p2 = pre.amt > 0 ? (d2 / pre.amt * 100) : 0;
+    var c2 = d2 > 0 ? ' up' : (d2 < 0 ? ' dn' : '');
+    h += '<div class="diff' + c2 + '" style="margin-top:7px"><span>' + (d2 > 0 ? '\u2191' : (d2 < 0 ? '\u2193' : '\u2194')) +
+         ' مقارنة عادلة — من أول الشهر ليوم ' + day + '</span><b class="money">' +
+         (d2 >= 0 ? '+' : '\u2212') + moneyH(Math.abs(d2)) + (pre.amt > 0 ? (' · ' + (p2 >= 0 ? '+' : '\u2212') + Math.abs(p2).toFixed(1) + '%') : '') + '</b></div>';
+    h += '<div class="lg" style="margin:6px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' لحد ' + day + ': ' + moneyH(cur.amt) +
+         ' · ' + esc(prev ? (MONTH_FULL[prev.m - 1]) : 'الشهر اللي فات') + ' لحد ' + day + ': ' + moneyH(pre.amt) + '</div>';
+    h += '<div class="lg" style="margin:4px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' لسه ما خلصش — الرقم الكامل بيتراكم لآخر الشهر.</div>';
+  }
   h += '</div>';
   return h;
 }
