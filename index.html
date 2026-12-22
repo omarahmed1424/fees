@@ -2178,7 +2178,7 @@ function paneYears(withTitle){
     var code = String(y.year).trim();
     if (!YEAR_NAMES[code]) return;
     var nm = YEAR_NAMES[code];
-    h += hbRow(nm, y.amount, ymax, 'var(--paid)', y.count + ' سند');
+    h += hbRow(nm, y.amount, yA, 'var(--paid)', y.count + ' سند');
     ylist.push(y);
   });
   return h + '</div>';
@@ -2527,6 +2527,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=26"></script>
+<script src="acad.js?v=27"></script>
 </body>
 </html>
