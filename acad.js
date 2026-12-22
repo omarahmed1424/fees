@@ -94,6 +94,7 @@ function aModel(){
       name: str(rds(r,'student_name')),
       code: str(rds(r,'computer_no')) || str(rds(r,'file_no')),
       mobil: str(rds(r,'mobil')),
+      phone: (typeof phoneFromRow === 'function') ? phoneFromRow(r, st.head, ['father_no','mobil','father_mobil','hometel','worktel']) : '',
       grade: gradeN[str(rds(r,'grade_code'))] || '',
       school: schoolN[str(rds(r,'school_code'))] || '',
       state: stateN[str(rds(r,'state_code'))] || '',
@@ -514,7 +515,7 @@ function aPaneArrears(m){
     h += '<div style="flex:1;min-width:0"><div class="nm">' + aEsc(s.name) + '</div>';
     h += '<div class="mt">' + aEsc(sub || s.cls || '') + '</div></div>';
     h += '<div class="amt money">' + aMoney(s.rest) + '</div>';
-    h += waBtn({ name: s.name, rest: s.rest, mobil: s.mobil }, 'أكاديمية أجيال القيم للتدريب');
+    h += waBtn({ name: s.name, rest: s.rest, mobil: s.mobil, phone: s.phone }, 'أكاديمية أجيال القيم للتدريب');
     h += '</div>';
   });
   return h + '</div>';
