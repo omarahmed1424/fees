@@ -282,6 +282,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .tot .ln b{color:var(--ink);font-variant-numeric:tabular-nums}
   .tot .ln b.g{color:var(--green)}
   .tot .ln.strong{font-size:13.5px;color:var(--ink);font-weight:700}
+  .tabs.mini{margin:8px 0 8px}
+  .tabs.mini .tab{font-size:11.5px;padding:6px 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .chip{font-size:10.5px;padding:3px 8px;border-radius:999px;background:#1e2b45;border:1px solid var(--line);color:#b9cbe8}
   .pcard{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:8px}
   .prow{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
   .pnm{font-size:13px;font-weight:700}
@@ -318,10 +322,11 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
 </div>
 
 <script>
-var ACAD = null, TAB = 'students';
+var ACAD = null, TAB = 'students', STF = 'all';
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function money(n){ return Number(n || 0).toLocaleString('en-US'); }
 function initials(n){ var p = String(n||'').trim().split(/\s+/); return ((p[0]||'').slice(0,1)) + ((p[1]||'').slice(0,1)); }
+function setStf(f){ STF = f; renderAcad(); }
 function setTab(t){
   TAB = t;
   [].forEach.call(document.querySelectorAll('#tabs .tab'), function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
@@ -353,15 +358,25 @@ function renderAcad(){
 }
 function paneStudents(st){
   var q = (document.getElementById('q').value || '').trim();
-  var rows = st.filter(function(s){ if (!q) return true; return (s.name||'').indexOf(q) >= 0 || (s.computer_no||'').indexOf(q) >= 0 || (s.mobil||'').indexOf(q) >= 0; });
-  var h = '<div class="card"><div class="fh">الطلاب — ' + rows.length + ' طالب</div>';
+  var list = st.filter(function(s){ return STF === 'all' ? true : (STF === 'in' ? s.inside : !s.inside); });
+  var rows = list.filter(function(s){ if (!q) return true; return (s.name||'').indexOf(q) >= 0 || (s.computer_no||'').indexOf(q) >= 0 || (s.mobil||'').indexOf(q) >= 0; });
+  var nAll = st.length, nIn = st.filter(function(s){ return s.inside; }).length, nOut = nAll - nIn;
+  var h = '<div class="tabs mini" id="stabs">' +
+    '<div class="tab ' + (STF==='all'?'on':'') + '" onclick="setStf('all')">طلاب عام ' + nAll + '</div>' +
+    '<div class="tab ' + (STF==='in'?'on':'') + '" onclick="setStf('in')">داخل المدارس ' + nIn + '</div>' +
+    '<div class="tab ' + (STF==='out'?'on':'') + '" onclick="setStf('out')">خارج المدارس ' + nOut + '</div>' +
+    '</div>';
+  h += '<div class="card"><div class="fh">' + (STF==='in' ? 'طلاب من داخل المدارس' : (STF==='out' ? 'طلاب من خارج المدارس' : 'الطلاب')) + ' — ' + rows.length + ' طالب</div>';
   if (!rows.length) return h + '<div class="empty">مفيش نتائج.</div></div>';
   h += '<div class="slist">';
   rows.forEach(function(s){
     var rest = Number(s.rest || 0);
+    var chips = '';
+    (s.subs || []).forEach(function(x){ chips += '<span class="chip">' + esc(String(x).replace('اشتراك ', '')) + '</span>'; });
     h += '<div class="scard"><div class="shead"><span class="av">' + esc(initials(s.name)) + '</span>' +
       '<div class="snm"><div class="nm">' + esc(s.name) + '</div><div class="meta">' + esc(s.grade||'') + ' · ' + esc(s.school||'') + (s.state ? ' · ' + esc(s.state) : '') + '</div></div>' +
       '<div class="srest ' + (rest > 0 ? 'r' : 'g') + '">' + (rest > 0 ? money(rest) : 'مسدد') + '</div></div>' +
+      (chips ? '<div class="chips">' + chips + '</div>' : '') +
       '<div class="srow"><span>الرسوم <b class="money">' + money(s.rosoom_total) + '</b></span><span>المسدد <b class="money g">' + money(s.paid) + '</b></span><span>المتبقي <b class="money ' + (rest > 0 ? 'r' : 'g') + '">' + money(rest) + '</b></span></div></div>';
   });
   return h + '</div></div>';
