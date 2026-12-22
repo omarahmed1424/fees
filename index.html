@@ -350,6 +350,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mcol.z .mbar{background:rgba(120,140,175,.35);min-height:3px}
   .mlab{font-size:9.5px;color:#a9b8d4;font-weight:700;margin-top:6px;white-space:nowrap;line-height:1.15;text-align:center}
   .mlab .myr{display:block;font-size:8px;color:#5f7296;font-weight:600}
+  .myrh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 0;font-size:11px;color:#9fb0cc;font-weight:700}
+  .myrh b{color:var(--ink)}
   .mpc{font-size:8.5px;color:#9fb0cc;font-weight:700;line-height:1;margin-bottom:3px;white-space:nowrap}
   .mchart2.many .mpc{font-size:8px}
   .mchart2.many{padding-bottom:34px;height:190px}
@@ -1297,7 +1299,7 @@ function monthChart(list){
   if (!list || !list.length) return '';
   var tot = 0;
   list.forEach(function(m){ tot += (Number(m.amount) || 0); });
-  var h = '<div class="mchart2' + (list.length > 12 ? ' many' : '') + '">';
+  var h = '<div class="mchart2' + (list.length > 8 ? ' many' : '') + '">';
   list.forEach(function(m){
     var share = tot > 0 ? (Number(m.amount) || 0) / tot * 100 : 0;
     var zero = !(m.amount > 0);
@@ -1310,6 +1312,25 @@ function monthChart(list){
        + '</div>';
   });
   return h + '</div>';
+}
+
+/* الشهور كتير على الموبايل: رسم لكل سنة لوحده، وكل رسم محسوب على إجمالي سنته */
+function monthChartByYear(list){
+  if (!list || !list.length) return '';
+  var byY = {}, ys = [];
+  list.forEach(function(m){
+    var k = String(m.y == null ? '' : m.y);
+    if (!byY[k]) { byY[k] = []; ys.push(k); }
+    byY[k].push(m);
+  });
+  if (ys.length < 2) return monthChart(list);
+  var h = '';
+  ys.forEach(function(y){
+    var g = byY[y].slice().sort(function(a, b){ return a.m - b.m; });
+    var t = 0; g.forEach(function(x){ t += (Number(x.amount) || 0); });
+    h += '<div class="myrh"><span>سنة ' + esc(y) + '</span><b class="money">' + money(t) + '</b></div>' + monthChart(g);
+  });
+  return h;
 }
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
@@ -1896,8 +1917,8 @@ function reportMonths(){
   if (!list.length) return '';
   var mA = 0; list.forEach(function(m){ mA += m.amount; });
   var h = '<div class="card"><div class="fh">السداد حسب الشهر</div>';
-  h += '<div class="lg" style="margin:0 0 6px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد', money(mA)) + '</div>';
-  h += monthChart(list);
+  h += '<div class="lg" style="margin:0 0 6px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد من إجمالي سنته', money(mA)) + '</div>';
+  h += monthChartByYear(list);
   h += '<div class="rlist">';
   var totN = 0, totA = 0;
   list.forEach(function(m){
@@ -2548,6 +2569,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=29"></script>
+<script src="acad.js?v=30"></script>
 </body>
 </html>
