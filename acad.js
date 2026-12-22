@@ -323,7 +323,10 @@ function aPhotoFor(name){
 }
 /* النادي: أيقونة رياضية مرسومة جوّه الكود (ميدالية كحلي وذهبي) بدل الصورة */
 function aIsClub(name){
-  return aTokens(name).indexOf('\u0627\u0644\u0646\u0627\u062F\u064A') >= 0;
+  var t = aTokens(name);
+  if (!t.length) return false;
+  if (t.length === 1 && (t[0] === '\u0646\u0627\u062F\u064A' || t[0] === '\u0627\u0644\u0646\u0627\u062F\u064A')) return true;
+  return t.indexOf('\u0627\u0644\u0646\u0627\u062F\u064A') >= 0;
 }
 function aClubAv(){
   return '<span class="av ph sv" title="\u0627\u0644\u0646\u0627\u062F\u064A">'
