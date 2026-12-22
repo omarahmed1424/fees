@@ -237,7 +237,17 @@ function aInner(){
     var rows = aFiltered(m);
     /* عدد الطلاب لكل نوع اشتراك — رقم مش مبلغ */
     var cSub = {}, cWho = {};
+    /* الرسم بيتبع فلتر التاب: عام / داخل المدارس / خارج المدارس */
+    var allow = null;
+    if (A_STF !== 'all'){
+      allow = {};
+      (m.students || []).forEach(function(st){
+        var ok = (A_STF === 'in') ? !!st.inside : !st.inside;
+        if (ok) allow[String(st.ser)] = 1;
+      });
+    }
     m.payments.forEach(function(p){
+      if (allow && !allow[String(p.ser)]) return;
       var k = p.sub || 'غير محدد';
       if (!cWho[k]) cWho[k] = {};
       cWho[k][p.ser] = 1;
@@ -248,8 +258,9 @@ function aInner(){
       cKeys.forEach(function(k){ var n = Object.keys(cWho[k]).length; if (n > cMax) cMax = n; });
       var cTot = 0;
       cKeys.forEach(function(k){ cTot += Object.keys(cWho[k]).length; });
+      var nShow = allow ? Object.keys(allow).length : stCount(m);
       h += '<div class="card"><div class="fh">الطلاب حسب نوع الاشتراك</div>' +
-           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = عدد الطلاب', aMoney(stCount(m))) + '</div>';
+           '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = عدد الطلاب', aMoney(nShow)) + '</div>';
       cKeys.forEach(function(k){
         var n = Object.keys(cWho[k]).length;
         var pc = cTot > 0 ? (n / cTot * 100).toFixed(1) : '0';
