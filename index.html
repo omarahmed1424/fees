@@ -884,19 +884,46 @@ function apiJsonp(params, cb){
     cb(o || { ok: false, error: 'empty' });
   }
   window[name] = function(o){ finish(o); };
-  timer = setTimeout(function(){ finish({ ok: false, error: 'timeout' }); }, 30000);
+  timer = setTimeout(function(){ finish({ ok: false, error: 'timeout' }); }, 60000);
   sc.onerror = function(){ finish({ ok: false, error: 'net' }); };
-  sc.src = API + '?cb=' + name + params;
+  sc.src = API + '?cb=' + name + params + '&_=' + Date.now();
   document.body.appendChild(sc);
 }
+/* بديل: نفس النداء بـ fetch — بيفضل شغال لو المتصفح رفض السكربت */
+function apiFetch(params, cb){
+  if (typeof fetch !== 'function'){ cb(null); return; }
+  var done = false;
+  var t = setTimeout(function(){ if (!done){ done = true; cb(null); } }, 60000);
+  fetch(API + '?cb=cb&_=' + Date.now() + params, { method: 'GET', cache: 'no-store' })
+    .then(function(r){ return r.text(); })
+    .then(function(txt){
+      if (done) return;
+      done = true; clearTimeout(t);
+      var m = txt.match(/^[^(]*\(([\s\S]*)\)\s*;?\s*$/);
+      try { cb(JSON.parse(m ? m[1] : txt)); } catch (e) { cb(null); }
+    })
+    .catch(function(){ if (!done){ done = true; clearTimeout(t); cb(null); } });
+}
+/* نداء واحد: JSONP أولًا، ولو الشبكة فشلت نجرّب fetch، وبعدها محاولة تانية */
+function apiCall(params, cb, tries){
+  tries = tries || 0;
+  apiJsonp(params, function(r){
+    if (r && r.error !== 'net' && r.error !== 'timeout'){ cb(r); return; }
+    apiFetch(params, function(r2){
+      if (r2){ cb(r2); return; }
+      if (tries < 1){ setTimeout(function(){ apiCall(params, cb, tries + 1); }, 1200); return; }
+      cb(r || { ok: false, error: 'net' });
+    });
+  });
+}
 function serverLogin(h, cb){
-  apiJsonp('&api=login&h=' + encodeURIComponent(h), function(r){
+  apiCall('&api=login&h=' + encodeURIComponent(h), function(r){
     if (r && r.ok && r.token) { TOK = r.token; try { localStorage.setItem('fees_tok', r.token); } catch(e){} cb(true, ''); }
     else cb(false, (r && r.error) || 'net');
   });
 }
 function fetchData(cb){
-  apiJsonp('&api=data&t=' + encodeURIComponent(TOK), function(r){
+  apiCall('&api=data&t=' + encodeURIComponent(TOK), function(r){
     if (r && r.ok && r.student && r.student.rows) { cb('ok', r); return; }
     if (r && r.error === 'auth') { cb('auth', null); return; }
     cb('err', null);
@@ -949,7 +976,8 @@ function submitPass(){
       btn.disabled = false; btn.textContent = 'دخول';
       if (why === 'bad') err.textContent = 'كلمة المرور غلط';
       else if (why === 'slow') err.textContent = 'محاولات كتير — استنى شوية وجرّب تاني';
-      else err.textContent = 'تعذّر الاتصال — جرّب تاني';
+      else if (why === 'timeout') err.textContent = 'السيرفر اتأخر في الرد — جرّب تاني بعد لحظة';
+      else err.textContent = 'مفيش اتصال بالسيرفر — اتأكد من النت وجرّب تاني';
       return;
     }
     fetchData(function(state, d){
@@ -2981,6 +3009,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=42"></script>
+<script src="acad.js?v=43"></script>
 </body>
 </html>
