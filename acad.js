@@ -313,14 +313,22 @@ function aPaneSummary(m){
   var meths = Object.keys(byMeth).sort(function(a,b){ return byMeth[b] - byMeth[a]; });
 
   var h = '';
-  h += '<div class="card"><div class="fh">التحصيل</div>';
-  h += aSline('المسدد', aMoney(tPaid), aPct(tPaid, tRos), 'g');
-  h += aSline('المتبقي', aMoney(tRest), aPct(tRest, tRos), 'r');
-  h += '</div>';
-
-  h += '<div class="card"><div class="fh">توزيع الطلاب — ' + aMoney(st.length) + ' طالب</div>';
-  h += aSline('داخل المدارس', aMoney(nIn), aPct(nIn, st.length), 'y');
-  h += aSline('خارج المدارس', aMoney(nOut), aPct(nOut, st.length), 'o');
+  /* تلات كروت صغيرة جنب بعض: دونات + مفتاح لكل واحد */
+  var pPaid = aPct(tPaid, tRos), pRest = aPct(tRest, tRos);
+  var pIn = aPct(nIn, st.length), pOut = aPct(nOut, st.length);
+  h += '<div class="dgrid">';
+  h += donutCard('التحصيل', [
+    { label: 'المسدد', val: tPaid, color: '#22c55e' },
+    { label: 'المتبقي', val: tRest, color: '#f87171' }
+  ], pPaid.toFixed(1) + '%', 'محصَّل');
+  h += donutCard('توزيع الطلاب', [
+    { label: 'داخل المدارس', val: nIn, color: '#facc15' },
+    { label: 'خارج المدارس', val: nOut, color: '#f97316' }
+  ], String(st.length), 'طالب');
+  h += donutCard('الضريبة والصافي', [
+    { label: 'الصافي بعد الضريبة', val: net, color: '#22c55e' },
+    { label: 'الضريبة 15%', val: tax, color: '#8fa3c4' }
+  ], aPct(net, tPaid).toFixed(1) + '%', 'صافي');
   h += '</div>';
 
   h += '<div class="card"><div class="fh">الضريبة</div>';
