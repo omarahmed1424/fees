@@ -216,12 +216,12 @@ function aInner(){
   h += '</div>';
 
   h += '<div class="tabs amin">';
-  h += '<div class="tab ' + (A_TAB==='summary'?'on':'') + '" onclick="aSetTab(\'summary\')">ملخص</div>';
-  h += '<div class="tab ' + (A_TAB==='students'?'on':'') + '" onclick="aSetTab(\'students\')">الطلاب</div>';
-  h += '<div class="tab ' + (A_TAB==='subs'?'on':'') + '" onclick="aSetTab(\'subs\')">الاشتراكات</div>';
-  h += '<div class="tab ' + (A_TAB==='months'?'on':'') + '" onclick="aSetTab(\'months\')">الشهور</div>';
-  h += '<div class="tab ' + (A_TAB==='trainers'?'on':'') + '" onclick="aSetTab(\'trainers\')">المدربون</div>';
-  h += '<div class="tab ' + (A_TAB==='pay'?'on':'') + '" onclick="aSetTab(\'pay\')">السداد</div>';
+  h += '<div class="tab ' + (A_TAB==='summary'?'on':'') + '" onclick="aSetTab(\'summary\')"><img class="tbic" src="acad-logo.jpg" alt="">ملخص</div>';
+  h += '<div class="tab ' + (A_TAB==='students'?'on':'') + '" onclick="aSetTab(\'students\')"><img class="tbic" src="acad-logo.jpg" alt="">الطلاب</div>';
+  h += '<div class="tab ' + (A_TAB==='subs'?'on':'') + '" onclick="aSetTab(\'subs\')"><img class="tbic" src="acad-logo.jpg" alt="">الاشتراكات</div>';
+  h += '<div class="tab ' + (A_TAB==='months'?'on':'') + '" onclick="aSetTab(\'months\')"><img class="tbic" src="acad-logo.jpg" alt="">الشهور</div>';
+  h += '<div class="tab ' + (A_TAB==='trainers'?'on':'') + '" onclick="aSetTab(\'trainers\')"><img class="tbic" src="acad-logo.jpg" alt="">المدربون</div>';
+  h += '<div class="tab ' + (A_TAB==='pay'?'on':'') + '" onclick="aSetTab(\'pay\')"><img class="tbic" src="acad-logo.jpg" alt="">السداد</div>';
   h += '</div>';
 
   if (A_TAB === 'students'){
