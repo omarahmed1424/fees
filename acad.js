@@ -321,7 +321,22 @@ function aPhotoFor(name){
     return (code && PHOTOS[code]) ? PHOTOS[code] : '';
   } catch (e) { return ''; }
 }
+/* النادي: أيقونة رياضية مرسومة جوّه الكود (ميدالية كحلي وذهبي) بدل الصورة */
+function aIsClub(name){
+  return aTokens(name).indexOf('\u0627\u0644\u0646\u0627\u062F\u064A') >= 0;
+}
+function aClubAv(){
+  return '<span class="av ph sv" title="\u0627\u0644\u0646\u0627\u062F\u064A">'
+    + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+    + '<path d="M9.1 2.4h2.3l1.5 4.4-2.6.9z" fill="#e0b64a"/>'
+    + '<path d="M14.9 2.4h-2.3l-1.5 4.4 2.6.9z" fill="#c99a2e"/>'
+    + '<circle cx="12" cy="14.7" r="6.3" fill="#f3c64f"/>'
+    + '<circle cx="12" cy="14.7" r="4.5" fill="#0f1729"/>'
+    + '<path d="M12 11.5l1.03 2.09 2.31.34-1.67 1.63.39 2.3L12 16.77l-2.06 1.09.39-2.3-1.67-1.63 2.31-.34z" fill="#f3c64f"/>'
+    + '</svg></span>';
+}
 function aAv(name){
+  if (aIsClub(name)) return aClubAv();
   var ph = aPhotoFor(name);
   if (ph) return '<span class="av ph"><img src="data:image/jpeg;base64,' + ph + '" alt=""></span>';
   return '<span class="av">' + aEsc(aInit(name)) + '</span>';
