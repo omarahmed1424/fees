@@ -1951,7 +1951,7 @@ function paneIqama(){
     h += avatarHtml(o.e, false, true);
     h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(o.name) + '</div>';
     h += '<div class="mt">كود ' + esc(o.code) + (o.nat ? ' · ' + esc(o.nat) : '') + ' · ' + esc(o.date) + '</div></div>';
-    h += waAnchor(waNumber(o.phone), WA_GREET);
+    h += waAnchor(waNumber(o.e && o.e.phone), WA_GREET);
     h += '<span class="ek ' + (isExp ? 'bad' : 'warn') + '">' + esc(badge) + '</span>';
     h += '</div>';
   });
