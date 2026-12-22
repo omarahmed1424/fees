@@ -934,7 +934,7 @@ function submitPass(){
       btn.disabled = false; btn.textContent = 'دخول';
       if (state === 'ok'){
         KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
-        RAW = d; M = buildModel(d); el.value = ''; hideGate(); renderDash(); return;
+        RAW = d; M = buildModel(d); el.value = ''; hideGate(); try { applyHash(); } catch (e) {} renderDash(); return;
       }
       err.textContent = 'تعذّر تحميل البيانات — جرّب تحديث الصفحة';
     });
@@ -1004,7 +1004,7 @@ function load(force){
   if (!KEY && !TOK){ showGate(); return; }
   if (RAW && !force){ renderDash(); return; }
   document.getElementById('dash').innerHTML = '<div class="load">جارٍ التحميل…</div>';
-  function show(d){ RAW = d; M = buildModel(d); hideGate(); renderDash(); }
+  function show(d){ RAW = d; M = buildModel(d); hideGate(); try { applyHash(); } catch (e) {} renderDash(); }
   function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — جرّب تحديث الصفحة</div>'; }
   function relogin(){
     if (!KEY){ logout(); return; }
@@ -1448,15 +1448,55 @@ function tabLabel(){
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
 }
-/* رسالة صريحة لو المتصفح رفض الطباعة */
+/* جوه ويب فيو التطبيق الطباعة ممنوعة — الطريق: نفس الصفحة في المتصفح الافتراضي */
+function inWebview(){
+  var ua = navigator.userAgent || '';
+  if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true;
+  if (/Instinct|FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) return true;
+  if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
+  return false;
+}
+/* التاب المفتوح بيتنقل مع اللينك في الهاش */
+function stateHash(){
+  if (TAB === 'acad') return '#t=acad&a=' + encodeURIComponent(A_TAB || 'summary');
+  return '#t=' + encodeURIComponent(TAB || 'schools');
+}
+function applyHash(){
+  var h = String(location.hash || '').replace(/^#/, '');
+  if (!h) return false;
+  var o = {};
+  h.split('&').forEach(function(kv){ var p = kv.split('='); o[p[0]] = decodeURIComponent(p[1] || ''); });
+  if (!o.t) return false;
+  if (o.t === 'acad'){ TAB = 'acad'; if (o.a) A_TAB = o.a; }
+  else { TAB = o.t; }
+  return true;
+}
+function browserUrl(){
+  var host = location.host + location.pathname + location.search;
+  return 'https://' + host + stateHash();
+}
+function openInBrowser(){
+  var url = browserUrl();
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
+    location.href = url;   /* iOS: بيفتح المتصفح الافتراضي */
+    return;
+  }
+  /* أندرويد: intent من غير package — النظام يختار المتصفح الافتراضي، ولو مفيش بيرجع للرابط */
+  var host = location.host + location.pathname + location.search;
+  location.href = 'intent://' + host + stateHash() +
+    '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+}
 function showPdfMsg(){
   var box = document.getElementById('pdfmsg');
   if (!box) return;
-  box.textContent = 'المتصفح رفض فتح الطباعة. جرّب تفتح الصفحة في متصفح تاني واطبع من هناك.';
+  var url = browserUrl();
+  box.innerHTML = '<div>الطباعة مش متاحة جوه التطبيق. افتح الصفحة في المتصفح واطبع من هناك — هتلاقي نفس التاب اللي انت فيه.</div>' +
+    '<a class="pdfopen" href="' + esc(url) + '" onclick="openInBrowser();return false;">افتح في المتصفح واطبع</a>';
   box.style.display = 'block';
   try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
 }
 function doPdf(){
+  if (inWebview()){ showPdfMsg(); return; }
   var lbl = tabLabel();
   var ph = document.getElementById('printhead');
   if (!ph){
@@ -2811,6 +2851,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=36"></script>
+<script src="acad.js?v=37"></script>
 </body>
 </html>
