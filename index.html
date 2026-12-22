@@ -1056,6 +1056,7 @@ function buildModel(d){
       rosoom: num(rd(r,'rosoom',10)), bus: num(rd(r,'bus',11)), lastYear: num(rd(r,'last_year',12)),
       mobil: str(rd(r,'mobil',15)),
       fatherNo: str(rd(r,'father_no',16)),
+      phone: phoneFromRow(r, d.student.head, ['father_no','mobil','hometel','worktel']),
       raw: raw
     };
     o.curGross = o.rosoom + o.bus;
@@ -1387,8 +1388,36 @@ function waNumber(v){
   if (best.length === 9 && best.charAt(0) === '5') return '966' + best;
   return '';
 }
+/* أرقام الصف: ولي الأمر أولاً، وبعده الطالب، وبعده أي خانة تليفون فيها رقم جوال صالح */
+function phoneFromRow(row, head, prefer){
+  if (!row) return '';
+  var vals = {};
+  if (head && head.length){
+    head.forEach(function(h, i){ vals[String(h).trim().toLowerCase()] = row[i]; });
+  } else {
+    (prefer || []).forEach(function(k, i){ vals[k] = row[i]; });
+  }
+  var order = (prefer || []).slice();
+  var extra = ['father_no', 'father_mobil', 'father_phone', 'father_tel', 'mobil', 'mobile',
+               'phone', 'hometel', 'worktel', 'tel', 'telephone', 'jawal', 'whatsapp', 'tel_no'];
+  extra.forEach(function(k){ if (order.indexOf(k) < 0) order.push(k); });
+  for (var i = 0; i < order.length; i++){
+    var n = waNumber(vals[order[i]]);
+    if (n) return n;
+  }
+  /* آخر حل: أي خانة اسمها تليفون وفيها جوال صالح */
+  var keys = Object.keys(vals);
+  for (var k = 0; k < keys.length; k++){
+    if (/tel|phone|mobil|jawal|whats/.test(keys[k])){
+      var n2 = waNumber(vals[keys[k]]);
+      if (n2) return n2;
+    }
+  }
+  return '';
+}
+
 function waBtn(o, org){
-  var n = waNumber(o.mobil) || waNumber(o.fatherNo);
+  var n = o.phone || waNumber(o.fatherNo) || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">مفيش رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
             'الطالب: ' + o.name + '\n' +
@@ -2734,6 +2763,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=31"></script>
+<script src="acad.js?v=32"></script>
 </body>
 </html>
