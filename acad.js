@@ -261,46 +261,23 @@ function aSline(lbl, val, pct, cls){
 }
 function aPaneSummary(m){
   var st = m.students;
-  var nIn = 0, nOut = 0, tRos = 0, tPaid = 0, tRest = 0, paidOff = 0, due = 0;
+  var nIn = 0, nOut = 0, tRos = 0, tPaid = 0, tRest = 0;
   st.forEach(function(s){
     if (s.inside) nIn++; else nOut++;
     tRos += aNum(s.rosoom); tPaid += aNum(s.paid); tRest += aNum(s.rest);
-    if (aNum(s.rest) > 0.5) due++; else paidOff++;
   });
-  var ratio = tRos > 0 ? Math.round(tPaid / tRos * 100) : 0;
-  var io = nIn + nOut;
-  var tax = 0, net = 0, bySub = {}, byMeth = {};
+  var bySub = {}, byMeth = {}, tax = 0, net = 0;
   m.payments.forEach(function(p){
-    tax += aNum(p.tax); net += aNum(p.net);
     var k = p.sub || 'غير محدد';
     bySub[k] = (bySub[k] || 0) + aNum(p.amount);
     var k2 = p.method || 'غير محدد';
     byMeth[k2] = (byMeth[k2] || 0) + aNum(p.amount);
+    tax += aNum(p.tax); net += aNum(p.net);
   });
   var subs = Object.keys(bySub).sort(function(a,b){ return bySub[b] - bySub[a]; });
   var meths = Object.keys(byMeth).sort(function(a,b){ return byMeth[b] - byMeth[a]; });
 
   var h = '';
-  /* الكارت الرئيسي بنفس شكل ملخص المدارس */
-  h += '<div class="card">';
-  h += '<div class="dwrap">' + donut(ratio) +
-       '<div class="dlegend">' +
-       '<div><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + aMoney(tPaid) + '</b></div>' +
-       '<div><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد <b class="money" style="color:var(--red)">' + aMoney(tRest) + '</b></div>' +
-       '</div></div>';
-  h += '<div class="sbar"><i style="width:' + (io > 0 ? (nIn / io * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (io > 0 ? (nOut / io * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
-  h += '<div class="lg">' + lgN('#facc15','داخل المدارس', nIn + ' طالب') + lgN('#f97316','خارج المدارس', nOut + ' طالب') + '</div>';
-  h += '<div class="stamp"><span>' + paidOff + ' سدّد كامل</span><span>·</span><span>' + due + ' عليه متبقي</span></div>';
-  h += '<div class="nums" style="margin-top:10px;gap:16px">';
-  h += '<span>رسوم الأكاديمية الحالية <b class="money">' + aMoney(tRos) + '</b></span>';
-  h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + aMoney(0) + '</b></span>';
-  h += '</div>';
-  h += '<div class="nums" style="margin-top:6px;gap:16px">';
-  h += '<span>الضريبة <span dir="ltr">15%</span> <b class="money">' + aMoney(tax) + '</b></span>';
-  h += '<span>الصافي بعد الضريبة <b class="money">' + aMoney(net) + '</b></span>';
-  h += '</div></div>';
-
-  /* تفاصيل بالنسب */
   h += '<div class="card"><div class="fh">التحصيل</div>';
   h += aSline('المسدد', aMoney(tPaid), aPct(tPaid, tRos), 'g');
   h += aSline('المتبقي', aMoney(tRest), aPct(tRest, tRos), 'r');
