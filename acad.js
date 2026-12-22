@@ -470,23 +470,23 @@ function aPanePay(m){
        '<div class="ln g"><span>الصافي بعد الضريبة</span><b class="money">' + aMoney(net) + '</b></div>' +
        '</div></div>';
 
-  /* آخر عمليات السداد */
-  var days = {};
-  pay.forEach(function(p){ var d = String(p.date||'').slice(0,10); days[d] = (days[d]||0) + 1; });
-  var dk = Object.keys(days).filter(function(x){ return !!x; }).sort().reverse().slice(0,2);
-  dk.forEach(function(d){
-    var list = pay.filter(function(p){ return String(p.date||'').slice(0,10) === d; });
-    var tot = 0; list.forEach(function(p){ tot += aNum(p.amount); });
-    h += '<div class="card"><div class="fh">' + aEsc(aDate(d).d) + ' — ' + list.length + ' عملية · ' + aMoney(tot) + '</div>';
-    list.forEach(function(p){
+  /* آخر 10 عمليات سداد — الأحدث أول */
+  var recent = pay.slice().sort(function(a,b){
+    var da = String(a.date || ''), db = String(b.date || '');
+    if (da !== db) return da < db ? 1 : -1;
+    return aNum(b.rec) - aNum(a.rec);
+  }).slice(0, 10);
+  if (recent.length){
+    h += '<div class="card"><div class="fh">آخر 10 عمليات سداد</div>';
+    recent.forEach(function(p){
       var s = m.bySer[p.ser] || {};
       var dt = aDate(p.date);
       h += '<div class="apcard"><div class="aprow"><span class="pnm">' + aEsc(s.name || ('#' + p.ser)) + '</span><b class="money">' + aMoney(p.amount) + '</b></div>' +
-        '<div class="apmeta">' + aEsc(p.sub || '') + (p.method ? ' · ' + aEsc(p.method) : '') + (dt.t ? ' · ' + aEsc(dt.t) : '') + (p.rec ? ' · إيصال ' + aEsc(p.rec) : '') + '</div>' +
+        '<div class="apmeta">' + aEsc(p.sub || '') + (p.method ? ' · ' + aEsc(p.method) : '') + (dt.t ? ' · ' + aEsc(dt.d) + ' ' + aEsc(dt.t) : '') + (p.rec ? ' · إيصال ' + aEsc(p.rec) : '') + '</div>' +
         '<div class="apmeta">ضريبة ' + aMoney(p.tax) + ' · صافي ' + aMoney(p.net) + '</div></div>';
     });
     h += '</div>';
-  });
+  }
   return h;
 }
 
