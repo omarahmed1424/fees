@@ -517,7 +517,8 @@ function aPaneArrears(m){
     h += '<div style="flex:1;min-width:0"><div class="nm">' + aEsc(s.name) + '</div>';
     h += '<div class="mt">' + aEsc(sub || s.cls || '') + '</div></div>';
     h += '<div class="amt money">' + aMoney(s.rest) + '</div>';
-    h += waBtn({ name: s.name, rest: s.rest, mobil: s.mobil, phone: s.phone }, 'أكاديمية أجيال القيم للتدريب');
+    var aNum2 = s.phone || (typeof waNumber === 'function' ? waNumber(s.mobil) : '');
+    h += (typeof waAnchor === 'function') ? waAnchor(aNum2, WA_ACAD) : '';
     h += '</div>';
   });
   return h + '</div>';
