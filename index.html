@@ -357,6 +357,23 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .cmp .diff.dn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14)}
   #pdfmsg{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);border-radius:12px;
     padding:10px 12px;margin:8px 0;font-size:12.5px;color:#fecaca;line-height:1.6}
+  body.pdfmode{background:#fff !important}
+  body.pdfmode .wrap{background:#fff}
+  body.pdfmode .hd .iconbtn,body.pdfmode .search,body.pdfmode .tabs,body.pdfmode .topstamp,
+  body.pdfmode .aq,body.pdfmode .wa,body.pdfmode .back,body.pdfmode .stamp,body.pdfmode .bchev,
+  body.pdfmode .pm,body.pdfmode #pdfmsg{display:none !important}
+  body.pdfmode .card,body.pdfmode .bcard,body.pdfmode .acc,body.pdfmode .acch,body.pdfmode .top-row,
+  body.pdfmode .res,body.pdfmode .arow,body.pdfmode .dcard{background:#fff !important;border:1px solid #c8c8c8 !important;box-shadow:none !important}
+  body.pdfmode{color:#111 !important}
+  body.pdfmode .money,body.pdfmode .amt,body.pdfmode .nm,body.pdfmode .fh,body.pdfmode .lbl,
+  body.pdfmode .mt,body.pdfmode .v,body.pdfmode .l,body.pdfmode .sn,body.pdfmode .gc,
+  body.pdfmode .nums,body.pdfmode .ln,body.pdfmode .pill,body.pdfmode h1{color:#111 !important}
+  body.pdfmode .hal{color:#a16207 !important}
+  body.pdfmode #printhead{display:block;margin:0 0 10px}
+  body.pdfmode #printhead .pt{font-size:16px;font-weight:800;color:#111}
+  body.pdfmode #printhead .ps{font-size:11px;color:#444}
+  body.pdfmode .bar i,body.pdfmode .sbar i,body.pdfmode .minibar i,body.pdfmode .hb .t i,
+  body.pdfmode .mbar,body.pdfmode .dln i,body.pdfmode .dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #pdfmsg .pdfurl{margin-top:4px;background:#0b1220;border:1px dashed #475569;border-radius:10px;
     padding:8px 10px;font-size:11px;color:#e2e8f0;word-break:break-all;direction:ltr;text-align:left;
     -webkit-user-select:text;user-select:text}
@@ -424,6 +441,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .kpi .val{font-weight:800}
 </style>
 <link rel="stylesheet" href="acad.css?v=17">
+<script src="html2canvas.min.js" defer></script>
+<script src="jspdf.umd.min.js" defer></script>
 </head>
 <body>
 <div id="gate">
@@ -1530,8 +1549,81 @@ function showPdfMsg(){
   box.style.display = 'block';
   try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
 }
+function pdfFileName(){
+  var t = tabLabel().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim();
+  var d = new Date();
+  var p = function(n){ return n < 10 ? '0' + n : '' + n; };
+  return t + ' — ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.pdf';
+}
+function pdfReady(){
+  return (typeof html2canvas === 'function') && (window.jspdf && window.jspdf.jsPDF);
+}
+function makePdf(){
+  var box = document.getElementById('pdfmsg');
+  var lbl = tabLabel();
+  var ph = document.getElementById('printhead');
+  if (ph){
+    ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
+      '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
+      '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
+  }
+  if (box){ box.style.display = 'block'; box.innerHTML = '<div>بجهّز ملف الـPDF…</div>'; }
+  var target = document.querySelector('.wrap') || document.body;
+  document.body.classList.add('pdfmode');
+  var done = function(ok, msg){
+    document.body.classList.remove('pdfmode');
+    if (!ok){
+      showPdfMsg();
+      var b = document.getElementById('pdfmsg');
+      if (b && msg){ b.insertAdjacentHTML('afterbegin', '<div style="color:#fecaca;margin-bottom:6px">' + esc(msg) + '</div>'); }
+    } else {
+      var b2 = document.getElementById('pdfmsg');
+      if (b2){
+        b2.innerHTML = '<div>اتنزّل ملف الـPDF: ' + esc(pdfFileName()) + '</div>' +
+          '<div style="margin-top:6px;font-size:11.5px;color:var(--muted)">لو الملف مانزلش، انسخ اللينك وافتحه في المتصفح:</div>';
+        b2.insertAdjacentHTML('beforeend',
+          '<a class="pdfopen" href="' + esc(browserUrl()) + '" onclick="return copyPdfUrl();">انسخ اللينك</a>' +
+          '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
+          '<div class="pdfurl">' + esc(browserUrl()) + '</div>');
+      }
+    }
+  };
+  try {
+    html2canvas(target, {
+      backgroundColor: '#ffffff', scale: Math.min(2, window.devicePixelRatio || 1.5),
+      useCORS: true, logging: false, windowWidth: target.scrollWidth
+    }).then(function(canvas){
+      try {
+        var jsPDF = window.jspdf.jsPDF;
+        var pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        var pw = 210, phh = 297, m = 8;
+        var iw = pw - m * 2;
+        var ih = canvas.height * iw / canvas.width;
+        var img = canvas.toDataURL('image/jpeg', 0.92);
+        if (ih <= phh - m * 2){
+          pdf.addImage(img, 'JPEG', m, m, iw, ih);
+        } else {
+          /* تقسيم على صفحات: بنرسم نفس الصورة بإزاحة رأسية كل صفحة */
+          var usable = phh - m * 2;
+          var pages = Math.ceil(ih / usable);
+          var ratio = canvas.width / iw;           /* بكسل لكل مللي */
+          for (var pg = 0; pg < pages; pg++){
+            if (pg > 0) pdf.addPage();
+            pdf.addImage(img, 'JPEG', m, m - pg * usable, iw, ih);
+          }
+        }
+        pdf.save(pdfFileName());
+        done(true);
+      } catch (e) { done(false, 'حصل خطأ في تجهيز الملف.'); }
+    }).catch(function(){ done(false, 'مقدرتش أجهّز الملف.'); });
+  } catch (e) { done(false, 'مقدرتش أجهّز الملف.'); }
+}
 function doPdf(){
-  if (inWebview()){ showPdfMsg(); return; }
+  if (inWebview()){
+    if (pdfReady()) { makePdf(); return; }
+    showPdfMsg();
+    return;
+  }
   var lbl = tabLabel();
   var ph = document.getElementById('printhead');
   if (!ph){
@@ -1543,16 +1635,12 @@ function doPdf(){
   ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
     '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
     '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
-  /* print لازم يتنفّذ جوه الضغطة نفسها — أي تأخير بيلغيها على سفاري/الموبايل */
   var t0 = document.title;
   document.title = 'بوابة الرسوم — ' + lbl;
   window.onafterprint = function(){ document.title = t0; window.onafterprint = null; };
-  try {
-    window.print();
-  } catch (e) {
-    showPdfMsg();
-  }
+  try { window.print(); } catch (e) { showPdfMsg(); }
 }
+
 
 /* كارت بيتقفل: العنوان والإجمالي ظاهرين، والتفاصيل بتتفتح بالضغط — مقفول في الأول */
 var FOLD = {};
@@ -2893,6 +2981,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=41"></script>
+<script src="acad.js?v=42"></script>
 </body>
 </html>
