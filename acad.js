@@ -467,7 +467,7 @@ function aPanePay(m){
   h += '<div class="rtot">' +
        '<div class="ln"><span>الإجمالي</span><b class="money">' + aMoney(total) + '</b></div>' +
        '<div class="ln"><span>الضريبة <span dir="ltr">15%</span></span><b class="money">' + aMoney(tax) + '</b></div>' +
-       '<div class="ln g"><span>الصافي</span><b class="money">' + aMoney(net) + '</b></div>' +
+       '<div class="ln g"><span>الصافي بعد الضريبة</span><b class="money">' + aMoney(net) + '</b></div>' +
        '</div></div>';
 
   /* آخر عمليات السداد */
