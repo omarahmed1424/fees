@@ -1,0 +1,325 @@
+/* ===== أكاديمية أجيال القيم للتدريب — تاب داخل البوابة =====
+   البيانات بتيجي من نفس الرفعة: جداول ac_* (ac_student, ac_payment, …)
+   المتغيرات العامة المستخدمة من صفحة البوابة: RAW, money(), reader(), mapOf(), str(), num() */
+var A_TAB = 'students', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null;
+
+function aEsc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function aNorm(s){
+  return String(s == null ? '' : s)
+    .replace(/[\u064B-\u0652\u0640\u0670]/g,'')
+    .replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627')
+    .replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647')
+    .replace(/\s+/g,' ').trim();
+}
+function aNum(v){ var n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g,'')); return isFinite(n) ? n : 0; }
+function aMoney(n){ return money(aNum(n)); }
+function aInit(n){ var p = String(n||'').trim().split(/\s+/); return (p[0]||'').slice(0,1) + (p[1]||'').slice(0,1); }
+function aDate(v){
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return { d:'', t:'' };
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (m) return { d: m[3] + '/' + m[2] + '/' + m[1], t: m[4] + ':' + m[5] };
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return { d: m[3] + '/' + m[2] + '/' + m[1], t: '' };
+  return { d: s, t: '' };
+}
+
+/* بناء موديل الأكاديمية من الرفعة — مرة واحدة لكل تحميل */
+function aModel(){
+  if (A_SRC === RAW && A_M !== undefined) return A_M;
+  A_SRC = RAW; A_M = null;
+  var d = RAW || {};
+  var st = d.ac_student, py = d.ac_payment;
+  if (!st || !st.rows || !st.rows.length) return null;
+  var rds = reader(st), rdp = reader(py || { head: [], rows: [] });
+  var gradeN = mapOf(d.ac_grade), schoolN = mapOf(d.ac_school), stateN = mapOf(d.ac_status),
+      yearN = mapOf(d.ac_years), payN = mapOf(d.ac_pay_type), clsN = mapOf(d.ac_class);
+
+  /* ترتيب الاشتراكات زي ترتيب جدول السنوات في الأكسس */
+  var yOrder = {}, yi = 0;
+  ((d.ac_years && d.ac_years.rows) || []).forEach(function(r){
+    var k = String(r[0]).trim(); if (k && yOrder[k] == null) yOrder[k] = yi++;
+  });
+
+  var pays = [], bySer = {}, subsBy = {}, taxBy = {};
+  (py && py.rows ? py.rows : []).forEach(function(r){
+    var ser = str(rdp(r,'student_ser'));
+    if (!ser) return;
+    var yc = str(rdp(r,'year_code'));
+    var sub = yearN[yc] || (yc ? ('اشتراك ' + yc) : '');
+    var p = {
+      ser: ser,
+      rec: str(rdp(r,'reciept_no')),
+      date: str(rdp(r,'reciept_date')),
+      amount: aNum(rdp(r,'amount')),
+      sub: sub,
+      method: payN[str(rdp(r,'pay_type_code'))] || str(rdp(r,'pay_type_code')),
+      month: str(rdp(r,'month_no')),
+      tax: aNum(rdp(r,'dariba')),
+      net: aNum(rdp(r,'bdon_dariba'))
+    };
+    if (!p.net) p.net = p.amount - p.tax;
+    pays.push(p);
+    if (!subsBy[ser]) subsBy[ser] = {};
+    if (sub) subsBy[ser][sub] = 1;
+    taxBy[ser] = (taxBy[ser] || 0) + p.tax;
+  });
+
+  var students = [];
+  st.rows.forEach(function(r){
+    var ser = str(rds(r,'student_ser'));
+    if (!ser) return;
+    var cls = str(rds(r,'class_code'));
+    var o = {
+      ser: ser,
+      name: str(rds(r,'student_name')),
+      code: str(rds(r,'computer_no')) || str(rds(r,'file_no')),
+      mobil: str(rds(r,'mobil')),
+      grade: gradeN[str(rds(r,'grade_code'))] || '',
+      school: schoolN[str(rds(r,'school_code'))] || '',
+      state: stateN[str(rds(r,'state_code'))] || '',
+      cls: clsN[cls] || cls,
+      /* داخل المدارس = فصل بالحروف (أ) · خارج المدارس = فصل برقم (1) */
+      inside: !/^[0-9]+$/.test(cls),
+      rosoom: aNum(rds(r,'tot_rosoom')),
+      paid: aNum(rds(r,'tot_pay')),
+      rest: aNum(rds(r,'rest')),
+      tax: taxBy[ser] || 0,
+      subs: []
+    };
+    var names = Object.keys(subsBy[ser] || {});
+    names.sort(function(a,b){
+      var oa = yOrder[a] == null ? 999 : yOrder[a], ob = yOrder[b] == null ? 999 : yOrder[b];
+      return oa - ob;
+    });
+    o.subs = names;
+    students.push(o); bySer[ser] = o;
+  });
+
+  A_M = { students: students, payments: pays, bySer: bySer };
+  return A_M;
+}
+
+function aMatch(s, q){
+  q = aNorm(q);
+  if (!q) return true;
+  if (/^[0-9]+$/.test(q)){
+    return String(s.ser) === q || String(s.code).indexOf(q) >= 0 || String(s.mobil).indexOf(q) >= 0;
+  }
+  var n = aNorm(s.name);
+  if (n.indexOf(q) >= 0) return true;
+  var parts = q.split(' ').filter(function(w){ return !!w; });
+  return parts.length > 0 && parts.every(function(w){ return n.indexOf(w) >= 0; });
+}
+
+function aSetTab(t){ A_TAB = t; aPaint(); }
+function aSetStf(f){ A_STF = f; aPaint(); }
+function aQ(el){ A_Q[A_STF] = el.value || ''; aPaintList(); }
+
+function aPaint(){
+  var box = document.getElementById('apane');
+  if (box) box.innerHTML = aInner();
+  try { var at = document.querySelector('#astabs .tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ inline:'center', block:'nearest' }); } catch(e){}
+}
+function aPaintList(){
+  var m = aModel(); if (!m) return;
+  var rows = aFiltered(m);
+  var box = document.getElementById('alist');
+  if (box) box.innerHTML = aList(rows);
+  var c = document.getElementById('acnt');
+  if (c) c.textContent = aCountText(rows);
+}
+
+function aFiltered(m){
+  var list = m.students.filter(function(s){
+    return A_STF === 'all' ? true : (A_STF === 'in' ? s.inside : !s.inside);
+  });
+  var q = A_Q[A_STF] || '';
+  if (q.trim()) list = list.filter(function(s){ return aMatch(s, q); });
+  return list;
+}
+function aCountText(rows){
+  var nm = A_STF === 'in' ? 'طلاب من داخل المدارس' : (A_STF === 'out' ? 'طلاب من خارج المدارس' : 'الطلاب');
+  return nm + ' — ' + rows.length + ' طالب';
+}
+function aList(rows){
+  if (!rows.length) return '<div class="empty">مفيش نتائج.</div>';
+  var h = '<div class="aslist">';
+  rows.forEach(function(s){
+    var rest = aNum(s.rest);
+    var chips = '';
+    (s.subs || []).forEach(function(x){ chips += '<span class="chip">' + aEsc(x) + '</span>'; });
+    var meta = [s.grade, s.school, s.state].filter(function(x){ return !!x; }).join(' · ');
+    h += '<div class="ascard">' +
+      '<div class="ashead">' +
+        '<span class="av">' + aEsc(aInit(s.name)) + '</span>' +
+        '<div class="asnm"><div class="nm">' + aEsc(s.name) + '</div>' +
+        (meta ? '<div class="meta">' + aEsc(meta) + '</div>' : '') + '</div>' +
+        '<div class="asrest ' + (rest > 0 ? 'r' : 'g') + '">' + (rest > 0 ? aMoney(rest) : 'مسدد') + '</div>' +
+      '</div>' +
+      (chips ? '<div class="chips">' + chips + '</div>' : '') +
+      '<div class="asrow">' +
+        '<span>الرسوم <b class="money">' + aMoney(s.rosoom) + '</b></span>' +
+        '<span>المسدد <b class="money g">' + aMoney(s.paid) + '</b></span>' +
+        '<span>المتبقي <b class="money ' + (rest > 0 ? 'r' : 'g') + '">' + aMoney(rest) + '</b></span>' +
+        (aNum(s.tax) > 0 ? '<span>الضريبة ١٥٪ <b class="money">' + aMoney(s.tax) + '</b></span>' : '') +
+      '</div></div>';
+  });
+  return h + '</div>';
+}
+
+function aInner(){
+  var m = aModel();
+  var h = '';
+  if (!m){
+    return '<div class="card"><div class="empty">لسه مفيش بيانات للأكاديمية — بتنزل مع أول رفعة من جهاز المكتب.</div></div>';
+  }
+  var st = m.students;
+  var nAll = st.length, nIn = 0, nOut = 0, tRos = 0, tPaid = 0, tRest = 0;
+  st.forEach(function(s){ if (s.inside) nIn++; else nOut++; tRos += aNum(s.rosoom); tPaid += aNum(s.paid); tRest += aNum(s.rest); });
+
+  h += '<div class="kpis">';
+  h += '<div class="kpi"><div class="lbl">عدد الطلاب</div><div class="val">' + aMoney(nAll) + '</div></div>';
+  h += '<div class="kpi"><div class="lbl">إجمالي الرسوم</div><div class="val b">' + aMoney(tRos) + '</div></div>';
+  h += '<div class="kpi"><div class="lbl">المسدد</div><div class="val g">' + aMoney(tPaid) + '</div></div>';
+  h += '<div class="kpi"><div class="lbl">المتبقي</div><div class="val r">' + aMoney(tRest) + '</div></div>';
+  h += '</div>';
+
+  h += '<div class="tabs amin">';
+  h += '<div class="tab ' + (A_TAB==='students'?'on':'') + '" onclick="aSetTab(\'students\')">الطلاب</div>';
+  h += '<div class="tab ' + (A_TAB==='subs'?'on':'') + '" onclick="aSetTab(\'subs\')">الاشتراكات</div>';
+  h += '<div class="tab ' + (A_TAB==='months'?'on':'') + '" onclick="aSetTab(\'months\')">الشهور</div>';
+  h += '<div class="tab ' + (A_TAB==='pay'?'on':'') + '" onclick="aSetTab(\'pay\')">السداد</div>';
+  h += '</div>';
+
+  if (A_TAB === 'students'){
+    h += '<div class="tabs mini" id="astabs">';
+    h += '<div class="tab ' + (A_STF==='all'?'on':'') + '" onclick="aSetStf(\'all\')">طلاب عام ' + nAll + '</div>';
+    h += '<div class="tab ' + (A_STF==='in'?'on':'') + '" onclick="aSetStf(\'in\')">طلاب من داخل المدارس ' + nIn + '</div>';
+    h += '<div class="tab ' + (A_STF==='out'?'on':'') + '" onclick="aSetStf(\'out\')">طلاب من خارج المدارس ' + nOut + '</div>';
+    h += '</div>';
+    /* خانة بحث خاصة بكل تاب من التلاتة — لكل واحد نص بحثه لوحده */
+    h += '<div class="aq"><span class="mag">⌕</span>' +
+         '<input id="aq_' + A_STF + '" type="search" autocomplete="off" inputmode="search" ' +
+         'placeholder="كود الطالب أو الاسم (أي جزء منه)" value="' + aEsc(A_Q[A_STF] || '') + '" oninput="aQ(this)"></div>';
+    var rows = aFiltered(m);
+    h += '<div class="card"><div class="fh" id="acnt">' + aEsc(aCountText(rows)) + '</div>';
+    h += '<div id="alist">' + aList(rows) + '</div></div>';
+  } else if (A_TAB === 'subs'){
+    h += aPaneSubs(m);
+  } else if (A_TAB === 'months'){
+    h += aPaneMonths(m);
+  } else {
+    h += aPanePay(m);
+  }
+  return h;
+}
+
+function aPaneSubs(m){
+  var map = {};
+  m.payments.forEach(function(p){
+    var k = p.sub || 'غير محدد';
+    if (!map[k]) map[k] = { n: 0, amt: 0, who: {} };
+    map[k].n++; map[k].amt += aNum(p.amount); map[k].who[p.ser] = 1;
+  });
+  var keys = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; });
+  var total = 0; keys.forEach(function(k){ total += map[k].amt; });
+  var h = '<div class="card"><div class="fh">الاشتراكات — ' + aMoney(total) + ' إجمالي</div>';
+  if (!keys.length) return h + '<div class="empty">مفيش اشتراكات مسجلة.</div></div>';
+  h += '<div class="rcwrap"><table class="rt"><thead><tr><th>نوع الاشتراك</th><th>عدد الطلاب</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
+  keys.forEach(function(k){
+    h += '<tr><td>' + aEsc(k) + '</td><td class="money">' + Object.keys(map[k].who).length + '</td><td class="money">' + map[k].n + '</td><td class="money">' + aMoney(map[k].amt) + '</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
+/* الشهور: تجميع الاشتراكات حسب month_no — الشهور بتطلع من البيانات نفسها */
+function aPaneMonths(m){
+  var byM = {};
+  m.payments.forEach(function(p){
+    var mo = String(p.month == null ? '' : p.month).trim();
+    if (!mo || mo === '0') return;
+    var k = /^[0-9]+$/.test(mo) ? String(parseInt(mo, 10)) : mo;
+    if (!byM[k]) byM[k] = { map: {}, total: 0, n: 0 };
+    var b = byM[k];
+    var t = p.sub || 'غير محدد';
+    if (!b.map[t]) b.map[t] = { n: 0, amt: 0, who: {} };
+    b.map[t].n++; b.map[t].amt += aNum(p.amount); b.map[t].who[p.ser] = 1;
+    b.total += aNum(p.amount); b.n++;
+  });
+  var keys = Object.keys(byM).sort(function(a,b){
+    var na = Number(a), nb = Number(b);
+    if (isFinite(na) && isFinite(nb)) return na - nb;
+    return String(a).localeCompare(String(b));
+  });
+  if (!keys.length) return '<div class="card"><div class="empty">مفيش شهور مسجلة.</div></div>';
+  var h = '';
+  keys.forEach(function(k){
+    var b = byM[k];
+    var subs = Object.keys(b.map).sort(function(a,c){ return b.map[c].amt - b.map[a].amt; });
+    h += '<div class="card"><div class="fh">شهر ' + aEsc(k) + ' — ' + b.n + ' عملية · ' + aMoney(b.total) + '</div>';
+    h += '<div class="rcwrap"><table class="rt"><thead><tr><th>نوع الاشتراك</th><th>عدد الطلاب</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
+    subs.forEach(function(t){
+      h += '<tr><td>' + aEsc(t) + '</td><td class="money">' + Object.keys(b.map[t].who).length + '</td><td class="money">' + b.map[t].n + '</td><td class="money">' + aMoney(b.map[t].amt) + '</td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+  });
+  return h;
+}
+
+function aPanePay(m){
+  var pay = m.payments;
+  var map = {};
+  pay.forEach(function(p){
+    var k = p.method || 'غير محدد';
+    if (!map[k]) map[k] = { n: 0, amt: 0, who: {} };
+    map[k].n++; map[k].amt += aNum(p.amount); map[k].who[p.ser] = 1;
+  });
+  var keys = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; });
+  var total = 0, tax = 0, net = 0;
+  pay.forEach(function(p){ total += aNum(p.amount); tax += aNum(p.tax); net += aNum(p.net); });
+
+  var h = '<div class="card"><div class="fh">أنواع السداد</div>';
+  if (!keys.length) return h + '<div class="empty">مفيش عمليات سداد.</div></div>';
+  h += '<div class="rcwrap"><table class="rt"><thead><tr><th>طريقة السداد</th><th>عدد الطلاب</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
+  keys.forEach(function(k){
+    h += '<tr><td>' + aEsc(k) + '</td><td class="money">' + Object.keys(map[k].who).length + '</td><td class="money">' + map[k].n + '</td><td class="money">' + aMoney(map[k].amt) + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '<div class="tot">' +
+       '<div class="ln"><span>الإجمالي</span><b class="money">' + aMoney(total) + '</b></div>' +
+       '<div class="ln"><span>الضريبة ١٥٪</span><b class="money">' + aMoney(tax) + '</b></div>' +
+       '<div class="ln strong"><span>الصافي</span><b class="money g">' + aMoney(net) + '</b></div>' +
+       '</div></div>';
+
+  /* آخر عمليات السداد */
+  var days = {};
+  pay.forEach(function(p){ var d = String(p.date||'').slice(0,10); days[d] = (days[d]||0) + 1; });
+  var dk = Object.keys(days).filter(function(x){ return !!x; }).sort().reverse().slice(0,2);
+  dk.forEach(function(d){
+    var list = pay.filter(function(p){ return String(p.date||'').slice(0,10) === d; });
+    var tot = 0; list.forEach(function(p){ tot += aNum(p.amount); });
+    h += '<div class="card"><div class="fh">' + aEsc(aDate(d).d) + ' — ' + list.length + ' عملية · ' + aMoney(tot) + '</div>';
+    list.forEach(function(p){
+      var s = m.bySer[p.ser] || {};
+      var dt = aDate(p.date);
+      h += '<div class="apcard"><div class="aprow"><span class="pnm">' + aEsc(s.name || ('#' + p.ser)) + '</span><b class="money">' + aMoney(p.amount) + '</b></div>' +
+        '<div class="apmeta">' + aEsc(p.sub || '') + (p.method ? ' · ' + aEsc(p.method) : '') + (dt.t ? ' · ' + aEsc(dt.t) : '') + (p.rec ? ' · إيصال ' + aEsc(p.rec) : '') + '</div>' +
+        '<div class="apmeta">ضريبة ' + aMoney(p.tax) + ' · صافي ' + aMoney(p.net) + '</div></div>';
+    });
+    h += '</div>';
+  });
+  return h;
+}
+
+function paneAcad(){
+  var h = '<div class="ahero">' +
+    '<img class="alogo" src="acad-logo.jpg" alt="أكاديمية أجيال القيم للتدريب">' +
+    '<h2>أكاديمية أجيال القيم للتدريب</h2>' +
+    '<div class="asub">الاشتراكات والسداد</div>' +
+    '<div class="aline"></div></div>' +
+    '<div id="apane">' + aInner() + '</div>';
+  return h;
+}
