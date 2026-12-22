@@ -477,6 +477,32 @@ function aPhotoFor(name){
     return (code && PHOTOS[code]) ? PHOTOS[code] : '';
   } catch (e) { return ''; }
 }
+/* جوال المدرب: جدول المدربين فيه الاسم بس، فبنجيبه من الموظف المطابق بالاسم
+   (اسم مطابق تمامًا، أو بداية اسم فريدة) — من غير أي تخمين لو مش متأكد */
+var A_EMPPH = null, A_EMPPH_SRC = null;
+function aEmpPhone(name){
+  try {
+    if (!M || !M.employees) return '';
+    if (A_EMPPH_SRC !== M || !A_EMPPH){
+      A_EMPPH = { byName: {}, list: [] };
+      A_EMPPH_SRC = M;
+      M.employees.forEach(function(e){
+        var n = aNorm(e.name);
+        if (!n) return;
+        if (!A_EMPPH.byName[n]) A_EMPPH.byName[n] = e.phone || '';
+        A_EMPPH.list.push({ n: n, ph: e.phone || '', toks: n.split(' ') });
+      });
+    }
+    var k = aNorm(name);
+    if (!k) return '';
+    if (A_EMPPH.byName[k]) return waNumber(A_EMPPH.byName[k]);
+    var toks = k.split(' ');
+    var pref = A_EMPPH.list.filter(function(e){ return e.toks.slice(0, toks.length).join(' ') === k; });
+    if (pref.length === 1) return waNumber(pref[0].ph);
+    return '';
+  } catch (e) { return ''; }
+}
+
 /* النادي: أيقونة رياضية مرسومة جوّه الكود (ميدالية كحلي وذهبي) بدل الصورة */
 function aIsClub(name){
   var t = aTokens(name);
@@ -569,6 +595,7 @@ function aPaneTrainers(m){
       '<div class="asnm"><div class="nm">' + aEsc(nm) + '</div>' +
       '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب · ' + (totT > 0 ? (g.total / totT * 100).toFixed(1) : '0') + '%') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
       '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div>' +
+      ((typeof waAnchor === 'function') ? waAnchor(aEmpPhone(nm), WA_ACAD) : '') +
       '<span class="pm' + (open ? ' on' : '') + '">' + (open ? '\u2212' : '+') + '</span></div>' +
       '<div class="minibar"><i style="width:' + (totT > 0 ? Math.max(1.5, g.total / totT * 100).toFixed(1) : '0') + '%"></i></div>';
     if (open){
