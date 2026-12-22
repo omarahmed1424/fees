@@ -90,6 +90,13 @@
   .rfigs b.g{color:var(--green)} .rfigs b.r{color:var(--red)}
   .rrow.sub{background:rgba(255,255,255,.05);border-radius:10px;padding:9px 9px;margin-top:5px;border-bottom:0}
   .rrow.grand{background:rgba(255,255,255,.09);border-radius:10px;padding:9px 9px;margin-top:6px;border-bottom:0}
+  .bt tr.brow{cursor:pointer}
+  .bt tr.brow:active td{background:rgba(37,99,235,.16)}
+  .bt .bchev{color:var(--muted);font-size:13px;margin-inline-start:6px;opacity:.7}
+  .arow{padding:10px 2px;border-bottom:1px solid rgba(37,50,77,.5)}
+  .arow:last-child{border-bottom:0}
+  .arow .ad{font-weight:700;font-size:12.5px;line-height:1.5;margin-bottom:5px;overflow-wrap:anywhere}
+  .arow .z{color:var(--muted);font-weight:400}
   .accb table.rt{width:100%;table-layout:fixed;font-size:11px;margin-top:4px}
   .accb table.rt th,.accb table.rt td{padding:5px 3px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
   .accb table.rt th:not(:first-child),.accb table.rt td.money{white-space:nowrap;font-size:10.5px;padding:5px 2px}
@@ -910,7 +917,8 @@ function reader(t){
 
 function buildModel(d){
   var schoolN = mapOf(d.school), gradeN = mapOf(d.grade), classN = mapOf(d.klass),
-      stateN = mapOf(d.status), payN = mapOf(d.pay_type), natN = mapOf(d.nationality);
+      stateN = mapOf(d.status), payN = mapOf(d.pay_type), natN = mapOf(d.nationality),
+      bankN = mapOf(d.bank);
   var S = [], bySer = {}, schools = {}, totals = {req:0,paid:0,rest:0,n:0,paidOff:0,due:0}, top = [];
 
   var rd = reader(d.student);
@@ -992,7 +1000,8 @@ function buildModel(d){
     if (!ser) return;
     var amt = num(rp(r,'amount',3)), y = str(rp(r,'year_code',4));
     var p = { receipt: str(rp(r,'reciept_no',1)), date: fmtDate(str(rp(r,'reciept_date',2))), amount: amt,
-              year: y, type: payN[str(rp(r,'pay_type_code',5))] || str(rp(r,'pay_type_code',5)) };
+              year: y, type: payN[str(rp(r,'pay_type_code',5))] || str(rp(r,'pay_type_code',5)),
+              bank: str(rp(r,'bank_code',6)) };
     if (!payBySer[ser]) payBySer[ser] = [];
     payBySer[ser].push(p);
     if (y){ if (!years[y]) years[y] = { year:y, amount:0, count:0 }; years[y].amount += amt; years[y].count++; }
@@ -1129,6 +1138,7 @@ function buildModel(d){
   return {
     totals: totals, schools: schoolList, top: top.slice(0, 25), years: yearList, grades: gradeList,
     students: S, bySer: bySer, payBySer: payBySer, natNames: natN, employees: emps, drivers: drvN,
+    bankName: bankN,
     statuses: statusList, byStatus: byStatus,
     statusesOut: statusListOut, byStatusOut: byStatusOut, payTypes: payTypeList, months: monthList,
     updated: String(d.meta.last || ''), counts: { s: d.student.rows.length, p: d.payment.rows.length }
@@ -1276,6 +1286,58 @@ function bDate(iso){
   return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
 }
 
+/* صفحة حركات الحساب: كل بند في الموازنة بيفتح حركاته من نفس الجدول اللي اتحسب منه */
+function accTrans(code){
+  var rows = (RAW && RAW.trans && RAW.trans.rows) ? RAW.trans.rows : [];
+  var out = [];
+  rows.forEach(function(r){
+    if (String(r[0]) !== String(code)) return;
+    out.push({ no: str(r[1]), amt: num(r[2]), date: str(r[3]), where: str(r[4]), desc: str(r[5]) });
+  });
+  out.sort(function(a, b){
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (Number(b.no) || 0) - (Number(a.no) || 0);
+  });
+  return out;
+}
+
+function openAccount(code){
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('q').value = '';
+  document.getElementById('home').classList.add('hidden');
+  var box = document.getElementById('student');
+  box.classList.remove('hidden');
+  var line = null;
+  ((RAW && RAW.budget && RAW.budget.rows) || []).forEach(function(r){ if (String(r.k) === String(code)) line = r; });
+  var rows = accTrans(code);
+  var total = rows.reduce(function(a, r){ return a + r.amt; }, 0);
+  var h = '';
+  h += '<div class="shead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
+  h += '<div><div class="sname">' + esc(line ? line.n : ('حساب ' + code)) + '</div>';
+  h += '<div class="smeta">حساب ' + esc(code) + ' · حركات من قائمة الموازنة العامة</div></div></div>';
+  h += '<div class="chips"><span class="chip">' + rows.length + ' حركة</span>';
+  h += '<span class="chip money">' + money(total) + '</span></div>';
+  if (!rows.length){
+    h += '<div class="empty">مفيش حركات مسجّلة على الحساب ده.</div>';
+  } else {
+    h += '<div class="card"><div class="rlist">';
+    rows.forEach(function(r){
+      h += '<div class="arow">';
+      h += '<div class="ad">' + (r.desc ? esc(r.desc) : '<span class="z">بدون بيان</span>') + '</div>';
+      h += '<div class="rfigs">';
+      h += '<span>مبلغ الفاتورة <b class="money">' + money(r.amt) + '</b></span>';
+      h += '<span>تاريخ الفاتورة <b>' + (r.date ? esc(r.date.split('-').reverse().join('/')) : '') + '</b></span>';
+      h += '<span>رقم القيد <b>' + esc(r.no) + '</b></span>';
+      h += '<span>مكان الصرف <b>' + esc(r.where) + '</b></span>';
+      h += '</div></div>';
+    });
+    h += '</div></div>';
+  }
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  box.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
 /* حساب الارباح والخسائر: نفس صفوف التقرير وترتيبه وقيمه كما في الطبع، قائمة واحدة */
 function paneBudget(){
   var B = (RAW && RAW.budget) ? RAW.budget : null;
@@ -1288,7 +1350,9 @@ function paneBudget(){
   h += '<table class="bt"><thead><tr><th class="bn">اسم الحساب</th><th class="bv">مدين</th><th class="bv">دائن</th></tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++){
     var r = rows[i];
-    h += '<tr><td class="bn">' + esc(r.n) + '</td><td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
+    h += '<tr class="brow" onclick="openAccount(\'' + esc(r.k) + '\')">'
+       + '<td class="bn">' + esc(r.n) + '<span class="bchev">\u2039</span></td>'
+       + '<td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
   }
   h += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + money(B.debit) + '</td><td class="bv">' + money(B.credit) + '</td></tr>';
   h += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + money(B.profit) + '</td><td class="bv"></td></tr>';
@@ -1688,6 +1752,34 @@ function reportMonths(){
   return h;
 }
 
+/* تحويلات البنوك: تجميع سداد المدارس على كود البنك، والأسماء من جدول bank نفسه */
+function reportBanks(){
+  var by = {}, order = [];
+  var none = { n: 0, amt: 0 };
+  Object.keys(M.payBySer || {}).forEach(function(ser){
+    M.payBySer[ser].forEach(function(p){
+      var code = String(p.bank == null ? '' : p.bank).trim();
+      var name = M.bankName[code];
+      if (code === '' || code === '0' || name == null || name === '0'){ none.n++; none.amt += p.amount; return; }
+      if (!by[code]){ by[code] = { name: name, n: 0, amt: 0 }; order.push(code); }
+      by[code].n++; by[code].amt += p.amount;
+    });
+  });
+  var total = 0;
+  order.forEach(function(k){ total += by[k].amt; });
+  order.sort(function(a, b){ return by[b].amt - by[a].amt; });
+  var h = '<div class="rlist">';
+  if (!order.length) h += '<div class="empty">مفيش تحويلات بنوك مسجلة.</div>';
+  order.forEach(function(k){
+    var b = by[k];
+    var pct = total > 0 ? (b.amt / total * 100) : 0;
+    h += rrow(b.name, [['عدد العمليات', b.n], ['المبلغ', money(b.amt)], ['النسبة', pct.toFixed(1) + '%']]);
+  });
+  h += rrow('إجمالي التحويلات', [['عدد العمليات', order.reduce(function(a, k){ return a + by[k].n; }, 0)], ['المبلغ', money(total)]], 'grand');
+  if (none.n) h += rrow('بدون بنك مسجّل', [['عدد العمليات', none.n], ['المبلغ', money(none.amt)]], 'sub');
+  return h + '</div>';
+}
+
 var ACC = {};
 function toggleAcc(k){ ACC[k] = !ACC[k]; renderPane(); }
 function rrow(name, pairs, kind){
@@ -1726,7 +1818,8 @@ function paneReports(){
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
     + accItem('pay', 'أنواع السداد', reportPayTypes())
     + accItem('months', 'السداد حسب الشهر', reportMonths())
-    + accItem('years', 'تفاصيل عمليات السداد حسب نوع الرسوم', paneYears(true));
+    + accItem('years', 'تفاصيل عمليات السداد حسب نوع الرسوم', paneYears(true))
+    + accItem('banks', 'تحويلات البنوك', reportBanks());
 }
 
 /* ===== الموظفون ===== */
