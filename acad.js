@@ -331,10 +331,6 @@ function aPaneSummary(m){
   ], aPct(net, tPaid).toFixed(1) + '%', 'صافي');
   h += '</div>';
 
-  h += '<div class="card"><div class="fh">الضريبة</div>';
-  h += aSline('الضريبة 15%', aMoney(tax), aPct(tax, tPaid), '');
-  h += aSline('الصافي بعد الضريبة', aMoney(net), aPct(net, tPaid), 'g');
-  h += '</div>';
   return h;
 }
 
