@@ -368,25 +368,33 @@ function paneStudents(st){
 }
 function paneSubs(pay){
   var map = {};
-  pay.forEach(function(p){ var k = p.sub || 'غير محدد'; if (!map[k]) map[k] = { n: 0, amt: 0 }; map[k].n++; map[k].amt += Number(p.amount || 0); });
+  pay.forEach(function(p){
+    var k = p.sub || 'غير محدد';
+    if (!map[k]) map[k] = { n: 0, amt: 0, who: {} };
+    map[k].n++; map[k].amt += Number(p.amount || 0); map[k].who[p.ser] = 1;
+  });
   var keys = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; });
   var total = 0; keys.forEach(function(k){ total += map[k].amt; });
   var h = '<div class="card"><div class="fh">الاشتراكات — ' + money(total) + ' إجمالي</div>';
   if (!keys.length) return h + '<div class="empty">مفيش اشتراكات مسجلة.</div></div>';
-  h += '<div class="rcwrap"><table class="rt"><thead><tr><th>نوع الاشتراك</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
-  keys.forEach(function(k){ h += '<tr><td>' + esc(k) + '</td><td class="money">' + map[k].n + '</td><td class="money">' + money(map[k].amt) + '</td></tr>'; });
+  h += '<div class="rcwrap"><table class="rt"><thead><tr><th>نوع الاشتراك</th><th>عدد الطلاب</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
+  keys.forEach(function(k){ h += '<tr><td>' + esc(k) + '</td><td class="money">' + Object.keys(map[k].who).length + '</td><td class="money">' + map[k].n + '</td><td class="money">' + money(map[k].amt) + '</td></tr>'; });
   return h + '</tbody></table></div></div>';
 }
 function panePay(pay){
   var map = {};
-  pay.forEach(function(p){ var k = p.method || 'غير محدد'; if (!map[k]) map[k] = { n: 0, amt: 0 }; map[k].n++; map[k].amt += Number(p.amount || 0); });
+  pay.forEach(function(p){
+    var k = p.method || 'غير محدد';
+    if (!map[k]) map[k] = { n: 0, amt: 0, who: {} };
+    map[k].n++; map[k].amt += Number(p.amount || 0); map[k].who[p.ser] = 1;
+  });
   var keys = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; });
   var total = 0, tax = 0, net = 0;
   pay.forEach(function(p){ total += Number(p.amount||0); tax += Number(p.tax||0); net += Number(p.net||0); });
   var h = '<div class="card"><div class="fh">أنواع السداد</div>';
   if (!keys.length) return h + '<div class="empty">مفيش عمليات سداد.</div></div>';
-  h += '<div class="rcwrap"><table class="rt"><thead><tr><th>طريقة السداد</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
-  keys.forEach(function(k){ h += '<tr><td>' + esc(k) + '</td><td class="money">' + map[k].n + '</td><td class="money">' + money(map[k].amt) + '</td></tr>'; });
+  h += '<div class="rcwrap"><table class="rt"><thead><tr><th>طريقة السداد</th><th>عدد الطلاب</th><th>عدد العمليات</th><th>الإجمالي</th></tr></thead><tbody>';
+  keys.forEach(function(k){ h += '<tr><td>' + esc(k) + '</td><td class="money">' + Object.keys(map[k].who).length + '</td><td class="money">' + map[k].n + '</td><td class="money">' + money(map[k].amt) + '</td></tr>'; });
   h += '</tbody></table></div>';
   h += '<div class="tot"><div class="ln"><span>الإجمالي</span><b class="money">' + money(total) + '</b></div>' +
        '<div class="ln"><span>الضريبة ١٥٪</span><b class="money">' + money(tax) + '</b></div>' +
