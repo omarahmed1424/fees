@@ -294,6 +294,18 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .hb .v small{font-weight:700}
   .mchart .bl{font-weight:700}
   .mchart .yl{font-weight:700}
+  .mchart2{display:flex;align-items:flex-end;gap:4px;height:170px;margin-top:10px;padding-bottom:2px}
+  .mcol{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+  .mcol.ny{border-inline-end:1px dashed rgba(120,140,175,.45);padding-inline-end:4px}
+  .mbar{width:100%;max-width:46px;background:var(--paid);border-radius:4px 4px 0 0;min-height:2px}
+  .mcol.z .mbar{background:rgba(120,140,175,.35);min-height:3px}
+  .mlab{font-size:9.5px;color:#a9b8d4;font-weight:700;margin-top:6px;white-space:nowrap;line-height:1.15;text-align:center}
+  .mlab .myr{display:block;font-size:8px;color:#5f7296;font-weight:600}
+  @media (max-width:520px){
+    .mchart2{height:150px;gap:2px}
+    .mlab{transform:rotate(-60deg);transform-origin:top right;margin-top:8px;font-size:9px}
+    .mcol:nth-child(even) .mlab{display:none}
+  }
   .lg{font-weight:600}
   .lg b{font-weight:800}
   .card .nums{font-weight:600}
@@ -1154,7 +1166,8 @@ function stamp(iso){
   return p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 
-var MONTH_SHORT = ['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'];
+var MONTH_FULL = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var MONTH_SHORT = MONTH_FULL;
 
 function donut(pct, sub){
   var v = Math.max(0, Math.min(100, Number(pct) || 0));
@@ -1177,28 +1190,20 @@ function hbRow(label, val, max, color, note){
 
 function monthChart(list){
   if (!list || !list.length) return '';
-  var n = list.length, W = 340, H = 92, pad = 6;
-  var bw = (W - pad * 2) / n;
   var max = 0;
   list.forEach(function(m){ if (m.amount > max) max = m.amount; });
-  var s = '<svg class="mchart" viewBox="0 0 ' + W + ' ' + (H + 26) + '">';
-  for (var i = 0; i < n; i++){
-    var m = list[i];
-    var x = W - pad - (i + 1) * bw + 1.5;
-    var w = Math.max(3, bw - 3);
-    var h = max > 0 ? (m.amount / max) * (H - 4) : 0;
-    if (h < 1 && m.amount > 0) h = 1;
-    var y = H - h;
-    s += '<rect class="' + (m.amount > 0 ? 'b' : 'b0') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0.5, h).toFixed(1) + '" rx="2"/>';
-    if (n <= 9 || i % 2 === 0){
-      s += '<text class="bl" x="' + (x + w / 2).toFixed(1) + '" y="' + (H + 17) + '" text-anchor="middle">' + MONTH_SHORT[m.m - 1] + '</text>';
-    }
-    if (i > 0 && m.m === 1){
-      s += '<line x1="' + (x + w + 1.5).toFixed(1) + '" y1="0" x2="' + (x + w + 1.5).toFixed(1) + '" y2="' + H + '" stroke="#2b3b58" stroke-width="0.8" stroke-dasharray="2 3"/>';
-    }
-  }
-  s += '</svg>';
-  return s;
+  var h = '<div class="mchart2">';
+  list.forEach(function(m){
+    var pct = max > 0 ? (m.amount / max * 100) : 0;
+    var zero = !(m.amount > 0);
+    if (!zero && pct < 3) pct = 3;
+    var yr = (m.m === 1) ? '<span class="myr">' + m.y + '</span>' : '';
+    h += '<div class="mcol' + (zero ? ' z' : '') + (m.m === 1 ? ' ny' : '') + '">'
+       + '<div class="mbar" style="height:' + (zero ? 0 : pct).toFixed(1) + '%"></div>'
+       + '<div class="mlab">' + MONTH_FULL[m.m - 1] + yr + '</div>'
+       + '</div>';
+  });
+  return h + '</div>';
 }
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
