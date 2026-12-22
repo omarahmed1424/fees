@@ -300,6 +300,14 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mchart .bl{font-weight:700}
   .mchart .yl{font-weight:700}
   .hal{color:#facc15;font-size:.88em;font-weight:700;letter-spacing:.2px}
+  /* أي حاجة بتتضغط: مؤشر إيد + سهم صغير يقول إنها بتفتح */
+  [onclick],button,.tab,.acch,.acc,.top-row,.res,.ashead,.chip.tel,tr.brow{cursor:pointer}
+  tr.brow:hover td{background:rgba(37,99,235,.12)}
+  .top-row:hover,.res:hover{background:rgba(37,99,235,.10)}
+  .acch:hover{background:rgba(255,255,255,.03)}
+  .acch .acct::after{content:'\2039';color:var(--muted);font-size:13px;font-weight:700;margin-inline-start:8px;opacity:.75}
+  .ashead .asnm .nm::after{content:'\2039';color:var(--muted);font-size:12px;font-weight:700;margin-inline-start:6px;opacity:.7}
+  .top-row::after,.res::after{content:'\2039';color:var(--muted);font-size:13px;font-weight:700;margin-inline-start:6px;opacity:.7;align-self:center}
   .mchart2{display:flex;align-items:flex-end;gap:4px;height:170px;margin-top:10px;padding-bottom:2px}
   .mcol{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
   .mcol.ny{border-inline-end:1px dashed rgba(120,140,175,.45);padding-inline-end:4px}
