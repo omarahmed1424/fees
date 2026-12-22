@@ -79,6 +79,16 @@
   .tab .tbic{width:15px;height:15px;border-radius:50%;object-fit:cover;display:block;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
   .tabs{flex-wrap:wrap;row-gap:6px;align-items:center}
   .tab{flex:0 0 auto;white-space:nowrap;padding:8px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+  .rlist{margin-top:6px}
+  .rrow{padding:9px 2px;border-bottom:1px solid rgba(37,50,77,.5)}
+  .rrow:last-child{border-bottom:0}
+  .rrow .rname{font-weight:700;font-size:12.5px;margin-bottom:5px}
+  .rfigs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:11.5px;color:var(--muted)}
+  .rfigs span{display:flex;justify-content:space-between;gap:6px;min-width:0}
+  .rfigs b{color:var(--ink);font-weight:800;white-space:nowrap}
+  .rfigs b.g{color:var(--green)} .rfigs b.r{color:var(--red)}
+  .rrow.sub{background:rgba(255,255,255,.05);border-radius:10px;padding:9px 9px;margin-top:5px;border-bottom:0}
+  .rrow.grand{background:rgba(255,255,255,.09);border-radius:10px;padding:9px 9px;margin-top:6px;border-bottom:0}
   .accb table.rt{width:100%;table-layout:fixed;font-size:11px;margin-top:4px}
   .accb table.rt th,.accb table.rt td{padding:5px 3px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
   .accb table.rt th:not(:first-child),.accb table.rt td.money{white-space:nowrap;font-size:10.5px;padding:5px 2px}
@@ -278,7 +288,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .top-row .amt{font-weight:800}
   .kpi .val{font-weight:800}
 </style>
-<link rel="stylesheet" href="acad.css?v=14">
+<link rel="stylesheet" href="acad.css?v=16">
 </head>
 <body>
 <div id="gate">
@@ -1610,16 +1620,16 @@ function reportTable(which){
   var pct = function(a, b){ return b > 0 ? (a / b * 100) : 0; };
 
   var h = '<div class="card"><div class="fh">' + (isCur ? 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط' : 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط') + '</div>';
-  h += '<table class="rt"><thead><tr><th>الصف</th><th>الرسوم</th><th>المسدد</th><th>المتبقي</th><th>النسبة</th></tr></thead><tbody>';
+  h += '<div class="rlist">';
   order.forEach(function(s){
     var g = map[s];
     g.rows.forEach(function(r){
-      h += '<tr><td>' + esc(r.name) + '</td><td class="money">' + money(r.fees) + '</td><td class="money">' + money(r.paid) + '</td><td class="money">' + money(r.rest) + '</td><td class="money">' + pct(r.paid, r.fees).toFixed(1) + '</td></tr>';
+      h += rrow(r.name, [['الرسوم', money(r.fees)], ['المسدد', money(r.paid), 'g'], ['المتبقي', money(r.rest), 'r'], ['النسبة', pct(r.paid, r.fees).toFixed(1) + '%']]);
     });
-    h += '<tr class="sub"><td>إجمالي ' + esc(s) + '</td><td class="money">' + money(g.fees) + '</td><td class="money">' + money(g.paid) + '</td><td class="money">' + money(g.rest) + '</td><td class="money">' + pct(g.paid, g.fees).toFixed(1) + '</td></tr>';
+    h += rrow('إجمالي ' + s, [['الرسوم', money(g.fees)], ['المسدد', money(g.paid), 'g'], ['المتبقي', money(g.rest), 'r'], ['النسبة', pct(g.paid, g.fees).toFixed(1) + '%']], 'sub');
   });
-  h += '<tr class="grand"><td>الإجمالي العام</td><td class="money">' + money(tot.fees) + '</td><td class="money">' + money(tot.paid) + '</td><td class="money">' + money(tot.rest) + '</td><td class="money">' + pct(tot.paid, tot.fees).toFixed(1) + '</td></tr>';
-  h += '</tbody></table>';
+  h += rrow('الإجمالي العام', [['الرسوم', money(tot.fees)], ['المسدد', money(tot.paid), 'g'], ['المتبقي', money(tot.rest), 'r'], ['النسبة', pct(tot.paid, tot.fees).toFixed(1) + '%']], 'grand');
+  h += '</div>';
   h += '</div>';
   return h;
 }
@@ -1650,20 +1660,30 @@ function reportMonths(){
   var h = '<div class="card"><div class="fh">السداد حسب الشهر</div>';
   h += '<div class="lg" style="margin:0 0 6px">' + lg('var(--paid)','كل عمود = مبلغ مسدَّد', money(mA)) + '</div>';
   h += monthChart(list);
-  h += '<table class="rt" style="margin-top:10px"><thead><tr><th>الشهر</th><th>عدد السندات</th><th>المبلغ</th></tr></thead><tbody>';
+  h += '<div class="rlist">';
   var totN = 0, totA = 0;
   list.forEach(function(m){
     if (!m.n) return;
     totN += m.n; totA += m.amount;
-    h += '<tr><td>' + MONTH_SHORT[m.m - 1] + ' ' + m.y + '</td><td class="money">' + m.n + '</td><td class="money">' + money(m.amount) + '</td></tr>';
+    h += rrow(MONTH_SHORT[m.m - 1] + ' ' + m.y, [['عدد السندات', m.n], ['المبلغ', money(m.amount)]]);
   });
-  h += '<tr class="grand"><td>الإجمالي</td><td class="money">' + totN + '</td><td class="money">' + money(totA) + '</td></tr>';
-  h += '</tbody></table></div>';
+  h += rrow('الإجمالي', [['عدد السندات', totN], ['المبلغ', money(totA)]], 'grand');
+  h += '</div></div>';
   return h;
 }
 
 var ACC = {};
 function toggleAcc(k){ ACC[k] = !ACC[k]; renderPane(); }
+function rrow(name, pairs, kind){
+  var f = '';
+  (pairs || []).forEach(function(p){
+    f += '<span>' + esc(p[0]) + ' <b' + (p[2] ? ' class="' + p[2] + '"' : '') + '>' + p[1] + '</b></span>';
+  });
+  return '<div class="rrow ' + (kind || '') + '">' +
+    '<div class="rname">' + esc(name) + '</div>' +
+    (f ? '<div class="rfigs">' + f + '</div>' : '') +
+  '</div>';
+}
 function accItem(key, title, html){
   if (!html) return '';
   var open = !!ACC[key];
@@ -2255,6 +2275,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=14"></script>
+<script src="acad.js?v=16"></script>
 </body>
 </html>
