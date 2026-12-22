@@ -300,6 +300,21 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mchart .bl{font-weight:700}
   .mchart .yl{font-weight:700}
   .hal{color:#facc15;font-size:.88em;font-weight:700;letter-spacing:.2px}
+  .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+  .dcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;min-width:0}
+  .dcard .dt{font-size:11.5px;font-weight:800;color:var(--muted);text-align:center;margin-bottom:6px}
+  .dcard .donut{width:96px;height:96px;display:block;margin:0 auto 6px}
+  .dleg{display:flex;flex-direction:column;gap:3px}
+  .dln{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);min-width:0}
+  .dln i{width:8px;height:8px;border-radius:3px;flex:none}
+  .dln span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dln b{color:var(--ink);font-weight:800;white-space:nowrap}
+  .dln em{font-style:normal;color:#8fa3c4;flex:none}
+  @media (max-width:760px){
+    .dgrid{grid-template-columns:1fr 1fr}
+    .dgrid .dcard:nth-child(3){grid-column:1 / -1}
+    .dcard .donut{width:88px;height:88px}
+  }
   /* أي حاجة بتتضغط: مؤشر إيد + سهم صغير يقول إنها بتفتح */
   [onclick],button,.tab,.acch,.acc,.top-row,.res,.ashead,.chip.tel,tr.brow{cursor:pointer}
   tr.brow:hover td{background:rgba(37,99,235,.12)}
@@ -1206,6 +1221,45 @@ function donut(pct, sub){
     '<text class="dv" x="50" y="' + (sub ? 47 : 50) + '" text-anchor="middle" dominant-baseline="central">' + Math.round(v) + '%</text>' +
     (sub ? '<text class="dl" x="50" y="64" text-anchor="middle">' + esc(sub) + '</text>' : '') +
   '</svg>';
+}
+
+/* دونات بعدة شرائح: items = [{label, val, color}] — النسبة والرقم في المفتاح */
+function donutMulti(items, centerPct, centerSub){
+  var tot = 0;
+  (items || []).forEach(function(it){ tot += Math.max(0, Number(it.val) || 0); });
+  var r = 40, c = 2 * Math.PI * r, off = 0;
+  var svg = '<svg class="donut" viewBox="0 0 100 100">';
+  if (tot <= 0){
+    svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#22304b" stroke-width="13"/>';
+  } else {
+    items.forEach(function(it){
+      var v = Math.max(0, Number(it.val) || 0);
+      if (!v) return;
+      var len = c * v / tot;
+      svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + it.color + '" stroke-width="13"'
+          + ' stroke-dasharray="' + (len - 1.2).toFixed(1) + ' ' + (c - len + 1.2).toFixed(1) + '"'
+          + ' stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 50 50)"/>';
+      off += len;
+    });
+  }
+  svg += '<text class="dv" x="50" y="' + (centerSub ? 47 : 50) + '" text-anchor="middle" dominant-baseline="central">' + esc(String(centerPct)) + '</text>';
+  if (centerSub) svg += '<text class="dl" x="50" y="64" text-anchor="middle">' + esc(centerSub) + '</text>';
+  svg += '</svg>';
+  var leg = '';
+  (items || []).forEach(function(it){
+    var v = Math.max(0, Number(it.val) || 0);
+    var pc = tot > 0 ? (v / tot * 100) : 0;
+    leg += '<div class="dln"><i style="background:' + it.color + '"></i>'
+         + '<span>' + esc(it.label) + '</span>'
+         + '<b>' + money(v) + '</b>'
+         + '<em>' + pc.toFixed(1) + '%</em></div>';
+  });
+  return { svg: svg, leg: leg };
+}
+
+function donutCard(title, items, centerPct, centerSub){
+  var d = donutMulti(items, centerPct, centerSub);
+  return '<div class="dcard"><div class="dt">' + esc(title) + '</div>' + d.svg + '<div class="dleg">' + d.leg + '</div></div>';
 }
 
 function hbRow(label, val, max, color, note){
@@ -2458,6 +2512,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=20"></script>
+<script src="acad.js?v=21"></script>
 </body>
 </html>
