@@ -258,6 +258,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .top-row .amt{font-weight:800}
   .kpi .val{font-weight:800}
 </style>
+<link rel="stylesheet" href="acad.css?v=1">
 </head>
 <body>
 <div id="gate">
@@ -1132,6 +1133,7 @@ function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl +
 function renderDash(){
   if (!M) return;
   var t = M.totals, h = '';
+  if (TAB !== 'acad'){
   h += '<div class="kpis">';
   h += kpi('إجمالي المطلوب', money(t.req), 'b');
   h += kpi('إجمالي المسدَّد', money(t.paid), 'g');
@@ -1157,6 +1159,7 @@ function renderDash(){
   h += '<span>رسوم السنة الحالية <b class="money">' + money(t.curFees) + '</b></span>';
   h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
   h += '</div></div>';
+  }
   h += '<div class="tabs">';
   h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')">المراحل الدراسية</div>';
   h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')">أعلى المتأخرات</div>';
@@ -1166,6 +1169,7 @@ function renderDash(){
   h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')">الارباح والخسائر</div>';
   h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')">آخر عمليات سداد الرسوم</div>';
   h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')">التقارير</div>';
+  h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')">أكاديمية أجيال القيم للتدريب</div>';
   h += '</div><div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
@@ -1187,6 +1191,7 @@ function renderPane(){
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
+  else if (TAB === 'acad') p.innerHTML = paneAcad();
   else p.innerHTML = paneReports();
 }
 
@@ -2198,5 +2203,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
+<script src="acad.js?v=1"></script>
 </body>
 </html>
