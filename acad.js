@@ -510,7 +510,8 @@ function aPaneTrainers(m){
       '<div class="ashead">' + aAv(nm) +
       '<div class="asnm"><div class="nm">' + aEsc(nm) + '</div>' +
       '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب · ' + (totT > 0 ? (g.total / totT * 100).toFixed(1) : '0') + '%') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
-      '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div></div>' +
+      '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div>' +
+      '<span class="pm' + (open ? ' on' : '') + '">' + (open ? '\u2212' : '+') + '</span></div>' +
       '<div class="minibar"><i style="width:' + (totT > 0 ? Math.max(1.5, g.total / totT * 100).toFixed(1) : '0') + '%"></i></div>';
     if (open){
       var lk = Object.keys(g.lines);
@@ -536,7 +537,8 @@ function aPaneTrainers(m){
       '<div class="ashead"><span class="av">—</span>' +
       '<div class="asnm"><div class="nm">بدون مدرب</div>' +
       '<div class="meta">' + g0.n + ' عملية · ' + Object.keys(g0.who).length + ' طالب · ' + (totT > 0 ? (g0.total / totT * 100).toFixed(1) : '0') + '%</div></div>' +
-      '<div class="asrest">' + aMoney(g0.total) + '</div></div>' +
+      '<div class="asrest">' + aMoney(g0.total) + '</div>' +
+      '<span class="pm' + (open0 ? ' on' : '') + '">' + (open0 ? '\u2212' : '+') + '</span></div>' +
       '<div class="minibar"><i style="width:' + (totT > 0 ? Math.max(1.5, g0.total / totT * 100).toFixed(1) : '0') + '%"></i></div>';
     if (open0){
       var l0 = Object.keys(g0.lines);
