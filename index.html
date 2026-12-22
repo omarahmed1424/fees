@@ -355,36 +355,6 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       padding:9px 11px;font-size:12.5px;font-weight:800}
   .cmp .diff.up{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.14)}
   .cmp .diff.dn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14)}
-  #pdfmsg{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);border-radius:12px;
-    padding:10px 12px;margin:8px 0;font-size:12.5px;color:#fecaca;line-height:1.6}
-  body.pdfmode{--card:#fff;--card2:#f3f4f6;--line:#c8c8c8;--ink:#111;--muted:#444;
-    background:#fff !important;color:#111 !important}
-  body.pdfmode .kpi .val.b{color:#1d4ed8 !important}
-  body.pdfmode .kpi .val.g{color:#15803d !important}
-  body.pdfmode .kpi .val.r{color:#b91c1c !important}
-  body.pdfmode .kpi .val.y{color:#a16207 !important}
-  body.pdfmode .kpi{background:#fff !important;border:1px solid #c8c8c8 !important}
-  body.pdfmode .wrap{background:#fff}
-  body.pdfmode .hd .iconbtn,body.pdfmode .search,body.pdfmode .tabs,body.pdfmode .topstamp,
-  body.pdfmode .aq,body.pdfmode .wa,body.pdfmode .back,body.pdfmode .stamp,body.pdfmode .bchev,
-  body.pdfmode .pm,body.pdfmode #pdfmsg{display:none !important}
-  body.pdfmode .card,body.pdfmode .bcard,body.pdfmode .acc,body.pdfmode .acch,body.pdfmode .top-row,
-  body.pdfmode .res,body.pdfmode .arow,body.pdfmode .dcard{background:#fff !important;border:1px solid #c8c8c8 !important;box-shadow:none !important}
-  body.pdfmode{color:#111 !important}
-  body.pdfmode .money,body.pdfmode .amt,body.pdfmode .nm,body.pdfmode .fh,body.pdfmode .lbl,
-  body.pdfmode .mt,body.pdfmode .v,body.pdfmode .l,body.pdfmode .sn,body.pdfmode .gc,
-  body.pdfmode .nums,body.pdfmode .ln,body.pdfmode .pill,body.pdfmode h1{color:#111 !important}
-  body.pdfmode .hal{color:#a16207 !important}
-  body.pdfmode #printhead{display:block;margin:0 0 10px}
-  body.pdfmode #printhead .pt{font-size:16px;font-weight:800;color:#111}
-  body.pdfmode #printhead .ps{font-size:11px;color:#444}
-  body.pdfmode .bar i,body.pdfmode .sbar i,body.pdfmode .minibar i,body.pdfmode .hb .t i,
-  body.pdfmode .mbar,body.pdfmode .dln i,body.pdfmode .dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #pdfmsg .pdfurl{margin-top:4px;background:#0b1220;border:1px dashed #475569;border-radius:10px;
-    padding:8px 10px;font-size:11px;color:#e2e8f0;word-break:break-all;direction:ltr;text-align:left;
-    -webkit-user-select:text;user-select:text}
-  #pdfmsg .pdfopen{display:inline-block;margin-top:8px;background:#2563eb;color:#fff;border:0;border-radius:10px;
-    padding:10px 16px;font-weight:800;font-size:13px;text-decoration:none;font-family:inherit}
   /* كارت بيتقفل: رأس فيه الاسم والإجمالي + شارة */
   .fhead{display:flex;align-items:center;gap:9px;cursor:pointer;padding:2px 0}
   .fhead .ft{flex:1;min-width:0;font-weight:800;font-size:13px}
@@ -447,8 +417,6 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .kpi .val{font-weight:800}
 </style>
 <link rel="stylesheet" href="acad.css?v=17">
-<script src="html2canvas.min.js" defer></script>
-<script src="jspdf.umd.min.js" defer></script>
 </head>
 <body>
 <div id="gate">
@@ -480,7 +448,6 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
 
 <div class="wrap">
   <div id="printhead"></div>
-  <div id="pdfmsg" style="display:none;font-size:12px;color:#f87171;padding:4px 2px"></div>
   <div class="search">
     <input id="q" type="search" placeholder="ابحث باسم الطالب أو رقمه…" autocomplete="off">
     <span class="mag">⌕</span>
@@ -992,7 +959,7 @@ function submitPass(){
       err.textContent = '';
       if (state === 'ok'){
         KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
-        RAW = d; M = buildModel(d); el.value = ''; hideGate(); try { applyHash(); } catch (e) {} renderDash(); return;
+        RAW = d; M = buildModel(d); el.value = ''; hideGate(); renderDash(); return;
       }
       if (state === 'auth'){ err.textContent = 'الجلسة انتهت — اكتب كلمة المرور تاني'; return; }
       err.innerHTML = 'البيانات مجابتش — <a href="#" onclick="submitPass();return false" style="color:#93c5fd">جرّب تاني</a>';
@@ -1063,7 +1030,7 @@ function load(force){
   if (!KEY && !TOK){ showGate(); return; }
   if (RAW && !force){ renderDash(); return; }
   document.getElementById('dash').innerHTML = '<div class="load">جارٍ التحميل…</div>';
-  function show(d){ RAW = d; M = buildModel(d); hideGate(); try { applyHash(); } catch (e) {} renderDash(); }
+  function show(d){ RAW = d; M = buildModel(d); hideGate(); renderDash(); }
   function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — جرّب تحديث الصفحة</div>'; }
   function relogin(){
     if (!KEY){ logout(); return; }
@@ -1520,92 +1487,12 @@ function tabLabel(){
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
 }
 /* جوه ويب فيو التطبيق الطباعة ممنوعة — الطريق: نفس الصفحة في المتصفح الافتراضي */
-function inWebview(){
-  var ua = navigator.userAgent || '';
-  if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true;
-  if (/Instinct|FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) return true;
-  if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
-  return false;
-}
+
 /* التاب المفتوح بيتنقل مع اللينك في الكويري (مش الهاش — الهاش محجوز لصيغة intent) */
-function stateQS(){
-  var q = new URLSearchParams(location.search || '');
-  if (TAB === 'acad'){ q.set('t', 'acad'); q.set('a', A_TAB || 'summary'); }
-  else { q.set('t', TAB || 'schools'); q.delete('a'); }
-  return q.toString();
-}
-function applyHash(){
-  var q;
-  try { q = new URLSearchParams(location.search || ''); } catch (e) { return false; }
-  var t = q.get('t');
-  if (!t) return false;
-  if (t === 'acad'){ TAB = 'acad'; var a = q.get('a'); if (a) A_TAB = a; }
-  else { TAB = t; }
-  return true;
-}
-function browserUrl(){
-  return 'https://' + location.host + location.pathname + '?' + stateQS();
-}
-function copyText(t){
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t);
-      return true;
-    }
-  } catch (e) {}
-  try {
-    var ta = document.createElement('textarea');
-    ta.value = t;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus(); ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    return true;
-  } catch (e) { return false; }
-}
-function copyPdfUrl(){
-  var url = browserUrl();
-  var ok = copyText(url);
-  var st = document.getElementById('pdfcopied');
-  if (st) st.textContent = ok ? 'اتنسخ — الصقه في المتصفح واطبع' : 'انسخ اللينك اللي تحت بإيدك';
-  return false;
-}
-function openInBrowser(){
-  var url = browserUrl();
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')){
-    location.href = url;
-    return;
-  }
-  location.href = 'intent://' + location.host + location.pathname + '?' + stateQS() +
-    '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
-}
-function showPdfMsg(){
-  var box = document.getElementById('pdfmsg');
-  if (!box) return;
-  var url = browserUrl();
-  box.innerHTML =
-    '<div>الطباعة مش متاحة جوه التطبيق. انسخ اللينك وافتحه في المتصفح، وهتلاقي نفس التاب اللي انت فيه، واطبع من هناك.</div>' +
-    '<button type="button" class="pdfopen" onclick="return copyPdfUrl();">انسخ اللينك</button>' +
-    '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
-    '<div style="margin-top:8px;font-size:11px;color:var(--muted)">أو اضغط على اللينك ده مطوّل وانسخه:</div>' +
-    '<div class="pdfurl">' + esc(url) + '</div>' +
-    '<button type="button" class="pdfopen" style="background:#1f2937;border:1px solid #334155" onclick="openInBrowser();return false;">افتح في المتصفح</button>';
-  box.style.display = 'block';
-  try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
-}
-function pdfFileName(){
-  var t = tabLabel().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim();
-  var d = new Date();
-  var p = function(n){ return n < 10 ? '0' + n : '' + n; };
-  return t + ' — ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.pdf';
-}
-function pdfReady(){
-  return (typeof html2canvas === 'function') && (window.jspdf && window.jspdf.jsPDF);
-}
-function makePdf(){
-  var box = document.getElementById('pdfmsg');
+
+
+
+function doPdf(){
   var lbl = tabLabel();
   var ph = document.getElementById('printhead');
   if (ph){
@@ -1613,78 +1500,10 @@ function makePdf(){
       '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
       '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
   }
-  if (box){ box.style.display = 'block'; box.innerHTML = '<div>بجهّز ملف الـPDF…</div>'; }
-  var target = document.querySelector('.wrap') || document.body;
-  document.body.classList.add('pdfmode');
-  var done = function(ok, msg){
-    document.body.classList.remove('pdfmode');
-    if (!ok){
-      showPdfMsg();
-      var b = document.getElementById('pdfmsg');
-      if (b && msg){ b.insertAdjacentHTML('afterbegin', '<div style="color:#fecaca;margin-bottom:6px">' + esc(msg) + '</div>'); }
-    } else {
-      var b2 = document.getElementById('pdfmsg');
-      if (b2){
-        b2.innerHTML = '<div>اتنزّل ملف الـPDF: ' + esc(pdfFileName()) + '</div>' +
-          '<div style="margin-top:6px;font-size:11.5px;color:var(--muted)">لو الملف مانزلش، انسخ اللينك وافتحه في المتصفح:</div>';
-        b2.insertAdjacentHTML('beforeend',
-          '<button type="button" class="pdfopen" onclick="return copyPdfUrl();">انسخ اللينك</button>' +
-          '<div id="pdfcopied" style="margin-top:6px;font-size:11.5px;color:#bbf7d0"></div>' +
-          '<div class="pdfurl">' + esc(browserUrl()) + '</div>');
-      }
-    }
-  };
-  try {
-    html2canvas(target, {
-      backgroundColor: '#ffffff', scale: Math.min(2, window.devicePixelRatio || 1.5),
-      useCORS: true, logging: false, windowWidth: target.scrollWidth
-    }).then(function(canvas){
-      try {
-        var jsPDF = window.jspdf.jsPDF;
-        var pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-        var pw = 210, phh = 297, m = 8;
-        var iw = pw - m * 2;
-        var ih = canvas.height * iw / canvas.width;
-        var img = canvas.toDataURL('image/jpeg', 0.92);
-        if (ih <= phh - m * 2){
-          pdf.addImage(img, 'JPEG', m, m, iw, ih);
-        } else {
-          /* تقسيم على صفحات: بنرسم نفس الصورة بإزاحة رأسية كل صفحة */
-          var usable = phh - m * 2;
-          var pages = Math.ceil(ih / usable);
-          var ratio = canvas.width / iw;           /* بكسل لكل مللي */
-          for (var pg = 0; pg < pages; pg++){
-            if (pg > 0) pdf.addPage();
-            pdf.addImage(img, 'JPEG', m, m - pg * usable, iw, ih);
-          }
-        }
-        pdf.save(pdfFileName());
-        done(true);
-      } catch (e) { done(false, 'حصل خطأ في تجهيز الملف.'); }
-    }).catch(function(){ done(false, 'مقدرتش أجهّز الملف.'); });
-  } catch (e) { done(false, 'مقدرتش أجهّز الملف.'); }
-}
-function doPdf(){
-  if (inWebview()){
-    if (pdfReady()) { makePdf(); return; }
-    showPdfMsg();
-    return;
-  }
-  var lbl = tabLabel();
-  var ph = document.getElementById('printhead');
-  if (!ph){
-    ph = document.createElement('div');
-    ph.id = 'printhead';
-    var w = document.querySelector('.wrap') || document.body;
-    w.insertBefore(ph, w.firstChild);
-  }
-  ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
-    '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
-    '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
   var t0 = document.title;
   document.title = 'بوابة الرسوم — ' + lbl;
   window.onafterprint = function(){ document.title = t0; window.onafterprint = null; };
-  try { window.print(); } catch (e) { showPdfMsg(); }
+  window.print();
 }
 
 
@@ -3027,6 +2846,6 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
 
 load(false);
 </script>
-<script src="acad.js?v=45"></script>
+<script src="acad.js?v=46"></script>
 </body>
 </html>
