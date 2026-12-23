@@ -1810,17 +1810,34 @@ function buildRecMap(){
   RECSTAT.map = Object.keys(m).length;
 }
 function recOf(acc, tr, amt, date, desc){
+  var a = canonAmt(amt), d = String(date || '').slice(0, 10);
+  var descN = String(desc || '').replace(/\s+/g, ' ').trim();
+  if (RECFILE){
+    var k4 = String(acc) + '|' + String(tr) + '|' + a + '|' + d;
+    var v = RECFILE.k[k4 + '|' + descN];
+    if (v) return v;
+    v = RECFILE.d[k4];
+    if (v) return v;
+  }
   if (RECMAP === null) buildRecMap();
   if (!RECMAP) return '';
-  var base = String(acc) + '|' + String(tr) + '|' + canonAmt(amt);
-  var tries = [base + '|' + String(desc || '').trim(), base + '|' + String(date || '').slice(0, 10), base];
+  var base = String(acc) + '|' + String(tr) + '|' + a;
+  var tries = [base + '|' + descN, base + '|' + d, base];
   for (var i = 0; i < tries.length; i++){
-    var v = RECMAP[tries[i]];
-    if (v) return v;
+    var w = RECMAP[tries[i]];
+    if (w) return w;
   }
   return '';
 }
+var RECFILE = null;
+function loadReceipts(){
+  fetch('receipts.json', {cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
+    RECFILE = (j && j.d) ? j : null;
+    if (ACC_CODE && document.getElementById('acclist')) accPaint();
+  }).catch(function(){});
+}
 loadInvPhotos();
+loadReceipts();
 
 /* صفحة حركات الحساب: كل بند في الموازنة بيفتح حركاته من نفس الجدول اللي اتحسب منه */
 function accTrans(code){
