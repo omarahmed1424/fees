@@ -102,6 +102,10 @@
   .arow .z{color:var(--muted);font-weight:400}
   .arow .rfigs span{justify-content:flex-start;gap:8px}
   .arow .rfigs b{margin-inline-start:2px}
+  .pdots{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 7px}
+  .pdot{width:42px;height:42px;border-radius:50%;overflow:hidden;padding:0;border:2px solid rgba(120,140,175,.55);
+    background:#fff;cursor:pointer;display:block;flex:none}
+  .pdot img{width:100%;height:100%;object-fit:cover;display:block}
   #student{max-width:760px;margin:0 auto}
   .accsearch{margin:12px 0 10px}
   .accb table.rt{width:100%;table-layout:fixed;font-size:11px;margin-top:4px}
@@ -1092,6 +1096,7 @@ function reader(t){
 }
 
 function buildModel(d){
+  RECMAP = null;
   var schoolN = mapOf(d.school), gradeN = mapOf(d.grade), classN = mapOf(d.klass),
       stateN = mapOf(d.status), payN = mapOf(d.pay_type), natN = mapOf(d.nationality),
       bankN = mapOf(d.bank);
@@ -1747,13 +1752,82 @@ function bDate(iso){
   return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
 }
 
+/* صور فواتير الموازنة: الملف photos.json فيه رقم الإيصال ← صوره على الدرايف،
+   والربط مع الحركة عن طريق receipt_no في جدول temp_trans */
+var INVPH = null, RECMAP = null, RECSTAT = {rows:0, amb:0, map:0}, PCAP = {};
+function loadInvPhotos(){
+  fetch('photos.json', {cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
+    INVPH = j || {};
+    if (ACC_CODE && document.getElementById('acclist')) accPaint();
+  }).catch(function(){ INVPH = INVPH || {}; });
+}
+function invIds(rec){
+  if (!INVPH || !rec) return [];
+  var a = INVPH[String(rec)];
+  return (a && a.length) ? a : [];
+}
+function invCap(r, i, n){
+  var parts = [];
+  if (r.desc) parts.push(r.desc);
+  parts.push(moneyH(r.amt));
+  if (r.date) parts.push(r.date.split('-').reverse().join('/'));
+  if (r.no) parts.push('قيد ' + r.no);
+  if (n > 1) parts.push((i + 1) + ' من ' + n);
+  return parts.join(' · ');
+}
+function openInv(url, tok){
+  document.getElementById('lbimg').src = url;
+  document.getElementById('lbcap').textContent = PCAP[tok] || '';
+  document.getElementById('lb').classList.add('on');
+}
+function canonAmt(x){ return String(Math.round(Number(x) * 1000) / 1000); }
+function buildRecMap(){
+  RECMAP = {}; RECSTAT = {rows:0, amb:0, map:0};
+  var T = RAW && (RAW.temp_trans || RAW.tempTrans || RAW['temp_trans']);
+  if (!T || !T.rows || !T.rows.length) return;
+  var rp = reader(T), m = {}, amb = {};
+  T.rows.forEach(function(r){
+    var acc = str(rp(r, 'acc_code', 0)).trim();
+    var tr  = str(rp(r, 'tr_no', 0)).trim();
+    var rec = str(rp(r, 'receipt_no', 0)).trim();
+    if (!acc || !tr || !rec || rec === '0') return;
+    var amt = num(rp(r, 'debit', 0)) || num(rp(r, 'credit', 0));
+    if (!amt) return;
+    var d = str(rp(r, 'fatora_date', 0)).slice(0, 10);
+    var desc = str(rp(r, 'trans_descr', 0)).trim();
+    RECSTAT.rows++;
+    var base = acc + '|' + tr + '|' + canonAmt(amt);
+    [[base + '|' + desc, 1], [base + '|' + d, 1], [base, 1]].forEach(function(pair){
+      var k = pair[0];
+      if (m[k] === undefined) m[k] = rec;
+      else if (m[k] !== rec){ amb[k] = 1; m[k] = ''; }
+    });
+  });
+  RECMAP = m;
+  RECSTAT.amb = Object.keys(amb).length;
+  RECSTAT.map = Object.keys(m).length;
+}
+function recOf(acc, tr, amt, date, desc){
+  if (RECMAP === null) buildRecMap();
+  if (!RECMAP) return '';
+  var base = String(acc) + '|' + String(tr) + '|' + canonAmt(amt);
+  var tries = [base + '|' + String(desc || '').trim(), base + '|' + String(date || '').slice(0, 10), base];
+  for (var i = 0; i < tries.length; i++){
+    var v = RECMAP[tries[i]];
+    if (v) return v;
+  }
+  return '';
+}
+loadInvPhotos();
+
 /* صفحة حركات الحساب: كل بند في الموازنة بيفتح حركاته من نفس الجدول اللي اتحسب منه */
 function accTrans(code){
   var rows = (RAW && RAW.trans && RAW.trans.rows) ? RAW.trans.rows : [];
   var out = [];
   rows.forEach(function(r){
     if (String(r[0]) !== String(code)) return;
-    out.push({ no: str(r[1]), amt: num(r[2]), date: str(r[3]), where: str(r[4]), desc: str(r[5]) });
+    out.push({ no: str(r[1]), amt: num(r[2]), date: str(r[3]), where: str(r[4]), desc: str(r[5]),
+               rec: recOf(String(r[0]), str(r[1]), num(r[2]), str(r[3]), str(r[5])) });
   });
   out.sort(function(a, b){
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
@@ -1766,6 +1840,17 @@ var ACC_CODE = null, ACC_Q = '';
 
 function accRowHtml(r){
   var h = '<div class="arow">';
+  var ids = invIds(r.rec);
+  if (ids.length){
+    h += '<div class="pdots">';
+    for (var i = 0; i < ids.length; i++){
+      var tok = r.rec + '#' + i;
+      PCAP[tok] = invCap(r, i, ids.length);
+      h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'https://lh3.googleusercontent.com/d/' + ids[i] + '=w1200\',\'' + tok + '\')" aria-label="صورة الفاتورة">'
+         + '<img loading="lazy" src="https://lh3.googleusercontent.com/d/' + ids[i] + '=w200" alt=""></button>';
+    }
+    h += '</div>';
+  }
   h += '<div class="ad">' + (r.desc ? esc(r.desc) : '<span class="z">بدون بيان</span>') + '</div>';
   h += '<div class="rfigs">';
   h += '<span>مبلغ الفاتورة <b class="money">' + moneyH(r.amt) + '</b></span>';
