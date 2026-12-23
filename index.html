@@ -1469,8 +1469,11 @@ function openStatement(ser){
   h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">حفظ PDF</button></div>';
   h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">الملف ينزل على جهازك وواتساب مش بيرفق الملف لوحده — بترفقه إنت قبل الإرسال.</div>';
   h += stmtCard(s);
-  h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
-  h += '<div class="pill money">' + moneyH(sum) + '</div></div>';
+  /* مفيش سدادات: العنوان بس من غير رقم صفر */
+  h += '<div class="card"><div class="row1"><div class="nm">' +
+       (pays.length ? 'السدادات (' + pays.length + ')' : 'السدادات') + '</div>';
+  if (pays.length) h += '<div class="pill money">' + moneyH(sum) + '</div>';
+  h += '</div>';
   if (!pays.length){
     h += '<div class="empty">لا توجد سدادات مسجّلة.</div>';
   } else {
