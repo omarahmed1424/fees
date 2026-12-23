@@ -364,13 +364,15 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .fhead .ft{flex:1;min-width:0;font-weight:800;font-size:13px}
   .fhead .ft small{display:block;font-weight:700;font-size:11px;color:var(--muted);margin-top:2px}
   .fbody{margin-top:8px}
-  /* سهم الرجوع لأعلى: ثابت مع السكرول، بعيد عن أزرار الواتساب، وبيظهر بس بعد ما ينزل في الصفحة */
-  #toTop{position:fixed;inset-inline-start:12px;bottom:86px;width:44px;height:44px;border-radius:50%;
+  /* سهمين للتنقل: فوق وتحت بعض، ثابتين مع السكرول، وبعيدين عن أزرار الواتساب */
+  .fab{position:fixed;inset-inline-start:12px;width:44px;height:44px;border-radius:50%;
     display:none;align-items:center;justify-content:center;z-index:60;cursor:pointer;
     background:rgba(37,99,235,.95);border:1px solid #3b82f6;color:#fff;
     box-shadow:0 8px 20px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
-  #toTop.on{display:flex}
-  #toTop svg{width:22px;height:22px;fill:#fff;display:block}
+  .fab.on{display:flex}
+  .fab svg{width:22px;height:22px;fill:#fff;display:block}
+  #toTop{bottom:86px}
+  #toBot{bottom:32px}
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
@@ -378,7 +380,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   @media print{
     :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444}
     body{background:#fff !important;color:#111 !important}
-    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop{display:none !important}
+    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot{display:none !important}
     #printhead{display:block;margin:0 0 10px}
     #printhead .pt{font-size:16px;font-weight:800}
     #printhead .ps{font-size:11px;color:#444}
@@ -2939,28 +2941,44 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
   if (ev.key === 'Enter') submitPass();
 });
 
-/* سهم الرجوع لأعلى: يشتغل في البوابة والأكاديمية، ويظهر بعد 400 بكسل من النزول */
+/* سهمين التنقل: يشتغلوا في البوابة والأكاديمية.
+   فوق: يظهر بعد 400 بكسل من النزول ويختفي عند أول الصفحة.
+   تحت: يختفي عند آخر الصفحة. ولا واحد بيظهر لو الصفحة أقصر من الشاشة. */
 function scrollTopNow(){
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
   catch(e){ window.scrollTo(0, 0); }
 }
-function initToTop(){
-  var b = document.getElementById('toTop');
-  if (!b) return;
+function scrollBotNow(){
+  var docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+  try { window.scrollTo({ top: docH, behavior: 'smooth' }); }
+  catch(e){ window.scrollTo(0, docH); }
+}
+function initNavBtns(){
+  var up = document.getElementById('toTop'), dn = document.getElementById('toBot');
+  if (!up || !dn) return;
   var upd = function(){
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-    if (y > 400) b.classList.add('on'); else b.classList.remove('on');
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    var docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    if (docH <= vh + 80){
+      up.classList.remove('on'); dn.classList.remove('on'); return;
+    }
+    if (y > 400) up.classList.add('on'); else up.classList.remove('on');
+    if (y + vh < docH - 80) dn.classList.add('on'); else dn.classList.remove('on');
   };
   window.addEventListener('scroll', upd, { passive: true });
   window.addEventListener('resize', upd);
   upd();
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initToTop);
-else initToTop();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNavBtns);
+else initNavBtns();
 load(false);
 </script>
-<div id="toTop" onclick="scrollTopNow()" role="button" aria-label="أعلى الصفحة">
+<div id="toTop" class="fab" onclick="scrollTopNow()" role="button" aria-label="أعلى الصفحة">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 7h-4.3v7.6H9.3V11H5z"/></svg>
+</div>
+<div id="toBot" class="fab" onclick="scrollBotNow()" role="button" aria-label="أسفل الصفحة">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-7-7h4.3V5.4h5.4V13H19z"/></svg>
 </div>
 <script src="acad.js?v=49"></script>
 </body>
