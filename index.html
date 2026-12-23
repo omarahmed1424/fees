@@ -2961,14 +2961,23 @@ function initNavBtns(){
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
     var vh = window.innerHeight || document.documentElement.clientHeight || 0;
     var docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    /* صفحة أقصر من الشاشة: مفيش سهمين أصلاً */
     if (docH <= vh + 80){
       up.classList.remove('on'); dn.classList.remove('on'); return;
     }
-    if (y > 400) up.classList.add('on'); else up.classList.remove('on');
-    if (y + vh < docH - 80) dn.classList.add('on'); else dn.classList.remove('on');
+    if (y > 200) up.classList.add('on'); else up.classList.remove('on');
+    if (y + vh < docH - 200) dn.classList.add('on'); else dn.classList.remove('on');
   };
   window.addEventListener('scroll', upd, { passive: true });
   window.addEventListener('resize', upd);
+  /* أي رندر جديد (تاب/كارت بيتفتح/صفحة طالب) بيعيد الحساب */
+  try {
+    var mo = new MutationObserver(function(){ upd(); });
+    ['pane','student','empcard','results','home'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) mo.observe(el, { childList: true, subtree: true });
+    });
+  } catch(e){}
   upd();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNavBtns);
