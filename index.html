@@ -1461,7 +1461,9 @@ function openStatement(ser){
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   h += '<span class="chip">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</span>';
   if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
+  h += '<button class="iconbtn" onclick="waStatement(\'' + esc(ser) + '\')">تقرير واتساب بسداد الطالب</button>';
   h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">طباعة / PDF</button></div>';
+  h += '<div class="mt" style="margin:0 2px 10px;font-size:11px;line-height:1.7">الملف بيتنزّل على جهازك، وواتساب مش بيرفق الملف لوحده — بترفقه إنت قبل الإرسال.</div>';
   h += stmtCard(s);
   h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
   h += '<div class="pill money">' + moneyH(sum) + '</div></div>';
@@ -1484,6 +1486,17 @@ function openStatement(ser){
   var sb = box.querySelector('.stmtbtn');
   if (sb && inWebview()) sb.style.display = 'none';
   window.scrollTo(0, 0);
+}
+
+/* تقرير واتساب: بيفتح شات ولي الأمر بالنص جاهز، والملف بيتحفظ على الجهاز ويرفقه هو بنفسه */
+function waStatement(ser){
+  var s = M && M.bySer[ser];
+  if (!s) return;
+  var n = s.phone || waNumber(s.mobil);
+  var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
+  if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
+  printStatement(ser);
+  if (!n) alert('مفيش رقم واتساب مسجّل للطالب — الملف اتحفظ عندك تقدر تبعته لأي رقم.');
 }
 
 function printStatement(ser){
