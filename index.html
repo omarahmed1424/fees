@@ -364,6 +364,13 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .fhead .ft{flex:1;min-width:0;font-weight:800;font-size:13px}
   .fhead .ft small{display:block;font-weight:700;font-size:11px;color:var(--muted);margin-top:2px}
   .fbody{margin-top:8px}
+  /* سهم الرجوع لأعلى: ثابت مع السكرول، بعيد عن أزرار الواتساب، وبيظهر بس بعد ما ينزل في الصفحة */
+  #toTop{position:fixed;inset-inline-start:12px;bottom:86px;width:44px;height:44px;border-radius:50%;
+    display:none;align-items:center;justify-content:center;z-index:60;cursor:pointer;
+    background:rgba(37,99,235,.95);border:1px solid #3b82f6;color:#fff;
+    box-shadow:0 8px 20px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
+  #toTop.on{display:flex}
+  #toTop svg{width:22px;height:22px;fill:#fff;display:block}
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
@@ -371,7 +378,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   @media print{
     :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444}
     body{background:#fff !important;color:#111 !important}
-    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm{display:none !important}
+    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop{display:none !important}
     #printhead{display:block;margin:0 0 10px}
     #printhead .pt{font-size:16px;font-weight:800}
     #printhead .ps{font-size:11px;color:#444}
@@ -2932,8 +2939,28 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
   if (ev.key === 'Enter') submitPass();
 });
 
+/* سهم الرجوع لأعلى: يشتغل في البوابة والأكاديمية، ويظهر بعد 400 بكسل من النزول */
+function scrollTopNow(){
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  catch(e){ window.scrollTo(0, 0); }
+}
+function initToTop(){
+  var b = document.getElementById('toTop');
+  if (!b) return;
+  var upd = function(){
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (y > 400) b.classList.add('on'); else b.classList.remove('on');
+  };
+  window.addEventListener('scroll', upd, { passive: true });
+  window.addEventListener('resize', upd);
+  upd();
+}
+initToTop();
 load(false);
 </script>
+<div id="toTop" onclick="scrollTopNow()" role="button" aria-label="أعلى الصفحة">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 7h-4.3v7.6H9.3V11H5z"/></svg>
+</div>
 <script src="acad.js?v=49"></script>
 </body>
 </html>
