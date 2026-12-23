@@ -1432,8 +1432,8 @@ function stmtCard(s){
   h += frow('الرسوم الدراسية', '<b class="money">' + moneyH(num(raw['rosoom'])) + '</b>');
   h += frow('الباص', '<b class="money">' + moneyH(num(raw['bus'])) + '</b>');
   h += frow('السابق', '<b class="money">' + moneyH(num(raw['last_year'])) + '</b>');
-  var why = raw['khsomat'] != null ? String(raw['khsomat']).trim() : '';
-  h += frow('الخصم', '<b class="money">' + moneyH(s.disc) + '</b>' + (why ? '<span class="why">' + esc(why) + '</span>' : ''));
+  /* في كشف الحساب: المبلغ بس، من غير نص سبب الخصم */
+  h += frow('الخصم', '<b class="money">' + moneyH(s.disc) + '</b>');
   h += frow('ضريبة العام الحالي', '<b class="money">' + moneyH(num(raw['alqima_almodafa'])) + '</b>');
   var moh = raw['mohasel'] != null ? String(raw['mohasel']).trim() : '';
   h += frow('المحصّل', moh ? esc(moh) : '');
