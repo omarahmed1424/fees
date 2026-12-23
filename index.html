@@ -455,7 +455,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       <h1>بوابة مدارس أجيال الخفجي الأهلية</h1>
     </div>
     <div class="sp"></div>
-    <button class="iconbtn" id="pdfbtn" onclick="doPdf()">PDF</button>
+    <button class="iconbtn" id="pdfbtn" onclick="doPdf()">حفظ PDF</button>
     <button class="iconbtn" onclick="hardRefresh()">تحديث</button>
     <button class="iconbtn" onclick="logout()">خروج</button>
   </div>
@@ -1500,7 +1500,7 @@ function waStatement(ser){
   var s = M && M.bySer[ser];
   if (!s) return;
   var n = s.phone || waNumber(s.mobil);
-  var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم كشف سداد الطالب ' + (s.name || '');
+  var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
   printStatement(ser);
   if (!n) alert('مفيش رقم واتساب مسجّل للطالب — الملف اتحفظ عندك تقدر تبعته لأي رقم.');
