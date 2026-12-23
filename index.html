@@ -1769,7 +1769,7 @@ function invIds(rec){
 function invCap(r, i, n){
   var parts = [];
   if (r.desc) parts.push(r.desc);
-  parts.push(moneyH(r.amt));
+  parts.push(money(r.amt));
   if (r.date) parts.push(r.date.split('-').reverse().join('/'));
   if (r.no) parts.push('قيد ' + r.no);
   if (n > 1) parts.push((i + 1) + ' من ' + n);
