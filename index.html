@@ -90,6 +90,9 @@
   .rfigs b.g{color:var(--green)} .rfigs b.r{color:var(--red)}
   .rrow.sub{background:rgba(255,255,255,.05);border-radius:10px;padding:9px 9px;margin-top:5px;border-bottom:0}
   .rrow.grand{background:rgba(255,255,255,.09);border-radius:10px;padding:9px 9px;margin-top:6px;border-bottom:0}
+  .bkbadge{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;
+    padding:3px 6px;margin-inline-end:7px;vertical-align:middle;line-height:0}
+  .bklogo{height:18px;width:auto;max-width:96px;display:block}
   .bt tr.brow{cursor:pointer}
   .bt tr.brow:active td{background:rgba(37,99,235,.16)}
   .bt .bchev{color:var(--muted);font-size:13px;margin-inline-start:6px;opacity:.7}
@@ -2373,7 +2376,7 @@ function reportBanks(){
   order.forEach(function(k){
     var b = by[k];
     var pct = total > 0 ? (b.amt / total * 100) : 0;
-    h += rrow(b.name, [['عدد العمليات', b.n], ['المبلغ', moneyH(b.amt)], ['النسبة', pct.toFixed(1) + '%']]);
+    h += rrow(b.name, [['عدد العمليات', b.n], ['المبلغ', moneyH(b.amt)], ['النسبة', pct.toFixed(1) + '%']], '', k);
   });
   h += rrow('إجمالي التحويلات', [['عدد العمليات', count], ['المبلغ', moneyH(total)]], 'grand');
   return h + '</div>';
@@ -2381,13 +2384,18 @@ function reportBanks(){
 
 var ACC = {};
 function toggleAcc(k){ ACC[k] = !ACC[k]; renderPane(); }
-function rrow(name, pairs, kind){
+function bkBadge(code){
+  if (!code) return '';
+  return '<span class="bkbadge"><img class="bklogo" src="banks/' + esc(code) + '.png" alt=""'
+       + ' onerror="this.parentNode.style.display=&#39;none&#39;"></span>';
+}
+function rrow(name, pairs, kind, logo){
   var f = '';
   (pairs || []).forEach(function(p){
     f += '<span>' + esc(p[0]) + ' <b' + (p[2] ? ' class="' + p[2] + '"' : '') + '>' + p[1] + '</b></span>';
   });
   return '<div class="rrow ' + (kind || '') + '">' +
-    '<div class="rname">' + esc(name) + '</div>' +
+    '<div class="rname">' + bkBadge(logo) + esc(name) + '</div>' +
     (f ? '<div class="rfigs">' + f + '</div>' : '') +
   '</div>';
 }
