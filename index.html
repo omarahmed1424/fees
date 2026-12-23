@@ -2955,7 +2955,8 @@ function initToTop(){
   window.addEventListener('resize', upd);
   upd();
 }
-initToTop();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initToTop);
+else initToTop();
 load(false);
 </script>
 <div id="toTop" onclick="scrollTopNow()" role="button" aria-label="أعلى الصفحة">
