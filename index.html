@@ -1425,6 +1425,72 @@ function monthChartByYear(list){
   return h;
 }
 
+/* ===== كشف حساب الطالب: نفس سطور وأرقام الملخص المالي + السدادات بتواريخها ===== */
+function stmtCard(s){
+  var raw = s.raw || {};
+  var h = '<div class="card"><div class="fh">الملخص المالي</div>';
+  h += frow('الرسوم الدراسية', '<b class="money">' + moneyH(num(raw['rosoom'])) + '</b>');
+  h += frow('الباص', '<b class="money">' + moneyH(num(raw['bus'])) + '</b>');
+  h += frow('السابق', '<b class="money">' + moneyH(num(raw['last_year'])) + '</b>');
+  var why = raw['khsomat'] != null ? String(raw['khsomat']).trim() : '';
+  h += frow('الخصم', '<b class="money">' + moneyH(s.disc) + '</b>' + (why ? '<span class="why">' + esc(why) + '</span>' : ''));
+  h += frow('ضريبة العام الحالي', '<b class="money">' + moneyH(num(raw['alqima_almodafa'])) + '</b>');
+  var moh = raw['mohasel'] != null ? String(raw['mohasel']).trim() : '';
+  h += frow('المحصّل', moh ? esc(moh) : '');
+  h += frow('إجمالي المستحق', '<b class="money">' + moneyH(s.req) + '</b>');
+  h += frow('إجمالي الدفعات المسددة', '<b class="money" style="color:var(--green)">' + moneyH(s.paid) + '</b>');
+  h += frow('باقي الرسوم', '<b class="money" style="color:' + (s.rest > 0.5 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</b>');
+  h += frow('نسبة السداد', '<b>' + s.ratio + '%</b>');
+  return h + '</div>';
+}
+
+function openStatement(ser){
+  var box = document.getElementById('student');
+  var s = M && M.bySer[ser];
+  if (!s){ box.innerHTML = '<div class="err">مش لاقي الطالب.</div>'; return; }
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('q').value = '';
+  document.getElementById('home').classList.add('hidden');
+  box.classList.remove('hidden');
+  var pays = (M.payBySer[ser] || []).slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+  var sum = pays.reduce(function(a, p){ return a + p.amount; }, 0);
+  var h = '';
+  h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(ser) + '\')">\u2039 رجوع</button>';
+  h += '<div><div class="sname">كشف حساب</div>';
+  h += '<div class="smeta">' + esc(s.name) + '</div></div></div>';
+  h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
+  h += '<span class="chip">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</span>';
+  if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
+  h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">طباعة / PDF</button></div>';
+  h += stmtCard(s);
+  h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
+  h += '<div class="pill money">' + moneyH(sum) + '</div></div>';
+  if (!pays.length){
+    h += '<div class="empty">لا توجد سدادات مسجّلة.</div>';
+  } else {
+    h += '<div class="tw"><table><thead><tr><th>التاريخ</th><th>السند</th><th>النوع</th><th>نوع الرسوم</th><th>المبلغ</th></tr></thead><tbody>';
+    pays.forEach(function(p){
+      var d = String(p.date || '');
+      if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(d)) d = d.slice(0, 10).split('-').reverse().join('/');
+      h += '<tr><td class="money">' + esc(d) + '</td><td>' + esc(p.receipt) + '</td>';
+      h += '<td>' + esc(p.type) + '</td><td style="white-space:normal">' + esc(yearName(p.year)) + '</td>';
+      h += '<td class="money">' + moneyH(p.amount) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  box.innerHTML = h;
+  var sb = box.querySelector('.stmtbtn');
+  if (sb && inWebview()) sb.style.display = 'none';
+  window.scrollTo(0, 0);
+}
+
+function printStatement(ser){
+  var s = M && M.bySer[ser];
+  doPdf('كشف حساب — ' + (s ? s.name : ''));
+}
+
 /* ===== واتساب: رقم دولي من اللي مخزّن في القاعدة ===== */
 /* المتبقي: لو خلص يبقى «مسدَّد» أخضر — مش صفر أحمر */
 function restHtml(v, big){
@@ -1535,8 +1601,8 @@ function initPdfBtn(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPdfBtn);
 else initPdfBtn();
 
-function doPdf(){
-  var lbl = tabLabel();
+function doPdf(lbl){
+  lbl = lbl || tabLabel();
   var ph = document.getElementById('printhead');
   if (ph){
     ph.innerHTML = '<div class="pt">بوابة ' + esc(lbl) + '</div>' +
@@ -2860,6 +2926,7 @@ function openStudent(ser){
   if (s.fatherNo) h += '<span class="chip">الرقم المدني لولي الأمر: ' + esc(s.fatherNo) + '</span>';
   h += '</div>';
   h += moneyCard(s);
+  h += '<div class="chips"><button class="iconbtn" onclick="openStatement(\'' + esc(ser) + '\')">كشف حساب</button></div>';
   h += fieldCards(s);
   h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
   h += '<div class="pill money">' + money(sum) + '</div></div>';
