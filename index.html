@@ -382,6 +382,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444}
     body{background:#fff !important;color:#111 !important}
     .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot{display:none !important}
+    #student .chips,#student .stmtnote{display:none !important}
     #printhead{display:block;margin:0 0 10px}
     #printhead .pt{font-size:16px;font-weight:800}
     #printhead .ps{font-size:11px;color:#444}
@@ -1429,18 +1430,21 @@ function monthChartByYear(list){
 function stmtCard(s){
   var raw = s.raw || {};
   var h = '<div class="card"><div class="fh">الملخص المالي</div>';
-  h += frow('الرسوم الدراسية', '<b class="money">' + moneyH(num(raw['rosoom'])) + '</b>');
-  h += frow('الباص', '<b class="money">' + moneyH(num(raw['bus'])) + '</b>');
-  h += frow('السابق', '<b class="money">' + moneyH(num(raw['last_year'])) + '</b>');
-  /* في كشف الحساب: المبلغ بس، من غير نص سبب الخصم */
-  h += frow('الخصم', '<b class="money">' + moneyH(s.disc) + '</b>');
-  h += frow('ضريبة العام الحالي', '<b class="money">' + moneyH(num(raw['alqima_almodafa'])) + '</b>');
-  var moh = raw['mohasel'] != null ? String(raw['mohasel']).trim() : '';
-  h += frow('المحصّل', moh ? esc(moh) : '');
-  h += frow('إجمالي المستحق', '<b class="money">' + moneyH(s.req) + '</b>');
-  h += frow('إجمالي الدفعات المسددة', '<b class="money" style="color:var(--green)">' + moneyH(s.paid) + '</b>');
+  /* الكشف بيوري السطور اللي ليها قيمة بس — أي سطر قيمته صفر بيتشال، ومفيش سطر «المحصّل» */
+  function add(lbl, valHtml, valNum){
+    if (Math.abs(num(valNum)) > 0.5) h += frow(lbl, valHtml);
+  }
+  add('الرسوم الدراسية', '<b class="money">' + moneyH(num(raw['rosoom'])) + '</b>', num(raw['rosoom']));
+  add('الباص', '<b class="money">' + moneyH(num(raw['bus'])) + '</b>', num(raw['bus']));
+  add('السابق', '<b class="money">' + moneyH(num(raw['last_year'])) + '</b>', num(raw['last_year']));
+  /* الخصم: المبلغ بس، من غير نص سبب الخصم */
+  add('الخصم', '<b class="money">' + moneyH(s.disc) + '</b>', s.disc);
+  add('ضريبة العام الحالي', '<b class="money">' + moneyH(num(raw['alqima_almodafa'])) + '</b>', num(raw['alqima_almodafa']));
+  add('إجمالي المستحق', '<b class="money">' + moneyH(s.req) + '</b>', s.req);
+  add('إجمالي الدفعات المسددة', '<b class="money" style="color:var(--green)">' + moneyH(s.paid) + '</b>', s.paid);
+  /* باقي الرسوم: لو خلص بتظهر «مسدَّد» أخضر، مش صفر */
   h += frow('باقي الرسوم', '<b class="money" style="color:' + (s.rest > 0.5 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</b>');
-  h += frow('نسبة السداد', '<b>' + s.ratio + '%</b>');
+  if (num(s.ratio) > 0) h += frow('نسبة السداد', '<b>' + s.ratio + '%</b>');
   return h + '</div>';
 }
 
@@ -1461,9 +1465,9 @@ function openStatement(ser){
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   h += '<span class="chip">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</span>';
   if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
-  h += '<button class="iconbtn" onclick="waStatement(\'' + esc(ser) + '\')">تقرير واتساب بسداد الطالب</button>';
-  h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">طباعة / PDF</button></div>';
-  h += '<div class="mt" style="margin:0 2px 10px;font-size:11px;line-height:1.7">الملف بيتنزّل على جهازك، وواتساب مش بيرفق الملف لوحده — بترفقه إنت قبل الإرسال.</div>';
+  h += '<button class="iconbtn" onclick="waStatement(\'' + esc(ser) + '\')">رسالة واتساب بسداد الطالب</button>';
+  h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">حفظ PDF</button></div>';
+  h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">الملف ينزل على جهازك وواتساب مش بيرفق الملف لوحده — بترفقه إنت قبل الإرسال.</div>';
   h += stmtCard(s);
   h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
   h += '<div class="pill money">' + moneyH(sum) + '</div></div>';
@@ -1493,7 +1497,7 @@ function waStatement(ser){
   var s = M && M.bySer[ser];
   if (!s) return;
   var n = s.phone || waNumber(s.mobil);
-  var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
+  var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم كشف سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
   printStatement(ser);
   if (!n) alert('مفيش رقم واتساب مسجّل للطالب — الملف اتحفظ عندك تقدر تبعته لأي رقم.');
