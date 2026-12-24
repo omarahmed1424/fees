@@ -48,3 +48,9 @@
 .sbar.r > i{background:linear-gradient(90deg,#f87171,#ef4444)}
 .sbar.y > i{background:linear-gradient(90deg,#facc15,#eab308)}
 .sbar.o > i{background:linear-gradient(90deg,#f97316,#ea580c)}
+
+/* ===== الطباعة: نفس معاني الألوان بس أغمق تنقرأ على ورق أبيض ===== */
+@media print{
+  .H2{color:#a16207 !important}
+  .EM{color:#444 !important}
+}
