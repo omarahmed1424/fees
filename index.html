@@ -243,6 +243,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .lb img{width:86vw;max-width:420px;height:auto;border-radius:18px;border:1px solid #24334f;box-shadow:0 14px 50px rgba(0,0,0,.65)}
   .lb .cap{color:#dbe6fb;font-size:14px;font-weight:800;text-align:center}
   .lb .hint{color:#8fa3c4;font-size:11.5px}
+  .lb img{cursor:pointer}
+  .lbdots{display:none;gap:9px;align-items:center;justify-content:center}
+  .lbdot{width:11px;height:11px;border-radius:50%;padding:0;border:1px solid #6f86a8;background:#25324a;cursor:pointer}
+  .lbdot.on{background:#e2ecff;border-color:#e2ecff;transform:scale(1.18)}
   .erow .mt{line-height:1.5}
   .ek{font-weight:800}
   .ek.bad{color:#f87171}
@@ -510,9 +514,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div id="student" class="hidden"></div>
   <div id="empcard" class="hidden"></div>
   <div class="lb" id="lb" onclick="closeLb()">
-    <img id="lbimg" alt="">
+    <img id="lbimg" alt="" onclick="lbNext(event)">
+    <div class="lbdots" id="lbdots"></div>
     <div class="cap" id="lbcap"></div>
-    <div class="hint">دوس في أي مكان للرجوع</div>
+    <div class="hint" id="lbhint">دوس في أي مكان للرجوع</div>
   </div>
 
   <footer>
@@ -1803,9 +1808,44 @@ function invCap(r, i, n){
   if (n > 1) parts.push((i + 1) + ' من ' + n);
   return parts.join(' · ');
 }
-function openInv(url, tok){
-  document.getElementById('lbimg').src = url;
-  document.getElementById('lbcap').textContent = PCAP[tok] || '';
+/* صورة الفاتورة: الفولدر ممكن يكون فيه أكتر من صفحة، فبينزلوا كلهم ورا بعض
+   ونقط تحت الصورة لكل صفحة، ودوس على الصورة يوديك للصفحة اللي بعدها */
+var LBIDS = [], LBI = 0, LBTOK = '';
+function lbShow(){
+  if (!LBIDS.length) return;
+  document.getElementById('lbimg').src = 'https://lh3.googleusercontent.com/d/' + LBIDS[LBI] + '=w1200';
+  var dots = document.getElementById('lbdots'), h = '';
+  if (LBIDS.length > 1){
+    for (var k = 0; k < LBIDS.length; k++)
+      h += '<button class="lbdot' + (k === LBI ? ' on' : '') + '" onclick="event.stopPropagation();lbGo(' + k + ')" aria-label="صفحة ' + (k + 1) + '"></button>';
+    dots.innerHTML = h; dots.style.display = 'flex';
+  } else { dots.innerHTML = ''; dots.style.display = 'none'; }
+  var cap = PCAP[LBTOK] || '';
+  if (LBIDS.length > 1) cap += ' · صفحة ' + (LBI + 1) + ' من ' + LBIDS.length;
+  document.getElementById('lbcap').textContent = cap;
+  var hint = document.getElementById('lbhint');
+  if (hint) hint.textContent = (LBIDS.length > 1)
+    ? 'دوس على الصورة للصفحة اللي بعدها · دوس بره للرجوع'
+    : 'دوس في أي مكان للرجوع';
+}
+function lbGo(i){
+  if (!LBIDS.length) return;
+  LBI = ((i % LBIDS.length) + LBIDS.length) % LBIDS.length;
+  lbShow();
+}
+function lbNext(e){
+  if (e) e.stopPropagation();
+  if (LBIDS.length > 1) lbGo(LBI + 1);
+}
+function openInv(url, tok, ids, idx){
+  LBTOK = tok || '';
+  LBIDS = (ids && ids.length) ? ids.slice() : [];
+  if (!LBIDS.length && url){
+    var m = /\/d\/([^=\/]+)/.exec(url);
+    if (m) LBIDS = [m[1]];
+  }
+  LBI = (typeof idx === 'number' && idx >= 0 && idx < LBIDS.length) ? idx : 0;
+  lbShow();
   document.getElementById('lb').classList.add('on');
 }
 function canonAmt(x){ return String(Math.round(Number(x) * 1000) / 1000); }
@@ -1891,7 +1931,7 @@ function accRowHtml(r){
     for (var i = 0; i < ids.length; i++){
       var tok = r.rec + '#' + i;
       PCAP[tok] = invCap(r, i, ids.length);
-      h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'https://lh3.googleusercontent.com/d/' + ids[i] + '=w1200\',\'' + tok + '\')" aria-label="صورة الفاتورة">'
+      h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'https://lh3.googleusercontent.com/d/' + ids[i] + '=w1200\',\'' + tok + '\',[' + ids.map(function(x){ return "'" + x + "'"; }).join(',') + '],' + i + ')" aria-label="صورة الفاتورة">'
          + '<img loading="lazy" src="https://lh3.googleusercontent.com/d/' + ids[i] + '=w200" alt=""></button>';
     }
     h += '</div>';
@@ -2583,6 +2623,9 @@ function openLb(code){
   if (!b64) return;
   var e = null;
   ((M && M.employees) || []).forEach(function(x){ if (x.code === code) e = x; });
+  LBIDS = []; LBI = 0; LBTOK = '';
+  var dots = document.getElementById('lbdots'); if (dots){ dots.innerHTML = ''; dots.style.display = 'none'; }
+  var hint = document.getElementById('lbhint'); if (hint) hint.textContent = 'دوس في أي مكان للرجوع';
   document.getElementById('lbimg').src = 'data:image/jpeg;base64,' + b64;
   document.getElementById('lbcap').textContent = e ? e.name : '';
   document.getElementById('lb').classList.add('on');
