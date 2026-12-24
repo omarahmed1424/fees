@@ -685,7 +685,7 @@ function aPanePay(m){
       var s = m.bySer[p.ser] || {};
       var dt = aDate(p.date);
       bodyP += '<div class="apcard"><div class="aprow"><span class="pnm">' + aEsc(s.name || ('#' + p.ser)) + '</span><b class="money">' + aMoney(p.amount) + '</b></div>' +
-        '<div class="apmeta">' + aEsc(p.sub || '') + (p.method ? ' · ' + aEsc(p.method) : '') + (dt.t ? ' · ' + aEsc(dt.d) + ' ' + aEsc(dt.t) : '') + (p.rec ? ' · إيصال ' + aEsc(p.rec) : '') + '</div>' +
+        '<div class="apmeta">' + aEsc(p.sub || '') + (p.method ? ' · ' + aEsc(p.method) : '') + (dt.d ? ' · ' + aEsc(dt.d) + (dt.t ? ' ' + aEsc(dt.t) : '') : '') + (p.rec ? ' · إيصال ' + aEsc(p.rec) : '') + '</div>' +
         '<div class="apmeta">ضريبة ' + aMoney(p.tax) + ' · صافي ' + aMoney(p.net) + '</div></div>';
     });
     h += '<div class="card">' + foldHead('apay', 'آخر 10 عمليات سداد<small>' + recent.length + ' عملية · ' + aMoney(rTot) + '</small>') + foldBody('apay', bodyP) + '</div>';
