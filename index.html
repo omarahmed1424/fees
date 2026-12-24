@@ -401,7 +401,13 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     .card,.bcard,.acc,.acch,.top-row,.res,.arow,.dcard{background:#fff !important;border:1px solid #c8c8c8 !important;
       box-shadow:none !important;break-inside:avoid}
     .bar i,.sbar i,.minibar i,.hb .t i,.mbar,.dln i,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .amt,.money{color:#111 !important}
+    /* المبالغ: الأرقام العادية تطلع #111 من لون النص، والأرقام اللي ليها معنى لوني
+       (أخضر مسدَّد / أحمر متبقي / أصفر هللات) بتاخد لوحة الطباعة الغامقة بدل الأسود. */
+    .money{color:#111}
+    .money.g,.kpi .val.g,.rfigs b.g,.gpaid,.asrest.g{color:#15803d !important}
+    .money.r,.kpi .val.r,.rfigs b.r,.top-row .amt,.asrest.r{color:#b91c1c !important}
+    .money.b,.kpi .val.b{color:#1d4ed8 !important}
+    .money.y,.kpi .val.y{color:#a16207 !important}
     /* بادج المبلغ جنب العنوان (زي «السدادات (3)»): في الطباعة بيطلع غامق على غامق.
        نفس الشكل (شيب مستدير) بس بخلفية فاتحة ونص غامق — مقروء على الورق. */
     .card .pill{background:#e6edfb !important;color:#16233b !important;border:1px solid #b8c8e6 !important}
