@@ -309,6 +309,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .mchart .bl{font-weight:700}
   .mchart .yl{font-weight:700}
   .hal{color:#facc15;font-size:.88em;font-weight:700;letter-spacing:.2px}
+  .cin{color:#facc15}.cout{color:#f97316}.gpaid{color:#22c55e;font-weight:800}
   /* إشارة الضغط على الموبايل: حدود وظل وشكل زرار — مش معتمدة على الهوفر */
   .acch{background:rgba(255,255,255,.035);border:1px solid rgba(120,140,175,.30);border-radius:12px;
     box-shadow:0 2px 5px rgba(0,0,0,.28);margin:6px;padding:12px 12px}
@@ -387,7 +388,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
   #printhead{display:none}
   @media print{
-    :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444}
+    :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;
+          --green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8}
     body{background:#fff !important;color:#111 !important}
     .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot{display:none !important}
     #student .chips,#student .stmtnote{display:none !important}
@@ -407,6 +409,17 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     /* مربع الترتيب (كحلي + رقم أزرق) وأرقام قائمة المتأخرين: في الطباعة تبقى مقروءة على أبيض */
     .rank{background:#e6edfb !important;color:#16233b !important;border:1px solid #b8c8e6 !important}
     .arow .rn{color:#444 !important}
+    /* لوحة الطباعة: نفس معاني الألوان (أخضر مسدَّد، أحمر متبقي، أصفر هللات/داخل، برتقالي خارج)
+       بس بدرجات أغمق تنقرأ على الورق الأبيض. الشاشة ما تتغيرش. */
+    .kpi .val.y,.ek.warn,.nyt,table.nt th,.hal{color:#a16207 !important}
+    .ek.bad{color:#b91c1c !important}
+    .ek.ok,.rp .l1 .a,.gpaid{color:#15803d !important}
+    .rp .l2{color:#444 !important}
+    .cin{color:#a16207 !important}
+    .cout{color:#c2410c !important}
+    .chip.ok{background:#e9f7ee !important;color:#15803d !important;border-color:#15803d !important}
+    .chip.bad{background:#fdecec !important;color:#b91c1c !important;border-color:#b91c1c !important}
+    .chip.tel{background:#eaf2fe !important;color:#1d4ed8 !important;border-color:#1d4ed8 !important}
     @page{size:A4;margin:10mm}
   }
   /* أي حاجة بتتضغط: مؤشر إيد + سهم صغير يقول إنها بتفتح */
@@ -1535,7 +1548,7 @@ function printStatement(ser){
 function restHtml(v, big){
   var n = Number(v) || 0;
   if (n > 0.5) return moneyH(n);
-  return '<span style="color:#22c55e;font-weight:800">مسدَّد</span>';
+  return '<span class="gpaid">مسدَّد</span>';
 }
 
 function waNumber(v){
@@ -3128,7 +3141,7 @@ function openClass(school, grade){
     list.forEach(function(x){
       h += '<div class="arow" onclick="openStudent(\'' + esc(x.ser) + '\')">';
       h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
-      h += '<div class="mt">' + esc(x.klass) + ' · <span style="color:' + (x.outF ? '#f97316' : '#facc15') + '">' +
+      h += '<div class="mt">' + esc(x.klass) + ' · <span class="' + (x.outF ? 'cout' : 'cin') + '">' +
            (x.outF ? 'خارج المدارس' : 'داخل المدارس') + '</span></div></div>';
       h += '<div class="amt money">' + restHtml(x.rest) + '</div>';
       h += waBtnGreet(x);
