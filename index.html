@@ -467,7 +467,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .top-row .amt{font-weight:800}
   .kpi .val{font-weight:800}
 </style>
-<link rel="stylesheet" href="acad.css?v=18">
+<link rel="stylesheet" href="acad.css?v=19">
 </head>
 <body>
 <div id="gate">
@@ -1627,7 +1627,7 @@ function waBtn(o, org){
          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
 }
 
-/* ===== تصدير PDF: نفس التاب زي ما هو + اسم البوابة وتاريخ البيانات ===== */
+/* ===== تصدير PDF: نفس التاب زي ما هو + اسم بوابة الحسابات وتاريخ البيانات ===== */
 function tabLabel(){
   if (TAB === 'acad'){
     var am = { summary: 'ملخص', students: 'الطلاب', subs: 'الاشتراكات', months: 'الشهور', trainers: 'المدربون', pay: 'السداد' };
@@ -3181,7 +3181,7 @@ document.getElementById('pw').addEventListener('keydown', function(ev){
   if (ev.key === 'Enter') submitPass();
 });
 
-/* سهمين التنقل: يشتغلوا في البوابة والأكاديمية.
+/* سهمين التنقل: يشتغلوا في بوابة الحسابات والأكاديمية.
    فوق: يظهر بعد 400 بكسل من النزول ويختفي عند أول الصفحة.
    تحت: يختفي عند آخر الصفحة. ولا واحد بيظهر لو الصفحة أقصر من الشاشة. */
 function scrollTopNow(){
@@ -3229,6 +3229,6 @@ load(false);
 <div id="toBot" class="fab" onclick="scrollBotNow()" role="button" aria-label="أسفل الصفحة">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-7-7h4.3V5.4h5.4V13H19z"/></svg>
 </div>
-<script src="acad.js?v=51"></script>
+<script src="acad.js?v=52"></script>
 </body>
 </html>
