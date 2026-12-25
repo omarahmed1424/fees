@@ -3125,19 +3125,77 @@ document.getElementById('q').addEventListener('input', function(){
   timer = setTimeout(function(){ doSearch(v); }, 200);
 });
 
+/* أرقام البحث: نفس الرقم لو اتكتب 0558884871 أو 966558884871 أو 558884871
+   — نشيل المسافات والشرطات، نحوّد الأرقام العربية، ونشيل مقدمة 966 والأصفار الأولى. */
+function searchNum(v){
+  var d = normId(v);
+  if (!d) return '';
+  if (d.indexOf('966') === 0) d = d.slice(3);
+  d = d.replace(/^0+/, '');
+  return d;
+}
+var PHONE_KEYS = ['father_no','mobil','mobile','hometel','worktel','w_m','whatsapp','wa','tel','telephone','jawal','phone','tel_no'];
+function stuNums(s){
+  var raw = (s && s.raw) || {}, out = [];
+  PHONE_KEYS.forEach(function(k){
+    var d = searchNum(raw[k]);
+    if (d && out.indexOf(d) < 0) out.push(d);
+  });
+  var g = searchNum(s && s.gno);
+  if (g && out.indexOf(g) < 0) out.push(g);
+  return out;
+}
+
 function doSearch(v){
   var box = document.getElementById('results');
   if (!M){ box.innerHTML = ''; return; }
-  var t = v.toLowerCase(), out = [];
+  var t = v.toLowerCase(), out = [], seen = {}, byNum = false, gnos = {};
+  function add(o, isNum){
+    if (!o || seen[o.ser]) return;
+    seen[o.ser] = 1; out.push({ s: o, num: !!isNum });
+  }
   for (var i = 0; i < M.students.length && out.length < 40; i++){
     var s = M.students[i];
     if (s.name.toLowerCase().indexOf(t) >= 0 || s.ser === v || s.ser.indexOf(v) === 0){
-      out.push(s);
+      add(s, false);
     }
   }
+  /* بحث بالرقم: جوال ولي الأمر أو رقمه المدني، بالجزء (3 أرقام على الأقل) */
+  var qn = searchNum(v);
+  if (qn.length >= 3){
+    M.students.forEach(function(o){
+      var hit = false;
+      stuNums(o).forEach(function(p){ if (p.indexOf(qn) >= 0) hit = true; });
+      if (hit){
+        byNum = true;
+        add(o, true);
+        if (o.gno) gnos[o.gno] = 1;
+      }
+    });
+    /* رقم ولي أمر واحد بيرجّع كل أبنائه، حتى اللي رقمهم متسجل بشكل مختلف */
+    if (byNum){
+      Object.keys(gnos).forEach(function(g){
+        var arr = (M.guardians && M.guardians[g]) || [];
+        arr.forEach(function(x){ add(x, true); });
+      });
+    }
+  }
+  out = out.slice(0, 40);
   if (!out.length){ box.innerHTML = '<div class="res"><div class="mt">مفيش نتائج لـ«' + esc(v) + '»</div></div>'; return; }
   var h = '';
-  out.forEach(function(s){
+  var gk = Object.keys(gnos);
+  if (byNum && gk.length === 1 && out.length > 1){
+    var gTot = 0;
+    out.forEach(function(o){ if (o.s.rest > 0.5) gTot += o.s.rest; });
+    var gNm = '';
+    out.forEach(function(o){ if (!gNm) gNm = str(o.s.raw && o.s.raw['father_name']); });
+    h += '<div class="res" style="cursor:default"><div style="flex:1;min-width:0">'
+       + '<div class="nm">' + (gNm ? esc(gNm) : 'ولي الأمر') + '</div>'
+       + '<div class="mt">' + out.length + ' ' + stuWord(out.length) + ' · إجمالي المتبقي <b class="money">' + moneyH(gTot) + '</b></div>'
+       + '</div></div>';
+  }
+  out.forEach(function(it){
+    var s = it.s;
     h += '<div class="res" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     h += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
     h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (s.state ? ' · ' + (isOutStu(s) ? '<span class="stu-out">' + esc(s.state) + '</span>' : esc(s.state)) : '') + '</div></div>';
