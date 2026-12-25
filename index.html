@@ -575,6 +575,13 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .askbtns .askyes{border-color:#5b2020;background:#2a1414;color:#fca5a5}
   .askbtns .askno{border-color:#1d4d2f;background:#0f2a1b;color:#86efac}
   @media print{ .askwrap{display:none !important} }
+  /* رسالة داخل الصفحة بدل تنبيه المتصفح */
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);max-width:calc(100% - 36px);
+    background:#0f172a;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:700;
+    line-height:1.7;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.35);opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;z-index:10000;direction:rtl}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media print{ .toast{display:none !important} }
 </style>
 <link rel="stylesheet" href="acad.css?v=19">
 </head>
@@ -1011,9 +1018,19 @@ function decryptBlob(obj, keyHex){
 }
 var API = 'https://script.google.com/macros/s/AKfycbzrG5bH5sX3f4qHKY8qhOEIvQT6tGFBHp3diIZD5gmruyeFCNAeOq-ra7RaV0vX7RiBMA/exec';
 var JN = 0;
+/* رسالة أنيقة داخل الصفحة بدل alert */
+var TOAST_T = null;
+function toast(msg){
+  var el = document.getElementById('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = String(msg == null ? '' : msg);
+  el.className = 'toast on';
+  if (TOAST_T) clearTimeout(TOAST_T);
+  TOAST_T = setTimeout(function(){ el.className = 'toast'; }, 4200);
+}
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
-var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],
+var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],
   ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],
   ['users','شاشة المستخدمين']];
@@ -1169,7 +1186,7 @@ function myAccChpw(){
       try { localStorage.removeItem('fees_tok'); localStorage.removeItem('fees_key'); } catch(e){}
       TOK = ''; KEY = '';
       closeMyAcc();
-      alert('تم تغيير كلمة المرور — ادخل بالكلمة الجديدة.');
+      toast('تم تغيير كلمة المرور — ادخل بالكلمة الجديدة.');
       logout();
     } else {
       MYACC.err = (r && r.error === 'bad') ? 'كلمة المرور الحالية غير صحيحة.' : 'تعذّر تغيير كلمة المرور.';
@@ -1278,7 +1295,7 @@ function hasPerm(k){
   if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
-var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', emp:'employees',
+var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
 function allowedTab(id){ var k = TABS_PERM[id]; return !k || hasPerm(k); }
 function firstAllowedTab(){
@@ -1920,7 +1937,7 @@ function waStatement(ser){
   var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
   printStatement(ser);
-  if (!n) alert('لا يوجد رقم واتساب مسجّل للطالب — حُفظ الملف على جهازك ويمكن إرساله إلى أي رقم.');
+  if (!n) toast('لا يوجد رقم واتساب مسجّل للطالب — حُفظ الملف على جهازك ويمكن إرساله إلى أي رقم.');
 }
 
 function printStatement(ser){
@@ -1982,7 +1999,7 @@ function waHref(num, text){
   return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
 }
 function waAnchor(num, text, noCall){
-  if (noCall) return '<span class="wa off" onclick="event.stopPropagation();alert(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
+  if (noCall) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
   if (!num) return '';
   return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation(); return wqAllow();">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
@@ -2066,7 +2083,7 @@ function wqTake(){
 }
 function wqAllow(){
   var r = wqTake();
-  if (!r.ok){ alert(r.msg); return false; }
+  if (!r.ok){ toast(r.msg); return false; }
   wqRefreshTop();
   return true;
 }
@@ -2119,7 +2136,7 @@ function openQueue(){
     } else {
       WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
       WQ.stopped = false; WQ.resumed = false;
-      if (!WQ.list.length){ alert('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); return; }
+      if (!WQ.list.length){ toast('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); return; }
     }
   }
   WQ.until = 0;
@@ -2145,8 +2162,8 @@ function wqStop(){
   renderPane();
 }
 function wqResume(){
-  if (wqLockFresh()){ alert('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
-  if (!wqLockClaim()){ alert('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
+  if (wqLockFresh()){ toast('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
+  if (!wqLockClaim()){ toast('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
   WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
   renderQueue();
   wqTimerOn();
@@ -2155,7 +2172,7 @@ function wqNewQueue(){
   wqDropQueue();
   WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
   WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
-  if (!WQ.list.length){ alert('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); renderQueue(); return; }
+  if (!WQ.list.length){ toast('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); renderQueue(); return; }
   renderQueue();
 }
 function wqRemove(k){
@@ -2173,11 +2190,11 @@ function wqTick(){ wqPaint(); wqRefreshTop(); }
 function wqOpenCurrent(){
   if (WQ.i >= WQ.list.length) return;
   if (!wqLockClaim()){
-    alert('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.');
+    toast('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.');
     renderQueue(); return;
   }
   var r = wqTake();
-  if (!r.ok){ alert(r.msg); renderQueue(); return; }
+  if (!r.ok){ toast(r.msg); renderQueue(); return; }
   var e = WQ.list[WQ.i];
   try { window.open(waHref(e.phone, e.msg), '_blank'); } catch(err){}
   WQ.i++;
@@ -2454,7 +2471,7 @@ function waBtnGreet(o){
 }
 
 function waBtn(o, org){
-  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();alert(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
+  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
   var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
@@ -2603,6 +2620,7 @@ function renderDash(){
   }
   if (hasPerm('supported')) h += '<div class="tab ' + (TAB==='sup'?'on':'') + '" onclick="setTab(\'sup\')"><img class="tbic" src="school-logo.png" alt="">المدعومون</div>';
   if (hasPerm('nocontact')) h += '<div class="tab ' + (TAB==='nocont'?'on':'') + '" onclick="setTab(\'nocont\')"><img class="tbic" src="school-logo.png" alt="">غير المسموح بالاتصال بهم</div>';
+  if (hasPerm('exempt')) h += '<div class="tab ' + (TAB==='ex'?'on':'') + '" onclick="setTab(\'ex\')"><img class="tbic" src="school-logo.png" alt="">المعفيون من سداد الرسوم</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
@@ -2627,6 +2645,7 @@ function renderPane(){
   if (TAB === 'schools') p.innerHTML = paneSchools();
   else if (TAB === 'sup') p.innerHTML = paneSupported();
   else if (TAB === 'nocont') p.innerHTML = paneNoContact();
+  else if (TAB === 'ex') p.innerHTML = paneExempt();
   else if (TAB === 'top'){ p.innerHTML = paneTop(); if (TOP_SUB === 'a') renderAmtList(); }
   else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
@@ -3612,6 +3631,29 @@ function paneNoContact(){
     h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
   h += '</div></div>';
+  return h;
+}
+/* ===== المعفيون من سداد الرسوم: المطلوب = صفر لطالب على مقعد (مستجد أو مرفّع) ===== */
+function exemptRows(){
+  return (M.students || []).filter(function(s){ return (s.req || 0) <= 0.5 && statusInGroup(s.state, 'in'); })
+    .sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
+}
+function paneExempt(){
+  var list = exemptRows();
+  var h = '<div class="card">';
+  h += foldHead('ex1', 'المعفيون من سداد الرسوم<small>' + list.length + ' ' + stuWord(list.length) + '</small>');
+  if (!list.length) return h + '<div class="empty">لا يوجد طلاب معفيون من سداد الرسوم.</div></div>';
+  h += '<div class="rlist">';
+  list.forEach(function(s){
+    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div><div class="nm">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + '</div></div>';
+    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+  });
+  h += '</div>';
+  var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
+  h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(0) + '</span></div>';
+  h += '</div>';
   return h;
 }
 function paneStatus(grp){
