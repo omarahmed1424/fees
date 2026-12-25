@@ -1969,6 +1969,7 @@ function wqNumType(v){
   WQ_NUM = String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 9);
   WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
   var m = document.getElementById('wqdmsg'); if (m) m.style.display = 'none';
+  wqSyncBlock();
 }
 function wqDateType(v){
   var txt = dateMask(v);
@@ -1976,6 +1977,7 @@ function wqDateType(v){
   if (el && el.id === 'wqdate' && el.value !== txt) el.value = txt;
   WQ_DATE = txt; WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
   var m = document.getElementById('wqdmsg'); if (m) m.style.display = 'none';
+  wqSyncBlock();
 }
 function wqDatePick(v){
   if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)){
@@ -2006,6 +2008,19 @@ function wqBlockMsg(){
   var dateTyped = String(WQ_DATE || '').replace(/[^0-9]/g, '').length > 0;
   if (numTyped && dateTyped && !WQ_AND) return 'اختر «بالاتنين معًا» أو امسح أحد الحقلين.';
   return '';
+}
+/* تحديث فوري لحالة الأزرار والرسالة أثناء الكتابة (من غير إعادة رسم القائمة) */
+function wqSyncBlock(){
+  var b = wqBlockMsg();
+  var pb = document.getElementById('wqprev');
+  if (pb){ pb.disabled = !!b; pb.style.opacity = b ? '.45' : '1'; }
+  var m = document.getElementById('wqblkmsg');
+  if (m){ m.textContent = b; m.style.display = b ? 'block' : 'none'; }
+  if (b){
+    WQ_CONF = null;
+    var box = document.getElementById('wqconfbox');
+    if (box) box.style.display = 'none';
+  }
 }
 function wqPred(){
   var pa = wqAmtPred(), pd = wqDatePred();
@@ -2083,18 +2098,20 @@ function wqToolsHtml(){
   h += '<div class="wqsub">' + (WQ_AND ? 'يُحذف من ينطبق عليه الفلتران معًا.'
         : 'حقل واحد يعمل لوحده. وإذا امتلأ الحقلان ولم تحدد الخيار، يتوقف الحذف حتى تحدد «بالاتنين معًا» أو تمسح أحدهما.') + '</div>';
   h += '<div class="wqline" style="margin-top:8px">'
-     + '<button class="wqbtn" style="flex:1;padding:11px' + (blk ? ';opacity:.45' : '') + '"'
+     + '<button class="wqbtn" id="wqprev" style="flex:1;padding:11px' + (blk ? ';opacity:.45' : '') + '"'
      + (blk ? ' disabled' : ' onclick="wqPreview()"') + '>معاينة الحذف</button>'
      + '</div>';
-  if (blk) h += '<div class="wqwarn">' + esc(blk) + '</div>';
+  h += '<div class="wqwarn" id="wqblkmsg" style="' + (blk ? '' : 'display:none') + '">' + esc(blk) + '</div>';
   if (WQ_DMSG) h += '<div class="wqwarn" id="wqdmsg">' + esc(WQ_DMSG) + '</div>';
   if (WQ_CONF){
+    h += '<div id="wqconfbox">';
     h += '<div class="wqconf">سيُحذف من الطابور ' + WQ_CONF.n + ' رسالة — يبقى ' + WQ_CONF.keep + ' رسالة.<br>'
        + 'الفلتر: ' + esc(WQ_CONF.txt) + '</div>';
     h += '<div class="wqline" style="margin-top:8px">'
-       + '<button class="wqok"' + (wqBlockMsg() ? ' disabled style="opacity:.45"' : ' onclick="wqApplyConf()"') + '>تأكيد الحذف</button>'
+       + '<button class="wqok" onclick="wqApplyConf()">تأكيد الحذف</button>'
        + '<button class="wqno" onclick="wqCancelConf()">إلغاء</button>'
        + '</div>';
+    h += '</div>';
   }
   if (WQ_LAST) h += '<div class="wqsub" style="color:#2dd4bf">' + esc(WQ_LAST) + '</div>';
   h += '</div>';
