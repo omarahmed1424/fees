@@ -2359,14 +2359,16 @@ function gtRows(){
     var arr = gs[k], late = [], tot = 0;
     arr.forEach(function(s){ if (s.rest > 0.5){ late.push(s); tot += s.rest; } });
     if (!late.length) return;
-    var nm = '', mob = '';
+    var nm = '', mob = '', occ = '', occSet = {};
     for (var i = 0; i < arr.length; i++){
       if (!nm) nm = str(arr[i].raw['father_name']);
       if (!mob) mob = str(arr[i].raw['mobil']);
+      var w = str(arr[i].raw['father_work']);
+      if (w){ occSet[w] = 1; if (!occ) occ = w; }
     }
     late.sort(function(a, b){ return b.rest - a.rest; });
-    out.push({ gno: k, name: nm, mob: mob, n: arr.length, late: late.length, tot: tot,
-               students: arr, lateList: late });
+    out.push({ gno: k, name: nm, mob: mob, occ: occ, occN: Object.keys(occSet).length,
+               n: arr.length, late: late.length, tot: tot, students: arr, lateList: late });
   });
   out.sort(function(a, b){
     if (GT_SORT === 'cnt'){ if (b.late !== a.late) return b.late - a.late; return b.tot - a.tot; }
@@ -2394,7 +2396,7 @@ function paneTopGuardian(){
     b += '<div class="rn">' + (i + 1) + '</div>';
     b += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '—') + '</div>';
     b += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
-    b += '<div class="mt">' + r.n + ' طالب · ' + r.late + ' متأخر</div></div>';
+    b += '<div class="mt">' + (r.occ ? 'وظيفته: ' + esc(r.occ) + ' · ' : '') + r.n + ' طالب · ' + r.late + ' متأخر</div></div>';
     b += '<div class="amt money">' + moneyH(r.tot) + '</div>';
     b += '</div>';
   });
@@ -2415,7 +2417,7 @@ function openGuardianDue(gid){
   var h = '';
   h += '<div class="shead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
   h += '<div><div class="sname">' + esc(r.name || 'ولي أمر') + '</div>';
-  h += '<div class="smeta">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div></div></div>';
+  h += '<div class="smeta">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + (r.occ ? ' · وظيفته: ' + esc(r.occ) : '') + '</div></div></div>';
   h += '<div class="chips"><span class="chip">' + r.n + ' طالب</span>';
   h += '<span class="chip bad">' + r.late + ' متأخر</span>';
   h += '<span class="chip">إجمالي المتبقي: ' + moneyH(r.tot) + '</span></div>';
