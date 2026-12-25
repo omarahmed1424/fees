@@ -471,6 +471,21 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .top-row .amt{font-weight:800}
   .kpi .val{font-weight:800}
 </style>
+<style>
+  /* سؤال الخروج: بيتعرض لما زر الرجوع بتاع الجوال هيخرج من البوابة */
+  .askwrap{position:fixed;inset:0;background:rgba(8,12,20,.72);display:none;align-items:center;
+    justify-content:center;z-index:9999;padding:18px}
+  .askcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;
+    max-width:340px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .asktxt{font-size:15px;font-weight:800;text-align:center;margin-bottom:14px;line-height:1.7;color:var(--ink)}
+  .askbtns{display:flex;gap:10px}
+  .askbtns button{flex:1;padding:11px 10px;border-radius:12px;font-size:14px;font-weight:700;
+    font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+  .askbtns button:active{transform:scale(.98)}
+  .askbtns .askyes{border-color:#5b2020;background:#2a1414;color:#fca5a5}
+  .askbtns .askno{border-color:#1d4d2f;background:#0f2a1b;color:#86efac}
+  @media print{ .askwrap{display:none !important} }
+</style>
 <link rel="stylesheet" href="acad.css?v=19">
 </head>
 <body>
@@ -1775,6 +1790,7 @@ function renderDash(){
   if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
   try { var at = document.querySelector('.tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
   renderPane();
+  armGuard();
 }
 
 function setTab(id){ TAB = id; renderDash(); }
@@ -3420,6 +3436,44 @@ function backHome(){
   document.getElementById('home').classList.remove('hidden');
   window.scrollTo(0, 0);
 }
+
+/* ===== زر الرجوع في الجوال =====
+   جوّه البوابة: الرجوع بيقفل صفحة الطالب/ولي الأمر ويرجّعه للرئيسية من غير سؤال.
+   على الرئيسية: الرجوع بيسأل «هل تود الخروج من البوابة؟» — نعم يخرج، لا يفضل زي ما هو. */
+var EXIT_OK = false, GUARD_ON = false;
+function armGuard(){
+  if (GUARD_ON) return;
+  try { history.pushState({ feesGuard: 1 }, ''); GUARD_ON = true; } catch (e) {}
+}
+function inSiteView(){
+  var st = document.getElementById('student');
+  return !!(st && !st.classList.contains('hidden'));
+}
+function showExitAsk(){
+  var el = document.getElementById('exitask');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'exitask';
+    el.className = 'askwrap';
+    el.innerHTML = '<div class="askcard"><div class="asktxt">هل تود الخروج من البوابة؟</div>' +
+      '<div class="askbtns"><button class="askyes" onclick="exitYes()">نعم</button>' +
+      '<button class="askno" onclick="exitNo()">لا</button></div></div>';
+    document.body.appendChild(el);
+  }
+  el.style.display = 'flex';
+}
+function hideExitAsk(){
+  var el = document.getElementById('exitask');
+  if (el) el.style.display = 'none';
+}
+function exitYes(){ EXIT_OK = true; hideExitAsk(); try { history.back(); } catch (e) {} }
+function exitNo(){ hideExitAsk(); }
+window.addEventListener('popstate', function(){
+  if (EXIT_OK) return;
+  if (inSiteView()){ backHome(); GUARD_ON = false; armGuard(); return; }
+  GUARD_ON = false; armGuard();   /* رجّع الحارس مكانه قبل ما نسأل */
+  showExitAsk();
+});
 
 document.getElementById('pw').addEventListener('keydown', function(ev){
   if (ev.key === 'Enter') submitPass();
