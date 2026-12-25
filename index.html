@@ -2323,7 +2323,8 @@ function paneTop(){
   list.forEach(function(s){ tot += s.rest; });
   /* الكارت مقفول في الأول: العدد والإجمالي في الرأس، والتفاصيل بتتفتح بالضغط */
   var h = '<div class="card">';
-  h += foldHead('top', 'قائمة المتأخرين<small>' + list.length + ' طالب · ' + moneyH(tot) + '</small>');
+  /* العنوان جوّه التاب بيوصّف التجميع (بالطلاب) — التاب نفسه على الصفحة الرئيسية فضل زي ما هو */
+  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' طالب · ' + moneyH(tot) + '</small>');
   var b = '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', moneyH(tot)) + '</div>';
   list.forEach(function(s, i){
     b += '<div class="arow" onclick="openStudent(\'' + esc(s.ser) + '\')">';
