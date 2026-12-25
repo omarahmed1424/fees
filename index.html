@@ -3467,11 +3467,11 @@ function hideExitAsk(){
   if (el) el.style.display = 'none';
 }
 function exitYes(){ EXIT_OK = true; hideExitAsk(); try { history.back(); } catch (e) {} }
-function exitNo(){ hideExitAsk(); }
+function exitNo(){ hideExitAsk(); GUARD_ON = false; armGuard(); }   /* فضل جوّه: رجّع الحارس مكانه */
 window.addEventListener('popstate', function(){
   if (EXIT_OK) return;
   if (inSiteView()){ backHome(); GUARD_ON = false; armGuard(); return; }
-  GUARD_ON = false; armGuard();   /* رجّع الحارس مكانه قبل ما نسأل */
+  GUARD_ON = false;   /* مش بنرجّع الحارس هنا، عشان «نعم» تخرج بضغطة واحدة */
   showExitAsk();
 });
 
