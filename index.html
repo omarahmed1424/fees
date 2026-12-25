@@ -137,7 +137,17 @@
     background:var(--card2);color:var(--ink);font-family:inherit;font-size:13px;direction:ltr;text-align:center}
   .dfld input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
   .dfld input::-webkit-calendar-picker-indicator{filter:invert(.8)}
-  .dbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .dbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+  .drow{display:flex;gap:6px;align-items:center}
+  .dtxt{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-family:inherit;font-size:13px;direction:ltr;text-align:center}
+  .dtxt:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+  .dpick{position:relative;width:42px;height:38px;flex:0 0 42px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);overflow:hidden;display:inline-block}
+  .dpick::after{content:'\1F4C5';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:16px;pointer-events:none}
+  .dpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0}
+  .dmsg{font-size:11px;color:#facc15;margin:0 2px 8px;line-height:1.6}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -2125,30 +2135,81 @@ var PAY_LABELS = { '1': 'نقدي', '2': 'شيك', '3': 'تحويلات', '4': '
 /* آخر عمليات سداد: آخر يومين بس، الأحدث أولاً، والمجاميع زي الطبع.
    على الموبايل بتتعرض كروت (كل الحقول مقروءة)، وعلى الشاشة الكبيرة جدول زي الطبع. */
 /* المدى الافتراضي: آخر 7 أيام (النهارده و6 أيام قبله) — بيتغيّر من مربعي التاريخ */
-var REC_FROM = '', REC_TO = '';
+var REC_FROM = '', REC_TO = '', REC_MODE = 'today', REC_FROM_TXT = '', REC_TO_TXT = '', REC_MSG = '';
 function recDefaults(){
+  var now = new Date();
   if (!REC_TO){
-    var now = new Date();
     REC_TO = ymdLocal(now);
-    if (!REC_FROM) REC_FROM = ymdLocal(new Date(now.getTime() - 6 * 86400000));
+    REC_FROM = ymdLocal(new Date(now.getTime() - 6 * 86400000));
   }
   if (REC_FROM && REC_TO && REC_FROM > REC_TO){ var t = REC_FROM; REC_FROM = REC_TO; REC_TO = t; }
+  if (!REC_FROM_TXT) REC_FROM_TXT = REC_FROM.split('-').reverse().join('/');
+  if (!REC_TO_TXT) REC_TO_TXT = REC_TO.split('-').reverse().join('/');
+}
+function setRecMode(m){ REC_MODE = m; REC_MSG = ''; renderPane(); }
+function recIso(y, mo, d){
+  if (!(y > 1900 && y < 2200) || !(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return '';
+  var dt = new Date(y, mo - 1, d);
+  if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+  return ymdLocal(dt);
+}
+/* بيقبل 19/12/2026 أو 19-12-2026 أو 2026-12-19 (وأرقام عربية كمان) */
+function recParse(t){
+  var s = String(t == null ? '' : t).trim();
+  if (!s) return '';
+  s = s.replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
+       .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); });
+  var m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+  if (m) return recIso(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+  if (m) return recIso(+m[3], +m[2], +m[1]);
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2})$/);
+  if (m) return recIso(2000 + (+m[3]), +m[2], +m[1]);
+  return '';
 }
 function setRecRange(f, t){
   if (f) REC_FROM = f;
   if (t) REC_TO = t;
   if (REC_FROM && REC_TO && REC_FROM > REC_TO){ var x = REC_FROM; REC_FROM = REC_TO; REC_TO = x; }
+  REC_FROM_TXT = REC_FROM.split('-').reverse().join('/');
+  REC_TO_TXT = REC_TO.split('-').reverse().join('/');
+  REC_MSG = '';
+  REC_MODE = 'range';
   renderPane();
+}
+/* كتابة بالإيد: لو الصيغة مش مفهومة منفلترش، وبنقول له بلطف */
+function onDateType(which, v){
+  if (which === 'from') REC_FROM_TXT = v; else REC_TO_TXT = v;
+  var iso = recParse(v);
+  var msg = document.getElementById('dmsg');
+  if (!iso){
+    REC_MSG = 'اكتب التاريخ بالشكل يوم/شهر/سنة — مثال 19/12/2026 — أو اختاره من التقويم.';
+    if (msg){ msg.textContent = REC_MSG; msg.style.display = 'block'; }
+    return;
+  }
+  if (which === 'from') REC_FROM = iso; else REC_TO = iso;
+  if (REC_FROM > REC_TO){ var x = REC_FROM; REC_FROM = REC_TO; REC_TO = x;
+    var a = REC_FROM_TXT; REC_FROM_TXT = REC_TO_TXT; REC_TO_TXT = a; }
+  REC_MSG = '';
+  renderPane();
+}
+function onDatePick(which, v){
+  if (!v) return;
+  if (which === 'from') REC_FROM_TXT = v.split('-').reverse().join('/');
+  else REC_TO_TXT = v.split('-').reverse().join('/');
+  setRecRange(which === 'from' ? v : null, which === 'to' ? v : null);
 }
 
 function paneRecent(){
   if (!RAW || !RAW.payment || !RAW.payment.rows) return '<div class="empty">لا توجد بيانات بعد.</div>';
   var rp = reader(RAW.payment);
   recDefaults();
+  var f0 = REC_FROM, f1 = REC_TO;
+  if (REC_MODE === 'today'){ f0 = f1 = ymdLocal(new Date()); }
   var rows = [];
   RAW.payment.rows.forEach(function(r){
     var d = str(rp(r, 'reciept_date', 2)).slice(0, 10);
-    if (d < REC_FROM || d > REC_TO) return;
+    if (d < f0 || d > f1) return;
     var ser = str(rp(r, 'student_ser', 0));
     var st = M.bySer[ser];
     rows.push({
@@ -2166,17 +2227,32 @@ function paneRecent(){
   var h = '<div class="card bcard">';
   /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
   h += '<div class="btitle">آخر عمليات سداد الرسوم</div>';
-  h += '<div class="dbar">'
-     + '<label class="dfld"><span>من</span><input type="date" value="' + esc(REC_FROM) + '" onchange="setRecRange(this.value, null)"></label>'
-     + '<label class="dfld"><span>إلى</span><input type="date" value="' + esc(REC_TO) + '" onchange="setRecRange(null, this.value)"></label>'
+  h += '<div class="tabs">'
+     + '<div class="tab ' + (REC_MODE === 'today' ? 'on' : '') + '" onclick="setRecMode(\'today\')">اليوم</div>'
+     + '<div class="tab ' + (REC_MODE === 'range' ? 'on' : '') + '" onclick="setRecMode(\'range\')">مدى تاريخ</div>'
      + '</div>';
+  if (REC_MODE === 'range'){
+    h += '<div class="dbar">'
+       + '<label class="dfld"><span>من</span><div class="drow">'
+       + '<input class="dtxt" type="text" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="' + esc(REC_FROM_TXT) + '" oninput="onDateType(\'from\', this.value)">'
+       + '<span class="dpick"><input type="date" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></span>'
+       + '</div></label>'
+       + '<label class="dfld"><span>إلى</span><div class="drow">'
+       + '<input class="dtxt" type="text" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="' + esc(REC_TO_TXT) + '" oninput="onDateType(\'to\', this.value)">'
+       + '<span class="dpick"><input type="date" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></span>'
+       + '</div></label>'
+       + '</div>';
+    h += '<div class="dmsg" id="dmsg" style="' + (REC_MSG ? '' : 'display:none') + '">' + esc(REC_MSG) + '</div>';
+  }
   var headTot = 0;
   rows.forEach(function(r){ headTot += r.amt; });
-  h += '<div class="bdate"><span>من ' + REC_FROM.split('-').reverse().join('/') + ' إلى ' + REC_TO.split('-').reverse().join('/') + '</span>'
+  var rangeTxt = (f0 === f1) ? ('يوم ' + f0.split('-').reverse().join('/'))
+                             : ('من ' + f0.split('-').reverse().join('/') + ' إلى ' + f1.split('-').reverse().join('/'));
+  h += '<div class="bdate"><span>' + rangeTxt + '</span>'
      + '<span>' + rows.length + ' سند · ' + money(headTot) + '</span></div>';
 
   if (!rows.length){
-    h += '<div class="empty">لا توجد عمليات سداد في المدى المحدد.</div></div>';
+    h += '<div class="empty">لا توجد عمليات سداد في ' + (REC_MODE === 'today' ? 'اليوم' : 'المدى المحدد') + '.</div></div>';
     return h;
   }
 
