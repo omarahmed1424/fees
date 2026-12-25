@@ -384,7 +384,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .wa{display:flex;align-items:center;gap:5px;background:#128c4a;border:1px solid #0f7a40;color:#fff;
       border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:800;text-decoration:none;flex:none}
   .wa svg{width:14px;height:14px;fill:#fff;flex:none}
-  /* مقارنة بالشهر اللي فات */
+  /* مقارنة بالشهر الماضي */
   .cmp{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 0}
   .cmp .cbox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
   .cmp .ch{font-size:11px;color:var(--muted);font-weight:800;margin-bottom:5px}
@@ -555,7 +555,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     <img id="lbimg" alt="" onclick="lbNext(event)">
     <div class="lbdots" id="lbdots"></div>
     <div class="cap" id="lbcap"></div>
-    <div class="hint" id="lbhint">دوس في أي مكان للرجوع</div>
+    <div class="hint" id="lbhint">اضغط في أي مكان للرجوع</div>
   </div>
 
   <footer>
@@ -1043,9 +1043,9 @@ function submitPass(){
     if (!ok){
       btn.disabled = false; btn.textContent = 'دخول';
       if (why === 'bad') err.textContent = 'كلمة المرور غلط';
-      else if (why === 'slow') err.textContent = 'محاولات كتير — استنى شوية وجرّب تاني';
-      else if (why === 'timeout') err.textContent = 'السيرفر اتأخر في الرد — جرّب تاني بعد لحظة';
-      else err.textContent = 'مفيش اتصال بالسيرفر — اتأكد من النت وجرّب تاني';
+      else if (why === 'slow') err.textContent = 'محاولات متعددة — انتظر قليلًا ثم أعد المحاولة';
+      else if (why === 'timeout') err.textContent = 'تأخّر رد الخادم — أعد المحاولة بعد لحظات';
+      else err.textContent = 'لا يوجد اتصال بالخادم — تحقّق من الإنترنت وأعد المحاولة';
       return;
     }
     err.textContent = 'بجيب البيانات… (بتاخد شوية على النت البطيء)';
@@ -1056,8 +1056,8 @@ function submitPass(){
         KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
         RAW = d; M = buildModel(d); el.value = ''; hideGate(); renderDash(); return;
       }
-      if (state === 'auth'){ err.textContent = 'الجلسة انتهت — اكتب كلمة المرور تاني'; return; }
-      err.innerHTML = 'البيانات مجابتش — <a href="#" onclick="submitPass();return false" style="color:#93c5fd">جرّب تاني</a>';
+      if (state === 'auth'){ err.textContent = 'انتهت الجلسة — أدخل كلمة المرور مرة أخرى'; return; }
+      err.innerHTML = 'تعذّر جلب البيانات — <a href="#" onclick="submitPass();return false" style="color:#93c5fd">أعد المحاولة</a>';
     });
   });
 }
@@ -1137,7 +1137,7 @@ function load(force){
   if (RAW && !force){ renderDash(); return; }
   document.getElementById('dash').innerHTML = '<div class="load">جارٍ التحميل…</div>';
   function show(d){ RAW = d; M = buildModel(d); hideGate(); renderDash(); }
-  function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — جرّب تحديث الصفحة</div>'; }
+  function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — حدّث الصفحة</div>'; }
   function relogin(){
     if (!KEY){ logout(); return; }
     serverLogin(KEY, function(ok){
@@ -1239,7 +1239,7 @@ function buildModel(d){
     if (!s.gmap[o.grade]) s.gmap[o.grade] = { name: o.grade, req:0, paid:0, rest:0, n:0, inN:0, outN:0 };
     var g = s.gmap[o.grade];
     g.req += o.req; g.paid += o.paid; g.rest += (o.rest > 0.5 ? o.rest : 0); if (o.counted) g.n++;
-    /* نفس قاعدة شريط المرحلة: خارج = حالته خارج المدارس وعليه متبقي */
+    /* نفس قاعدة شريط المرحلة: خارج = حالته خارج المدارس وعليه متبقٍّ */
     if (o.outF) { if (o.rest > 0.5) { s.outN++; s.outRest += o.rest; g.outN++; g.outRest = (g.outRest || 0) + o.rest; } }
     else { s.inN++; s.inRest += (o.rest > 0.5 ? o.rest : 0); g.inN++; g.inRest = (g.inRest || 0) + (o.rest > 0.5 ? o.rest : 0); }
   });
@@ -1561,7 +1561,7 @@ function stmtCard(s){
 function openStatement(ser){
   var box = document.getElementById('student');
   var s = M && M.bySer[ser];
-  if (!s){ box.innerHTML = '<div class="err">مش لاقي الطالب.</div>'; return; }
+  if (!s){ box.innerHTML = '<div class="err">لم يُعثر على الطالب.</div>'; return; }
   document.getElementById('results').innerHTML = '';
   document.getElementById('q').value = '';
   document.getElementById('home').classList.add('hidden');
@@ -1577,7 +1577,7 @@ function openStatement(ser){
   if (s.state) h += stChip(s);
   h += '<button class="iconbtn" onclick="waStatement(\'' + esc(ser) + '\')">رسالة واتساب بسداد الطالب</button>';
   h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">حفظ PDF</button></div>';
-  h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">الملف ينزل على جهازك وواتساب مش بيرفق الملف لوحده — بترفقه إنت قبل الإرسال.</div>';
+  h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">يُنزَّل الملف على جهازك، ولا يرفقه واتساب تلقائيًا — يُرجى إرفاقه قبل الإرسال.</div>';
   h += stmtCard(s);
   /* مفيش سدادات: العنوان بس من غير رقم صفر */
   h += '<div class="card"><div class="row1"><div class="nm">' +
@@ -1613,7 +1613,7 @@ function waStatement(ser){
   var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
   printStatement(ser);
-  if (!n) alert('مفيش رقم واتساب مسجّل للطالب — الملف اتحفظ عندك تقدر تبعته لأي رقم.');
+  if (!n) alert('لا يوجد رقم واتساب مسجّل للطالب — حُفظ الملف على جهازك ويمكن إرساله إلى أي رقم.');
 }
 
 function printStatement(ser){
@@ -1683,13 +1683,13 @@ function waAnchor(num, text){
 /* زر واتساب بتحية بس: للمسارات اللي مش كل طلابها متأخرين (صفحة الصف) */
 function waBtnGreet(o){
   var n = o.phone || waNumber(o.mobil);
-  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">مفيش رقم</span>';
+  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   return waAnchor(n, WA_GREET);
 }
 
 function waBtn(o, org){
   var n = o.phone || waNumber(o.mobil);
-  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">مفيش رقم</span>';
+  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
             'الطالب: ' + o.name + '\n' +
             'المتبقي عليه: ' + money(o.rest) + ' ريال\n' +
@@ -1812,7 +1812,7 @@ function renderDash(){
   });
   h += '<div class="sbar"><i style="width:' + (inN + outN > 0 ? (inN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (inN + outN > 0 ? (outN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
   h += '<div class="lg">' + lgN('#facc15','داخل المدارس', inN + ' ' + stuWord(inN)) + lgN('#f97316','خارج المدارس', outN + ' ' + stuWord(outN)) + '</div>';
-  h += '<div class="stamp"><span>' + t.paidOff + ' سدّد كامل</span><span>·</span><span>' + t.due + ' عليه متبقي</span></div>';
+  h += '<div class="stamp"><span>' + t.paidOff + ' سدَّد كاملًا</span><span>·</span><span>' + t.due + ' عليه متبقٍّ</span></div>';
   h += '<div class="nums" style="margin-top:10px;gap:16px">';
   h += '<span>رسوم العام الحالي <b class="money">' + money(t.curFees) + '</b></span>';
   if (t.prevDue > 0.5) h += '<span>متأخرات أعوام سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
@@ -1918,8 +1918,8 @@ function lbShow(){
   document.getElementById('lbcap').textContent = cap;
   var hint = document.getElementById('lbhint');
   if (hint) hint.textContent = (LBIDS.length > 1)
-    ? 'دوس على الصورة للصفحة اللي بعدها · دوس بره للرجوع'
-    : 'دوس في أي مكان للرجوع';
+    ? 'اضغط على الصورة للانتقال إلى الصفحة التالية · اضغط خارجها للرجوع'
+    : 'اضغط في أي مكان للرجوع';
 }
 function lbGo(i){
   if (!LBIDS.length) return;
@@ -2060,7 +2060,7 @@ function accPaint(){
   if (cnt) cnt.textContent = hit.length + (q ? (' من ' + rows.length) : '') + ' حركة';
   if (!list) return;
   if (!hit.length){
-    list.innerHTML = '<div class="empty">' + (q ? 'مفيش حركة مطابقة للبحث.' : 'مفيش حركات مسجّلة على الحساب ده.') + '</div>';
+    list.innerHTML = '<div class="empty">' + (q ? 'لا توجد حركة مطابقة للبحث.' : 'لا توجد حركات مسجّلة على هذا الحساب.') + '</div>';
     return;
   }
   var h = '';
@@ -2353,7 +2353,7 @@ function paneAbsence(){
   h += '<div class="bdate" style="padding:2px 12px 10px"><span>آخر تحديث للبيانات: ' + esc(stamp(M.updated)) + '</span><span></span></div>';
   var srcs = absSources();
   if (!srcs.length){
-    return h + '<div class="empty">لسه مفيش بيانات غياب — بتنزل مع أول رفعة بعد تصدير الاستعلام من الأكسس.</div></div>';
+    return h + '<div class="empty">لا توجد بيانات غياب بعد — تظهر مع أول رفع بعد تصدير الاستعلام من الأكسس.</div></div>';
   }
   if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'emp' && EMPTAB === 'absence') renderPane(); });
   var byName = {};
@@ -2371,7 +2371,7 @@ function paneAbsence(){
     });
   });
   if (!rows.length){
-    return h + '<div class="empty">مفيش موظفين عليهم غياب في البيانات الحالية.</div></div>';
+    return h + '<div class="empty">لا يوجد موظفون لديهم غياب في البيانات الحالية.</div></div>';
   }
   rows.sort(function(a, b){ return b.days - a.days; });
   h += '<div class="fh" style="padding:0 12px 6px">' + rows.length + ' موظف</div>';
@@ -2394,7 +2394,7 @@ function paneAbsence(){
 var IQAMA_WARN = 15;
 function paneIqama(){
   var all = (M && M.employees) || [];
-  if (!all.length) return '<div class="empty">لسه مفيش بيانات موظفين.</div>';
+  if (!all.length) return '<div class="empty">لا توجد بيانات موظفين بعد.</div>';
   if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'emp' && EMPTAB === 'iqama') renderPane(); });
   var exp = [], soon = [];
   all.forEach(function(e){
@@ -2497,10 +2497,10 @@ function renderAmtList(){
   var box = document.getElementById('amtres');
   if (!box || !M) return;
   var th = amtVal();
-  if (!th){ box.innerHTML = ''; return; }
+  if (!th){ box.innerHTML = '<div class="res"><div class="mt">اكتب المبلغ (مثال 10,000) لعرض الطلاب المتبقي عليهم هذا المبلغ أو أكثر.</div></div>'; return; }
   var list = amtRows();
   if (!list.length){
-    box.innerHTML = '<div class="res"><div class="mt">مفيش طالب متبقي عليه ' + moneyH(th) + ' أو أكثر.</div></div>';
+    box.innerHTML = '<div class="res"><div class="mt">لا يوجد طالب متبقٍّ عليه ' + moneyH(th) + ' أو أكثر.</div></div>';
     return;
   }
   var tot = 0;
@@ -2525,7 +2525,7 @@ function renderAmtList(){
 function paneTopAmount(){
   var h = '<div class="card"><div class="fh">حسب المبلغ</div>';
   h += '<div class="search" style="margin:0 0 8px"><input id="amtq" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب المبلغ… (مثال 10,000)" value="' + esc(AMT_Q) + '" oninput="setAmtInput(this.value)"><span class="mag">\u2315</span></div>';
-  h += '<div class="mt" style="font-size:11px;line-height:1.6">كل الطلاب اللي متبقي عليهم المبلغ ده أو أكثر، من الأكبر للأصغر. الأرقام العادية أو بفواصل — الاتنين شغالين.</div>';
+  h += '<div class="mt" style="font-size:11px;line-height:1.6">جميع الطلاب المتبقي عليهم هذا المبلغ أو أكثر، من الأكبر إلى الأصغر. تُقبل الأرقام دون فواصل أو بفواصل.</div>';
   h += '</div><div id="amtres"></div>';
   return h;
 }
@@ -2696,7 +2696,7 @@ function paneTopGuardian(){
     var nTot = 0;
     noG.forEach(function(x){ nTot += x.rest; });
     b += '<div class="subhead"><span>طلاب بدون رقم ولي أمر</span><span class="chip bad">' + noG.length + ' ' + stuWord(noG.length) + ' · ' + moneyH(nTot) + '</span></div>';
-    b += '<div class="mt" style="margin:0 2px 8px;font-size:11px;line-height:1.6">مش محسوبين في عدد أولياء الأمور فوق، ومجموعهم داخل إجمالي المتبقي في الرئيسية.</div>';
+    b += '<div class="mt" style="margin:0 2px 8px;font-size:11px;line-height:1.6">غير محسوبين في عدد أولياء الأمور أعلاه، ومجموعهم داخل إجمالي المتبقي في الصفحة الرئيسية.</div>';
     noG.forEach(function(x){
       b += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
       b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>';
@@ -2716,7 +2716,7 @@ function openGuardianDue(gid){
   box.classList.remove('hidden');
   var rows = gtRows(), r = null;
   for (var i = 0; i < rows.length; i++){ if (rows[i].gno === gid){ r = rows[i]; break; } }
-  if (!r){ box.innerHTML = '<div class="err">مش لاقي ولي الأمر.</div>'; return; }
+  if (!r){ box.innerHTML = '<div class="err">لم يُعثر على ولي الأمر.</div>'; return; }
   var ph = gtPhone(r.mob);
   var list = r.lateList.concat(r.students.filter(function(s){ return !(s.rest > 0.5); }));
   var h = '';
@@ -2860,7 +2860,7 @@ function mtdSum(y, m, maxDay){
   return { amt: amt, n: n };
 }
 
-/* مقارنة بالشهر اللي فات — آخر شهر فيه بيانات واللي قبله */
+/* مقارنة بالشهر الماضي — آخر شهر فيه بيانات واللي قبله */
 function reportCompare(){
   var list = (M.months || []).slice();
   if (!list.length) return '';
@@ -2869,7 +2869,7 @@ function reportCompare(){
   var pk = last.y * 12 + last.m - 1;
   var prev = null;
   list.forEach(function(x){ if (x.y * 12 + x.m === pk) prev = x; });
-  var pm = prev ? MONTH_FULL[prev.m - 1] + ' ' + prev.y : 'الشهر اللي فات';
+  var pm = prev ? MONTH_FULL[prev.m - 1] + ' ' + prev.y : 'الشهر الماضي';
   var cm = MONTH_FULL[last.m - 1] + ' ' + last.y;
   var a = last.amount || 0, b = prev ? (prev.amount || 0) : 0;
   var an = last.n || 0, bn = prev ? (prev.n || 0) : 0;
@@ -2877,7 +2877,7 @@ function reportCompare(){
   var dp = b > 0 ? (d / b * 100) : 0;
   var cls = d > 0 ? ' up' : (d < 0 ? ' dn' : '');
   var arrow = d > 0 ? '\u2191' : (d < 0 ? '\u2193' : '\u2194');
-  var h = '<div class="card"><div class="fh">مقارنة بالشهر اللي فات</div>';
+  var h = '<div class="card"><div class="fh">مقارنة بالشهر الماضي</div>';
   h += '<div class="cmp">';
   h += '<div class="cbox"><div class="ch">' + esc(pm) + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + moneyH(b) + '</b></div>' +
@@ -2904,9 +2904,9 @@ function reportCompare(){
     h += '<div class="diff' + c2 + '" style="margin-top:7px"><span>' + (d2 > 0 ? '\u2191' : (d2 < 0 ? '\u2193' : '\u2194')) +
          ' مقارنة عادلة (نفس أيام الشهر)</span><b class="money">' +
          (d2 >= 0 ? '+' : '\u2212') + moneyH(Math.abs(d2)) + (pre.amt > 0 ? (' · ' + (p2 >= 0 ? '+' : '\u2212') + Math.abs(p2).toFixed(1) + '%') : '') + '</b></div>';
-    h += '<div class="lg" style="margin:6px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' لحد ' + day + ': ' + moneyH(cur.amt) +
-         ' · ' + esc(prev ? (MONTH_FULL[prev.m - 1]) : 'الشهر اللي فات') + ' لحد ' + day + ': ' + moneyH(pre.amt) + '</div>';
-    h += '<div class="lg" style="margin:4px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' لسه ما خلصش — الرقم الكامل بيتراكم لآخر الشهر.</div>';
+    h += '<div class="lg" style="margin:6px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' حتى ' + day + ': ' + moneyH(cur.amt) +
+         ' · ' + esc(prev ? (MONTH_FULL[prev.m - 1]) : 'الشهر الماضي') + ' حتى ' + day + ': ' + moneyH(pre.amt) + '</div>';
+    h += '<div class="lg" style="margin:4px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' لم ينتهِ بعد — يتراكم الرقم الكامل حتى نهاية الشهر.</div>';
   }
   h += '</div>';
   return h;
@@ -2974,7 +2974,7 @@ function reportBanks(){
   });
   order.sort(function(a, b){ return by[b].amt - by[a].amt; });
   var h = '<div class="rlist">';
-  if (!order.length) h += '<div class="empty">مفيش تحويلات بنوك مسجلة.</div>';
+  if (!order.length) h += '<div class="empty">لا توجد تحويلات بنكية مسجّلة.</div>';
   order.forEach(function(k){
     var b = by[k];
     var pct = total > 0 ? (b.amt / total * 100) : 0;
@@ -3043,7 +3043,7 @@ function paneReports(){
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
     + accItem('nog', 'طلاب بدون رقم ولي أمر', reportNoGuardian())
-    + accItem('cmp', 'مقارنة بالشهر اللي فات', reportCompare())
+    + accItem('cmp', 'مقارنة بالشهر الماضي', reportCompare())
     + accItem('pay', 'أنواع السداد', reportPayTypes())
     + accItem('months', 'السداد حسب الشهر', reportMonths())
     + accItem('years', 'تفاصيل عمليات السداد حسب نوع الرسوم', paneYears(true))
@@ -3073,7 +3073,7 @@ function openLb(code){
   ((M && M.employees) || []).forEach(function(x){ if (x.code === code) e = x; });
   LBIDS = []; LBI = 0; LBTOK = '';
   var dots = document.getElementById('lbdots'); if (dots){ dots.innerHTML = ''; dots.style.display = 'none'; }
-  var hint = document.getElementById('lbhint'); if (hint) hint.textContent = 'دوس في أي مكان للرجوع';
+  var hint = document.getElementById('lbhint'); if (hint) hint.textContent = 'اضغط في أي مكان للرجوع';
   document.getElementById('lbimg').src = 'data:image/jpeg;base64,' + b64;
   document.getElementById('lbcap').textContent = e ? e.name : '';
   document.getElementById('lb').classList.add('on');
@@ -3095,7 +3095,7 @@ function empList(){
 function setEmpQ(v){ EMP_Q = v; var box = document.getElementById('emplist'); if (box) box.innerHTML = empListHtml(); }
 function empListHtml(){
   var list = empList();
-  if (!list.length) return '<div class="empty">مفيش موظفين مطابقين.</div>';
+  if (!list.length) return '<div class="empty">لا يوجد موظفون مطابقون.</div>';
   var h = '';
   list.forEach(function(e){
     h += '<div class="top-row erow" onclick="openEmp(\'' + esc(e.code) + '\')">';
@@ -3122,7 +3122,7 @@ function paneEmployees(){
   if (EMPTAB === 'absence') return sub + paneAbsence();
   var all = (M && M.employees) || [];
   if (all.length && !PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'emp') renderPane(); });
-  if (!all.length) return sub + '<div class="empty">لسه مفيش بيانات موظفين — بتظهر بعد أول تحديث بعد ما جداول الموظفين تتضمن في الرفع.</div>';
+  if (!all.length) return sub + '<div class="empty">لا توجد بيانات موظفين بعد — تظهر بعد أول تحديث يتضمّن جداول الموظفين في الرفع.</div>';
   var saud = 0;
   all.forEach(function(e){ if (String(natName(e.natCode)).indexOf('سعود') === 0) saud++; });
   var h = sub + '<div class="kpis">';
@@ -3143,7 +3143,7 @@ function openEmp(code){
   document.getElementById('home').classList.add('hidden');
   var box = document.getElementById('empcard');
   box.classList.remove('hidden');
-  if (!e){ box.innerHTML = '<div class="err">مش لاقي الموظف.</div>'; return; }
+  if (!e){ box.innerHTML = '<div class="err">لم يُعثر على الموظف.</div>'; return; }
   if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (CUR_EMP === code) openEmp(code); });
   var nat = e.natCode ? natName(e.natCode) : '';
   var tel = e.phone ? fixPhone(e.phone) : '';
@@ -3207,7 +3207,7 @@ function reportNats(){
     var st = stageOf(o.grade);
     var nm = natName(o.raw ? o.raw['nationality_code'] : '') || 'غير مذكورة';
     natAll[nm] = (natAll[nm] || 0) + 1; nStu++;
-    /* نفس قاعدة كروت المراحل: خارج = حالته خارج المدارس وعليه متبقي */
+    /* نفس قاعدة كروت المراحل: خارج = حالته خارج المدارس وعليه متبقٍّ */
     if (statusInGroup(o.state, 'out') && o.rest > 0.5) { natOut[nm] = (natOut[nm] || 0) + 1; }
     else { natIn[nm] = (natIn[nm] || 0) + 1; }
     if (!gmap[o.grade]) gmap[o.grade] = { name: o.grade, st: st, m: {} };
@@ -3341,7 +3341,7 @@ function doSearch(v){
     }
   }
   out = out.slice(0, 40);
-  if (!out.length){ box.innerHTML = '<div class="res"><div class="mt">مفيش نتائج لـ«' + esc(v) + '»</div></div>'; return; }
+  if (!out.length){ box.innerHTML = '<div class="res"><div class="mt">لا توجد نتائج لـ«' + esc(v) + '»</div></div>'; return; }
   var h = '';
   var gk = Object.keys(gnos);
   if (byNum && gk.length === 1 && out.length > 1){
@@ -3635,7 +3635,7 @@ function openStudent(ser){
   var box = document.getElementById('student');
   box.classList.remove('hidden');
   var s = M && M.bySer[ser];
-  if (!s){ box.innerHTML = '<div class="err">مش لاقي الطالب.</div>'; return; }
+  if (!s){ box.innerHTML = '<div class="err">لم يُعثر على الطالب.</div>'; return; }
   var pays = (M.payBySer[ser] || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
   var sum = pays.reduce(function(a,p){ return a + p.amount; }, 0);
   var h = '';
@@ -3648,7 +3648,7 @@ function openStudent(ser){
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   if (s.state) h += stChip(s);
   if (s.halat) h += '<span class="chip">' + esc(s.halat) + '</span>';
-  h += '<span class="chip ' + (s.rest > 0 ? 'bad' : 'ok') + '">' + (s.rest > 0 ? 'عليه متبقي' : 'سدّد كامل') + '</span>';
+  h += '<span class="chip ' + (s.rest > 0 ? 'bad' : 'ok') + '">' + (s.rest > 0 ? 'عليه متبقٍّ' : 'سدَّد كاملًا') + '</span>';
   var telNo = s.phone ? ('0' + String(s.phone).replace(/^966/, '')) : s.mobil;
   if (telNo) { var mm = fixPhone(telNo); h += '<a class="chip tel" href="tel:' + esc(mm.replace(/[^0-9+]/g, '')) + '">جوال: ' + esc(mm) + '</a>'; }
   /* واتساب من صفحة الطالب: تحية بس وهو بيكمل الكلام */
@@ -3714,7 +3714,7 @@ function openClass(school, grade){
   h += '<div class="chips"><span class="chip">مطلوب <b class="money">' + moneyH(tot) + '</b></span>' +
        '<span class="chip ' + (rest > 0.5 ? 'bad' : 'ok') + '">متبقي <b class="money">' + moneyH(rest) + '</b></span></div>';
   if (!list.length){
-    h += '<div class="card"><div class="empty">مفيش طلاب في الصف ده.</div></div>';
+    h += '<div class="card"><div class="empty">لا يوجد طلاب في هذا الصف.</div></div>';
   } else {
     h += '<div class="card">';
     list.forEach(function(x){
