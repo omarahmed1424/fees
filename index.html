@@ -1022,13 +1022,29 @@ var API = 'https://script.google.com/macros/s/AKfycbzrG5bH5sX3f4qHKY8qhOEIvQT6tG
 var JN = 0;
 /* رسالة أنيقة داخل الصفحة بدل alert */
 var TOAST_T = null;
-function toast(msg){
-  var el = document.getElementById('toast');
-  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
-  el.textContent = String(msg == null ? '' : msg);
-  el.className = 'toast on';
+function toast(msg, el){
+  var t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = String(msg == null ? '' : msg);
+  t.style.left = ''; t.style.top = ''; t.style.bottom = ''; t.style.transform = '';
+  t.className = 'toast on';
+  /* لو اتبعت العنصر اللي اتداس عليه: الرسالة تتثبت تحته بالظبط (ولو مفيش مكان، فوقه) */
+  if (el && el.getBoundingClientRect){
+    var r = el.getBoundingClientRect();
+    var tw = t.offsetWidth, th = t.offsetHeight;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(10, Math.min(left, vw - tw - 10));
+    var top = r.bottom + 8;
+    if (top + th > vh - 10) top = Math.max(10, r.top - th - 8);
+    t.style.position = 'fixed';
+    t.style.left = Math.round(left) + 'px';
+    t.style.top = Math.round(top) + 'px';
+    t.style.bottom = 'auto';
+    t.style.transform = 'none';
+  }
   if (TOAST_T) clearTimeout(TOAST_T);
-  TOAST_T = setTimeout(function(){ el.className = 'toast'; }, 4200);
+  TOAST_T = setTimeout(function(){ t.className = 'toast'; t.style.left = ''; t.style.top = ''; t.style.bottom = ''; t.style.transform = ''; }, 4200);
 }
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
@@ -2019,7 +2035,7 @@ function waHref(num, text){
   return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
 }
 function waAnchor(num, text, noCall){
-  if (noCall) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
+  if (noCall) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
   if (!num) return '';
   return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation(); return wqAllow();">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
@@ -2560,7 +2576,7 @@ function waBtnGreet(o){
 }
 
 function waBtn(o, org){
-  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
+  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
   var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
