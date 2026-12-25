@@ -1068,7 +1068,8 @@ function renderMyAcc(){
   if (!box) return;
   var h = '<div class="acard">';
   h += '<div style="display:flex;align-items:center;justify-content:space-between"><h3>الحساب</h3><button class="iconbtn" onclick="closeMyAcc()">إغلاق</button></div>';
-  h += '<div class="anote">المستخدم الحالي: <b>' + esc(USR || '—') + '</b></div>';
+  h += '<div class="anote">المستخدم الحالي: <b>' + esc(USR || '—') + '</b> · ' +
+       (ROLE === 'owner' ? 'مالك الموقع' : 'مستخدم') + '</div>';
   h += '</div>';
 
   h += '<div class="acard"><h3>تغيير كلمة المرور</h3>';
@@ -1211,6 +1212,7 @@ function apiLogin(u, h, cb){
     if (r && r.ok && r.token){
       TOK = r.token;
       if (r.user) USR = r.user;
+      ROLE = r.role || '';
       PERMS = r.perms || [];
       saveAuth();
       cb(true, '');
@@ -1220,7 +1222,7 @@ function apiLogin(u, h, cb){
 function serverLogin(h, cb){ apiLogin(USR, h, cb); }
 function fetchData(cb){
   apiCall('&api=data&t=' + encodeURIComponent(TOK) + secParam(), function(r){
-    if (r && r.ok && r.perms){ PERMS = r.perms; saveAuth(); }
+    if (r && r.ok){ if (r.user) USR = r.user; if (r.role) ROLE = r.role; if (r.perms) PERMS = r.perms; saveAuth(); }
     if (r && r.ok && ((r.student && r.student.rows) || (r.perms && r.perms.length))) { cb('ok', r); return; }
     if (r && r.error === 'auth') { cb('auth', null); return; }
     cb('err', null);
@@ -1246,13 +1248,15 @@ function loadPhotos(cb){
 var PHOTOS_BUSY = false;
 var TOK = '';
 try { TOK = localStorage.getItem('fees_tok') || ''; } catch(e) { TOK = ''; }
-var USR = '', PERMS = [];
+var USR = '', PERMS = [], ROLE = '';
 try { USR = localStorage.getItem('fees_user') || ''; } catch(e) { USR = ''; }
+try { ROLE = localStorage.getItem('fees_role') || ''; } catch(e) { ROLE = ''; }
 try { PERMS = JSON.parse(localStorage.getItem('fees_perms') || '[]') || []; } catch(e) { PERMS = []; }
 function saveAuth(){
   try {
     localStorage.setItem('fees_tok', TOK);
     localStorage.setItem('fees_user', USR);
+    localStorage.setItem('fees_role', ROLE);
     localStorage.setItem('fees_perms', JSON.stringify(PERMS));
   } catch(e) {}
 }
@@ -1265,7 +1269,8 @@ function hideGate(){ document.getElementById('gate').style.display = 'none'; }
 function logout(){
   TOK = ''; RAW = null; M = null;
   KEY = '';
-  try { localStorage.removeItem('fees_tok'); localStorage.removeItem('fees_key'); } catch(e) {}
+  try { localStorage.removeItem('fees_tok'); localStorage.removeItem('fees_key'); localStorage.removeItem('fees_user'); localStorage.removeItem('fees_perms'); localStorage.removeItem('fees_role'); } catch(e) {}
+  USR = ''; PERMS = []; ROLE = '';
   document.getElementById('results').innerHTML = '';
   document.getElementById('student').classList.add('hidden');
   document.getElementById('home').classList.remove('hidden');
