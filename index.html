@@ -171,6 +171,20 @@
   #wq .wqnote{font-size:11px;line-height:1.7;color:var(--muted);margin-top:6px}
   #wq .wqnew{background:transparent;border:0;color:#2dd4bf;font-family:inherit;font-size:11.5px;
     text-decoration:underline;padding:4px 0}
+  #wq .wqtool{margin:10px 0 2px}
+  #wq .wqlab{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  #wq .wqline{display:flex;align-items:center;gap:8px}
+  #wq .wqin{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--ink);font-family:inherit;font-size:13px}
+  #wq .wqin:focus{outline:none;border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+  #wq .wqbtn{flex:none;padding:10px 14px;border-radius:12px;border:1px solid #2f6fd0;
+    background:transparent;color:#9cc4ff;font-family:inherit;font-size:12.5px;font-weight:700}
+  #wq .wqconf{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px solid #a16207;
+    background:rgba(161,98,7,.12);font-size:12px;line-height:1.8;color:#fde68a}
+  #wq .wqok{flex:1;padding:11px;border-radius:12px;border:0;background:#b91c1c;color:#fff;
+    font-family:inherit;font-weight:700;font-size:13px}
+  #wq .wqno{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:transparent;
+    color:var(--muted);font-family:inherit;font-weight:700;font-size:13px}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -1790,12 +1804,22 @@ function wqStuMsg(o){
   return 'السلام عليكم ورحمة الله\nمدارس أجيال الخفجي الأهلية\nالطالب: ' + o.name + '\n' +
          'المتبقي عليه: ' + money(o.rest) + ' ريال\nنرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
 }
+/* تاريخ آخر سداد للطالب من السندات — للفلتر الجماعي في الطابور */
+function wqLastPay(ser){
+  var last = '';
+  ((M && M.payBySer && M.payBySer[ser]) || []).forEach(function(p){
+    var d = String(p.date || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > last) last = d;
+  });
+  return last;
+}
 function wqEntries(){
   var out = [];
   if (TOP_SUB === 'g'){
     gtRows().forEach(function(r){
       var n = waNumber(r.mob);
-      if (n) out.push({ k: r.gno, name: r.name || 'ولي أمر', phone: n, amt: r.tot, msg: gtMsg(r) });
+      if (n) out.push({ k: r.gno, name: r.name || 'ولي أمر', phone: n, amt: r.tot,
+                        last: String(r.lastD || '').slice(0, 10), msg: gtMsg(r) });
     });
   } else {
     var list = (TOP_SUB === 'a') ? amtRows()
@@ -1803,7 +1827,8 @@ function wqEntries(){
           .sort(function(a, b){ return b.rest - a.rest; });
     list.forEach(function(s){
       var n = s.phone || waNumber(s.mobil);
-      if (n) out.push({ k: s.ser, name: s.name, phone: n, amt: s.rest, msg: wqStuMsg(s) });
+      if (n) out.push({ k: s.ser, name: s.name, phone: n, amt: s.rest,
+                        last: wqLastPay(s.ser), msg: wqStuMsg(s) });
     });
   }
   return out;
@@ -1815,6 +1840,8 @@ function openQueue(){
     if (sv){
       WQ.list = sv.list; WQ.i = sv.i || 0; WQ.started = !!sv.started;
       WQ.stopped = true; WQ.resumed = true;
+      /* طابور محفوظ من نسخة قديمة: نكمّل تاريخ آخر سداد لو ناقص */
+      WQ.list.forEach(function(e){ if (e.last === undefined) e.last = wqLastPay(e.k); });
     } else {
       WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
       WQ.stopped = false; WQ.resumed = false;
@@ -1934,6 +1961,112 @@ function wqBarHtml(){
   if (!done && !WQ.stopped && !wqLockFresh()) h += '<button class="wqstop" onclick="wqStop()">إيقاف الطابور الآمن</button>';
   return h;
 }
+/* ===== حذف جماعي من الطابور المتبقي (مش من القائمة الأصلية) ===== */
+var WQ_NUM = '', WQ_DATE = '', WQ_DMSG = '', WQ_CONF = null, WQ_LAST = '';
+function wqNumType(v){
+  WQ_NUM = String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 9);
+  WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
+  var m = document.getElementById('wqdmsg'); if (m) m.style.display = 'none';
+}
+function wqDateType(v){
+  var txt = dateMask(v);
+  var el = document.activeElement;
+  if (el && el.id === 'wqdate' && el.value !== txt) el.value = txt;
+  WQ_DATE = txt; WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
+  var m = document.getElementById('wqdmsg'); if (m) m.style.display = 'none';
+}
+function wqDatePick(v){
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)){
+    WQ_DMSG = 'لم يتم اختيار تاريخ.'; renderQueue(); return;
+  }
+  WQ_DATE = v.split('-').reverse().join('/');
+  WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
+  renderQueue();
+}
+function wqAmtPred(){
+  var n = Number(String(WQ_NUM).replace(/[^0-9]/g, ''));
+  if (!(n > 0)) return null;
+  return function(e){ return Number(e.amt) < n; };
+}
+function wqDatePred(){
+  var iso = recParse(WQ_DATE);
+  if (!iso) return null;
+  return function(e){ var d = String(e.last || '').slice(0, 10); return !!d && d >= iso; };
+}
+function wqConfirm(kind){
+  var pred = kind === 'num' ? wqAmtPred() : wqDatePred();
+  if (!pred){
+    WQ_DMSG = (kind === 'num')
+      ? 'اكتب مبلغًا صحيحًا أولًا.'
+      : ((WQ_DATE.length < 10)
+          ? 'اكتب التاريخ بالشكل يوم/شهر/سنة، مثال 01/12/2026، أو اختره من التقويم.'
+          : 'تاريخ غير صحيح — اكتبه بالشكل يوم/شهر/سنة، أو اختره من التقويم.');
+    WQ_CONF = null; renderQueue(); return;
+  }
+  var n = 0, keep = 0;
+  WQ.list.forEach(function(e){ if (pred(e)) n++; else keep++; });
+  WQ_LAST = ''; WQ_DMSG = '';
+  if (!n){
+    WQ_CONF = null;
+    WQ_DMSG = (kind === 'num')
+      ? 'لا يوجد في الطابور من مبلغه أقل من هذا الرقم.'
+      : 'لا يوجد في الطابور من سدّد في هذا التاريخ أو بعده.';
+    renderQueue(); return;
+  }
+  WQ_CONF = { kind: kind, n: n, keep: keep };
+  renderQueue();
+}
+function wqCancelConf(){ WQ_CONF = null; WQ_LAST = ''; renderQueue(); }
+function wqApplyConf(){
+  if (!WQ_CONF) return;
+  var pred = WQ_CONF.kind === 'num' ? wqAmtPred() : wqDatePred();
+  if (!pred) return;
+  var kept = [], removed = 0, shift = 0;
+  WQ.list.forEach(function(e, idx){
+    if (pred(e)){ removed++; if (idx < WQ.i) shift++; }
+    else kept.push(e);
+  });
+  WQ.list = kept;
+  WQ.i = Math.max(0, WQ.i - shift);
+  if (WQ.i > WQ.list.length) WQ.i = WQ.list.length;
+  WQ_CONF = null;
+  if (!WQ.list.length){
+    wqDropQueue();
+    WQ.i = 0; WQ.started = false; WQ.stopped = false;
+    WQ_LAST = 'تم حذف ' + removed + ' رسالة — الطابور فارغ الآن، ويمكنك بناء طابور جديد من القائمة الحالية.';
+  } else {
+    wqSaveQueue();
+    WQ_LAST = 'تم حذف ' + removed + ' رسالة من الطابور — الباقي ' + WQ.list.length + ' رسالة.';
+  }
+  renderQueue(); renderPane();
+}
+function wqToolsHtml(){
+  var h = '<div class="wqcard">';
+  h += '<div class="wqhead"><b>حذف جماعي من الطابور</b></div>';
+  h += '<div class="wqsub">الحذف يقع على ما تبقّى في الطابور فقط، ولا يغيّر القائمة الأصلية.</div>';
+  h += '<div class="wqtool"><div class="wqlab">احذف من الطابور من لديه مبلغ أقل من</div>'
+     + '<div class="wqline">'
+     + '<input class="wqin" id="wqnum" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="مثال: 1000" value="' + esc(WQ_NUM) + '" oninput="wqNumType(this.value)">'
+     + '<button class="wqbtn" onclick="wqConfirm(\'num\')">تطبيق</button>'
+     + '</div></div>';
+  h += '<div class="wqtool"><div class="wqlab">احذف من الطابور من سدّد من تاريخ</div>'
+     + '<div class="wqline">'
+     + '<input class="wqin" id="wqdate" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(WQ_DATE) + '" oninput="wqDateType(this.value)">'
+     + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(recParse(WQ_DATE)) + '" onchange="wqDatePick(this.value)"></label>'
+     + '<button class="wqbtn" onclick="wqConfirm(\'date\')">تطبيق</button>'
+     + '</div></div>';
+  if (WQ_DMSG) h += '<div class="wqwarn" id="wqdmsg">' + esc(WQ_DMSG) + '</div>';
+  if (WQ_CONF){
+    h += '<div class="wqconf">سيُحذف من الطابور ' + WQ_CONF.n + ' رسالة — يبقى ' + WQ_CONF.keep + ' رسالة.</div>';
+    h += '<div class="wqline" style="margin-top:8px">'
+       + '<button class="wqok" onclick="wqApplyConf()">تأكيد الحذف</button>'
+       + '<button class="wqno" onclick="wqCancelConf()">إلغاء</button>'
+       + '</div>';
+  }
+  if (WQ_LAST) h += '<div class="wqsub" style="color:#2dd4bf">' + esc(WQ_LAST) + '</div>';
+  h += '</div>';
+  return h;
+}
 function renderQueue(){
   var box = document.getElementById('wq');
   if (!box) return;
@@ -1948,6 +2081,8 @@ function renderQueue(){
     h += '<button class="wqnew" onclick="wqNewQueue()">حذف الطابور المحفوظ وبدء طابور جديد من القائمة الحالية</button>';
   }
   h += '</div>';
+
+  if (WQ.list.length && !done) h += wqToolsHtml();
 
   h += '<div class="wqcard">';
   h += '<div class="wqsub">' + WQ.list.length + ' رسالة في الطابور — راجع القائمة واحذف من لا ترغب في مراسلته.</div>';
