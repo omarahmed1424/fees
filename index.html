@@ -3207,11 +3207,14 @@ function toggleGrades(i){
 var TOP_SUB = 'g';
 function setTopSub(k){ TOP_SUB = k; renderPane(); }
 function paneTop(){
-  var h = '<div class="tabs">'
-        + '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>'
-        + '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>'
-        + '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>'
-        + '</div>';
+  if (TOP_SUB === 'g' && !hasPerm('guardians')) TOP_SUB = hasPerm('late') ? 's' : 'a';
+  if (TOP_SUB === 's' && !hasPerm('late')) TOP_SUB = hasPerm('guardians') ? 'g' : 'a';
+  if (TOP_SUB === 'a' && !hasPerm('amount')) TOP_SUB = hasPerm('late') ? 's' : 'g';
+  var h = '<div class="tabs">';
+  if (hasPerm('guardians')) h += '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>';
+  if (hasPerm('late')) h += '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>';
+  if (hasPerm('amount')) h += '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>';
+  h += '</div>';
   h += '<div class="wqtop"><button class="iconbtn" onclick="openQueue()">طابور آمن</button>'
      + '<span class="mt" id="wqtopc">' + wqTopText() + '</span></div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
