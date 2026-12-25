@@ -283,6 +283,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chip.tel{color:#93c5fd;border-color:#1e3a5f;background:#12243a;text-decoration:none}
   /* طالب مش في المدرسة (متخرج / سحب ملف / منقطع): أصفر واضح على الخلفية الغامقة */
   .chip.st{color:#fde68a;border-color:#7a5a10;background:rgba(250,204,21,.14);font-weight:800}
+  .subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 2px 4px;
+    padding-top:12px;border-top:1px solid var(--line);font-weight:800;font-size:12.5px;color:var(--ink)}
   .stu-out{color:#facc15 !important}
   .arow.outrow{border-right:3px solid #facc15;padding-right:8px}
   #gate{position:fixed;inset:0;z-index:99;background:linear-gradient(180deg,#0b1220,#0e1626);
@@ -2467,6 +2469,13 @@ function gtSortChip(k, label){
     '" onclick="setGTSort(\'' + k + '\')">' + label + '</span>';
 }
 
+/* طلاب بدون رقم ولي أمر: مش داخلين في أي مجموعة ولي أمر، وعليهم متبقي.
+   بيتحسبوا من الداتا كل مرة، وأول ما الرقم يتعبّى في الأكسس يختفوا لوحدهم. */
+function noGuardianLate(){
+  return (M && M.students ? M.students : []).filter(function(s){ return !s.gno && s.rest > 0.5; })
+    .sort(function(a, b){ return b.rest - a.rest; });
+}
+
 function paneTopGuardian(){
   var rows = gtRows();
   if (!rows.length) return '<div class="empty">لا يوجد متأخرات.</div>';
@@ -2494,6 +2503,22 @@ function paneTopGuardian(){
     b += waAnchor(waNumber(r.mob), gtMsg(r));
     b += '</div>';
   });
+  /* قسم مستقل: طلاب رقم ولي أمرهم فاضي وعليهم متبقي. مش بيتحسبوا كولي أمر
+     ولا بيدخلوا في أرقام العنوان فوق. */
+  var noG = noGuardianLate();
+  if (noG.length){
+    var nTot = 0;
+    noG.forEach(function(x){ nTot += x.rest; });
+    b += '<div class="subhead"><span>طلاب بدون رقم ولي أمر</span><span class="chip bad">' + noG.length + ' طالب · ' + moneyH(nTot) + '</span></div>';
+    b += '<div class="mt" style="margin:0 2px 8px;font-size:11px;line-height:1.6">مش محسوبين في عدد أولياء الأمور فوق، ومجموعهم داخل إجمالي المتبقي في الرئيسية.</div>';
+    noG.forEach(function(x){
+      b += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
+      b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>';
+      b += '<div class="mt">كود ' + esc(x.ser) + ' \u00b7 بدون رقم ولي أمر' + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div></div>';
+      b += '<div class="amt money">' + moneyH(x.rest) + '</div>';
+      b += '</div>';
+    });
+  }
   h += foldBody('gtop', b);
   return h + '</div>';
 }
@@ -2804,6 +2829,23 @@ function accItem(key, title, html){
 var RTAB = 'fees';
 function setRTab(id){ RTAB = id; renderPane(); }
 
+/* تقرير صغير: طلاب بدون رقم ولي أمر (الكود والاسم والمتبقي) */
+function reportNoGuardian(){
+  var list = noGuardianLate();
+  if (!list.length) return '<div class="empty">كل الطلاب لهم رقم ولي أمر.</div>';
+  var tot = 0;
+  var h = '<div class="rwide"><div class="rcwrap"><table class="rc"><thead><tr>'
+        + '<th>الكود</th><th>اسم الطالب</th><th>المتبقي</th></tr></thead><tbody>';
+  list.forEach(function(s){
+    tot += s.rest;
+    h += '<tr><td class="money">' + esc(s.ser) + '</td><td class="nm">' + esc(s.name) + '</td>'
+       + '<td class="money">' + money(s.rest) + '</td></tr>';
+  });
+  h += '</tbody></table></div></div>';
+  h += '<div class="nums" style="margin-top:8px"><span>' + list.length + ' طالب · المجموع <b class="money">' + moneyH(tot) + '</b></span></div>';
+  return h;
+}
+
 function paneReports(){
   var h = '<div class="tabs">'
         + '<div class="tab ' + (RTAB === 'fees' ? 'on' : '') + '" onclick="setRTab(\'fees\')">الرسوم</div>'
@@ -2814,6 +2856,7 @@ function paneReports(){
   return h
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
+    + accItem('nog', 'طلاب بدون رقم ولي أمر', reportNoGuardian())
     + accItem('cmp', 'مقارنة بالشهر اللي فات', reportCompare())
     + accItem('pay', 'أنواع السداد', reportPayTypes())
     + accItem('months', 'السداد حسب الشهر', reportMonths())
