@@ -1012,7 +1012,7 @@ var API = 'https://script.google.com/macros/s/AKfycbzrG5bH5sX3f4qHKY8qhOEIvQT6tG
 var JN = 0;
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
-var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],
+var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],
   ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],
   ['users','شاشة المستخدمين']];
@@ -1265,7 +1265,7 @@ function hasPerm(k){
   if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
-var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', emp:'employees',
+var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
 function allowedTab(id){ var k = TABS_PERM[id]; return !k || hasPerm(k); }
 function firstAllowedTab(){
@@ -1275,6 +1275,19 @@ function firstAllowedTab(){
 }
 function explicitPerm(k){ return PERMS.indexOf('all') >= 0 || PERMS.indexOf(k) >= 0; }
 function seesStudents(){ return explicitPerm('stages') || explicitPerm('late') || explicitPerm('guardians') || explicitPerm('amount') || explicitPerm('payments'); }
+/* علامات الشيت: etesal = «مسموح بالاتصال به»، madeum = «مدعوم». الفراغ = الأصل (مسموح) */
+function flagOn(v){
+  var t = String(v == null ? '' : v).trim().toLowerCase();
+  if (!t) return false;
+  return !(t === 'false' || t === '0' || t === 'لا' || t === 'خطأ' || t === 'no' || t === 'off');
+}
+function allowedContact(s){
+  if (!s || !s.raw) return true;
+  var v = s.raw['etesal'];
+  if (v === undefined || v === null || String(v).trim() === '') return true;
+  return flagOn(v);
+}
+function isSupported(s){ return !!(s && s.raw && flagOn(s.raw['madeum'])); }
 function applyChrome(){
   var q = document.querySelector('.search');
   if (q) q.style.display = seesStudents() ? '' : 'none';
@@ -1880,6 +1893,7 @@ function openStatement(ser){
 function waStatement(ser){
   var s = M && M.bySer[ser];
   if (!s) return;
+  if (!allowedContact(s)){ alert('غير مسموح بالاتصال بهذا الطالب.'); return; }
   var n = s.phone || waNumber(s.mobil);
   var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
@@ -2050,6 +2064,8 @@ function wqEntries(){
   var out = [];
   if (TOP_SUB === 'g'){
     gtRows().forEach(function(r){
+      var kids = (M.students || []).filter(function(s){ return s.gno === r.gno; });
+      if (kids.length && !kids.some(allowedContact)) return;   /* كل طلابه غير مسموح بالاتصال */
       var n = waNumber(r.mob);
       if (n) out.push({ k: r.gno, name: r.name || 'ولي أمر', phone: n, amt: r.tot,
                         last: String(r.lastD || '').slice(0, 10), msg: gtMsg(r) });
@@ -2059,6 +2075,7 @@ function wqEntries(){
       : (M.students || []).filter(function(s){ return s.rest > 0.5; })
           .sort(function(a, b){ return b.rest - a.rest; });
     list.forEach(function(s){
+      if (!allowedContact(s)) return;            /* غير المسموح بالاتصال بهم: مستثنى دائمًا */
       var n = s.phone || waNumber(s.mobil);
       if (n) out.push({ k: s.ser, name: s.name, phone: n, amt: s.rest,
                         last: wqLastPay(s.ser), msg: wqStuMsg(s) });
@@ -2390,9 +2407,12 @@ function wqPaint(){
 }
 function wqTopText(){
   var n = wqSent(), pl = wqPauseLeft();
+  var ex = 0;
+  (M && M.students || []).forEach(function(s){ if (!allowedContact(s)) ex++; });
   if (n >= WQ_CAP) return 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · انتهى حد اليوم';
   var t = 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · الدفعة ' + wqBatch() + ' من ' + WQ_BATCHES;
   if (pl > 0) t += ' · متوقف ' + wqClock(pl);
+  if (ex > 0) t += ' · مستثنى من الاتصال ' + ex;
   return t;
 }
 function wqRefreshTop(){
@@ -2547,7 +2567,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' طلاب) وتحتسب ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad');
   if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
@@ -2557,7 +2577,9 @@ function renderDash(){
   if (hasPerm('late') || hasPerm('guardians') || hasPerm('amount')) {
     h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قوائم المتأخرين</div>';
   }
-  if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
+  if (hasPerm('supported')) h += '<div class="tab ' + (TAB==='sup'?'on':'') + '" onclick="setTab(\'sup\')"><img class="tbic" src="school-logo.png" alt="">المدعومون</div>';
+  if (hasPerm('nocontact')) h += '<div class="tab ' + (TAB==='nocont'?'on':'') + '" onclick="setTab(\'nocont\')"><img class="tbic" src="school-logo.png" alt="">غير المسموح بالاتصال بهم</div>';
+  if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
   if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
@@ -2579,6 +2601,8 @@ function renderPane(){
   var p = document.getElementById('pane');
   if (!p) return;
   if (TAB === 'schools') p.innerHTML = paneSchools();
+  else if (TAB === 'sup') p.innerHTML = paneSupported();
+  else if (TAB === 'nocont') p.innerHTML = paneNoContact();
   else if (TAB === 'top'){ p.innerHTML = paneTop(); if (TOP_SUB === 'a') renderAmtList(); }
   else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
@@ -3522,6 +3546,49 @@ function statusInGroup(name, grp){
   return false;
 }
 
+/* ===== المدعومون: تجميع فقط من علامة «مدعوم» في شيت الطلاب ===== */
+function supRows(){
+  return (M.students || []).filter(isSupported).sort(function(a, b){ return (b.rest || 0) - (a.rest || 0); });
+}
+function paneSupported(){
+  var list = supRows();
+  var h = '<div class="card">';
+  var tot = 0; list.forEach(function(s){ tot += (s.rest > 0.5 ? s.rest : 0); });
+  h += foldHead('sup1', 'المدعومون<small>' + list.length + ' ' + stuWord(list.length) + ' · إجمالي المتبقي ' + moneyH(tot) + '</small>');
+  if (!list.length) return h + '<div class="empty">لا يوجد طلاب عليهم علامة «مدعوم».</div></div>';
+  h += '<div class="rlist">';
+  list.forEach(function(s){
+    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div><div class="nm">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
+    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+  });
+  h += '</div>';
+  var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
+  h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(tot) + '</span></div>';
+  h += '</div>';
+  return h;
+}
+/* ===== غير المسموح بالاتصال بهم: كل من علامة «مسموح بالاتصال به» متشالة ===== */
+function noContactRows(){
+  return (M.students || []).filter(function(s){ return !allowedContact(s); })
+    .sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
+}
+function paneNoContact(){
+  var list = noContactRows();
+  var h = '<div class="card">';
+  h += foldHead('nc1', 'غير المسموح بالاتصال بهم<small>' + list.length + ' ' + stuWord(list.length) + '</small>');
+  if (!list.length) return h + '<div class="empty">لا يوجد طلاب متشالة منهم علامة «مسموح بالاتصال به».</div></div>';
+  h += '<div class="rlist">';
+  list.forEach(function(s){
+    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div><div class="nm">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
+    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
 function paneStatus(grp){
   var src = (grp === 'out') ? (M.statusesOut || []) : (M.statuses || []);
   var bySrc = (grp === 'out') ? (M.byStatusOut || {}) : (M.byStatus || {});
