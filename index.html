@@ -2002,7 +2002,15 @@ function wqDatePred(){
 /* الفلتر الفعلي: المبلغ وحده، التاريخ وحده، أو الاثنان معًا (AND) */
 function wqPred(){
   var pa = wqAmtPred(), pd = wqDatePred();
+  var numTyped = String(WQ_NUM || '').replace(/[^0-9]/g, '').length > 0;
+  var dateTyped = String(WQ_DATE || '').replace(/[^0-9]/g, '').length > 0;
   var amtTxt = 'المبلغ أقل من ' + moneyH(Number(String(WQ_NUM).replace(/[^0-9]/g, '')));
+  if (numTyped && !pa) return { err: 'اكتب مبلغًا أكبر من صفر.' };
+  if (dateTyped && !pd){
+    return { err: (WQ_DATE.length < 10)
+      ? 'أكمل التاريخ بالشكل يوم/شهر/سنة، مثال 01/12/2026، أو اختره من التقويم.'
+      : 'تاريخ غير صحيح — اكتبه بالشكل يوم/شهر/سنة، أو اختره من التقويم.' };
+  }
   if (WQ_AND){
     if (!pa || !pd) return { err: 'حدّد المبلغ والتاريخ معًا عند اختيار «بالاتنين معًا».' };
     return { fn: function(e){ return pa(e) && pd(e); }, txt: amtTxt + ' وسدّد من ' + WQ_DATE };
