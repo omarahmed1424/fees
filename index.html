@@ -2641,6 +2641,9 @@ function doPdf(lbl){
 
 /* كارت بيتقفل: العنوان والإجمالي ظاهرين، والتفاصيل بتتفتح بالضغط — مقفول في الأول */
 var FOLD = {};
+/* كروت القوائم: مفتوحة افتراضيًا، والضغط على العنوان يطويها ويفتحها */
+var FOLD_OPEN = { sup1: 1, nc1: 1, ex1: 1, ek1: 1 };
+function foldOn(id){ return (FOLD[id] === undefined) ? !!FOLD_OPEN[id] : !!FOLD[id]; }
 function toggleFold(id){
   FOLD[id] = !FOLD[id];
   var b = document.getElementById('fold_' + id);
@@ -2649,13 +2652,13 @@ function toggleFold(id){
   if (m){ m.textContent = FOLD[id] ? '\u2212' : '+'; m.className = 'pm' + (FOLD[id] ? ' on' : ''); }
 }
 function foldHead(id, html){
-  var on = !!FOLD[id];
+  var on = foldOn(id);
   return '<div class="fhead" onclick="toggleFold(\'' + id + '\')">' +
          '<span class="ft">' + html + '</span>' +
          '<span class="pm' + (on ? ' on' : '') + '" id="pm_' + id + '">' + (on ? '\u2212' : '+') + '</span></div>';
 }
 function foldBody(id, html){
-  var on = !!FOLD[id];
+  var on = foldOn(id);
   return '<div class="fbody" id="fold_' + id + '" style="display:' + (on ? 'block' : 'none') + '">' + html + '</div>';
 }
 
@@ -3713,16 +3716,17 @@ function paneSupported(){
   var tot = 0; list.forEach(function(s){ tot += (s.rest > 0.5 ? s.rest : 0); });
   h += foldHead('sup1', 'المدعومون<small>' + list.length + ' ' + stuWord(list.length) + ' · إجمالي المتبقي ' + moneyH(tot) + '</small>');
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب عليهم علامة «مدعوم».</div></div>';
-  h += '<div class="rlist">';
+  var b = '<div class="rlist">';
   list.forEach(function(s){
-    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div><div class="nm">' + esc(s.name) + '</div>';
-    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
-    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
+    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
-  h += '</div>';
+  b += '</div>';
   var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
-  h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(tot) + '</span></div>';
+  b += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(tot) + '</span></div>';
+  h += foldBody('sup1', b);
   h += '</div>';
   return h;
 }
@@ -3736,14 +3740,16 @@ function paneNoContact(){
   var h = '<div class="card">';
   h += foldHead('nc1', 'غير المسموح بالاتصال بهم<small>' + list.length + ' ' + stuWord(list.length) + '</small>');
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب متشالة منهم علامة «مسموح بالاتصال به».</div></div>';
-  h += '<div class="rlist">';
+  var b = '<div class="rlist">';
   list.forEach(function(s){
-    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div><div class="nm">' + esc(s.name) + '</div>';
-    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
-    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
+    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
-  h += '</div></div>';
+  b += '</div>';
+  h += foldBody('nc1', b);
+  h += '</div>';
   return h;
 }
 /* ===== المعفيون من سداد الرسوم: علامة «معفي» في عمود «حالة السداد» في شيت الطلاب ===== */
@@ -3757,16 +3763,17 @@ function paneExempt(){
   var h = '<div class="card">';
   h += foldHead('ex1', 'المعفيون من سداد الرسوم<small>' + list.length + ' ' + stuWord(list.length) + '</small>');
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب عليهم علامة «معفي» في حالة السداد.</div></div>';
-  h += '<div class="rlist">';
+  var b = '<div class="rlist">';
   list.forEach(function(s){
-    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div><div class="nm">' + esc(s.name) + '</div>';
-    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + '</div></div>';
-    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + '</div></div>';
+    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
-  h += '</div>';
+  b += '</div>';
   var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
-  h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(0) + '</span></div>';
+  b += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(0) + '</span></div>';
+  h += foldBody('ex1', b);
   h += '</div>';
   return h;
 }
@@ -3792,17 +3799,18 @@ function paneEmpKids(){
   var tot = 0; list.forEach(function(x){ tot += (x.s.rest > 0.5 ? x.s.rest : 0); });
   h += foldHead('ek1', 'أبناء الموظفين<small>' + list.length + ' ' + stuWord(list.length) + ' · إجمالي المتبقي ' + moneyH(tot) + '</small>');
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب مرتبطون بأرقام الموظفين.</div></div>';
-  h += '<div class="rlist">';
+  var b = '<div class="rlist">';
   list.forEach(function(x){
     var s = x.s, e = x.e;
-    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div><div class="nm">' + esc(s.name) + '</div>';
-    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</div></div>';
-    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</div></div>';
+    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
-  h += '</div>';
+  b += '</div>';
   var tq = 0, tp = 0; list.forEach(function(x){ tq += x.s.req || 0; tp += x.s.paid || 0; });
-  h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(tot) + '</span></div>';
+  b += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(tot) + '</span></div>';
+  h += foldBody('ek1', b);
   h += '</div>';
   return h;
 }
