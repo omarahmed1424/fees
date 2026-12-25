@@ -2000,11 +2000,19 @@ function wqDatePred(){
   return function(e){ var d = String(e.last || '').slice(0, 10); return !!d && d >= iso; };
 }
 /* الفلتر الفعلي: المبلغ وحده، التاريخ وحده، أو الاثنان معًا (AND) */
+/* الحقلان معًا بدون تحديد الخيار = الحذف متوقف */
+function wqBlockMsg(){
+  var numTyped = String(WQ_NUM || '').replace(/[^0-9]/g, '').length > 0;
+  var dateTyped = String(WQ_DATE || '').replace(/[^0-9]/g, '').length > 0;
+  if (numTyped && dateTyped && !WQ_AND) return 'اختر «بالاتنين معًا» أو امسح أحد الحقلين.';
+  return '';
+}
 function wqPred(){
   var pa = wqAmtPred(), pd = wqDatePred();
   var numTyped = String(WQ_NUM || '').replace(/[^0-9]/g, '').length > 0;
   var dateTyped = String(WQ_DATE || '').replace(/[^0-9]/g, '').length > 0;
   var amtTxt = 'المبلغ أقل من ' + moneyH(Number(String(WQ_NUM).replace(/[^0-9]/g, '')));
+  if (numTyped && dateTyped && !WQ_AND) return { err: 'اختر «بالاتنين معًا» أو امسح أحد الحقلين.' };
   if (numTyped && !pa) return { err: 'اكتب مبلغًا أكبر من صفر.' };
   if (dateTyped && !pd){
     return { err: (WQ_DATE.length < 10)
@@ -2016,11 +2024,9 @@ function wqPred(){
     return { fn: function(e){ return pa(e) && pd(e); }, txt: amtTxt + ' وسدّد من ' + WQ_DATE };
   }
   if (!pa && !pd) return { err: 'اكتب مبلغًا أو تاريخًا أولًا.' };
-  if (pa && pd) return { fn: function(e){ return pa(e) || pd(e); }, txt: amtTextOr(amtTxt) };
   if (pa) return { fn: pa, txt: amtTxt };
   return { fn: pd, txt: 'سدّد من ' + WQ_DATE };
 }
-function amtTextOr(amtTxt){ return amtTxt + ' أو سدّد من ' + WQ_DATE; }
 function wqPreview(){
   var r = wqPred();
   if (r.err){ WQ_DMSG = r.err; WQ_CONF = null; renderQueue(); return; }
@@ -2073,17 +2079,20 @@ function wqToolsHtml(){
      + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(recParse(WQ_DATE)) + '" onchange="wqDatePick(this.value)"></label>'
      + '</div></div>';
   h += '<label class="wqchk"><input type="checkbox"' + (WQ_AND ? ' checked' : '') + ' onchange="wqSetAnd(this.checked)"> بالاتنين معًا</label>';
+  var blk = wqBlockMsg();
   h += '<div class="wqsub">' + (WQ_AND ? 'يُحذف من ينطبق عليه الفلتران معًا.'
-        : 'بدون تحديد «بالاتنين معًا»: يُحذف من ينطبق عليه أي من الفلترين.') + '</div>';
+        : 'حقل واحد يعمل لوحده. وإذا امتلأ الحقلان ولم تحدد الخيار، يتوقف الحذف حتى تحدد «بالاتنين معًا» أو تمسح أحدهما.') + '</div>';
   h += '<div class="wqline" style="margin-top:8px">'
-     + '<button class="wqbtn" style="flex:1;padding:11px" onclick="wqPreview()">معاينة الحذف</button>'
+     + '<button class="wqbtn" style="flex:1;padding:11px' + (blk ? ';opacity:.45' : '') + '"'
+     + (blk ? ' disabled' : ' onclick="wqPreview()"') + '>معاينة الحذف</button>'
      + '</div>';
+  if (blk) h += '<div class="wqwarn">' + esc(blk) + '</div>';
   if (WQ_DMSG) h += '<div class="wqwarn" id="wqdmsg">' + esc(WQ_DMSG) + '</div>';
   if (WQ_CONF){
     h += '<div class="wqconf">سيُحذف من الطابور ' + WQ_CONF.n + ' رسالة — يبقى ' + WQ_CONF.keep + ' رسالة.<br>'
        + 'الفلتر: ' + esc(WQ_CONF.txt) + '</div>';
     h += '<div class="wqline" style="margin-top:8px">'
-       + '<button class="wqok" onclick="wqApplyConf()">تأكيد الحذف</button>'
+       + '<button class="wqok"' + (wqBlockMsg() ? ' disabled style="opacity:.45"' : ' onclick="wqApplyConf()"') + '>تأكيد الحذف</button>'
        + '<button class="wqno" onclick="wqCancelConf()">إلغاء</button>'
        + '</div>';
   }
