@@ -1082,13 +1082,13 @@ function submitPass(){
   serverLogin(h, function(ok, why){
     if (!ok){
       btn.disabled = false; btn.textContent = 'دخول';
-      if (why === 'bad') err.textContent = 'كلمة المرور غلط';
+      if (why === 'bad') err.textContent = 'كلمة المرور غير صحيحة';
       else if (why === 'slow') err.textContent = 'محاولات متعددة — انتظر قليلًا ثم أعد المحاولة';
       else if (why === 'timeout') err.textContent = 'تأخّر رد الخادم — أعد المحاولة بعد لحظات';
       else err.textContent = 'لا يوجد اتصال بالخادم — تحقّق من الإنترنت وأعد المحاولة';
       return;
     }
-    err.textContent = 'بجيب البيانات… (بتاخد شوية على النت البطيء)';
+    err.textContent = 'جارٍ تحميل البيانات… (قد يستغرق بعض الوقت على الشبكة البطيئة)';
     fetchData(function(state, d){
       btn.disabled = false; btn.textContent = 'دخول';
       err.textContent = '';
@@ -4065,7 +4065,7 @@ function fval(s, key, isMoney, isTel){
     var mv = s.raw ? s.raw['madeum'] : undefined;
     if (mv == null || String(mv).trim() === '') return '';
     var on = ['true','1','-1','نعم'].indexOf(String(mv).trim().toLowerCase()) >= 0;
-    return on ? 'نعم — الدولة / جهة العمل' : 'لا — بيسدد بنفسه';
+    return on ? 'نعم — الدولة / جهة العمل' : 'لا — يسدّد بنفسه';
   }
   if (key === 'driver_code'){
     var dv = s.raw ? s.raw['driver_code'] : undefined;
