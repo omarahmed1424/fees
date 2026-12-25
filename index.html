@@ -1076,6 +1076,17 @@ function lgN(dot, label, n){
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+/* رقم هوية ولي الأمر: نوحّد الأرقام العربية واللاتينية ونشيل المسافات والشرطات،
+   عشان نفس الرقم لو اتكتب بأي طريقة يتطابق. الصفر كله معناه «مش مسجّل». */
+function normId(v){
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  s = s.replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
+       .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
+       .replace(/[^0-9]/g, '');
+  if (!s || /^0+$/.test(s)) return '';
+  return s;
+}
 
 /* زر التحديث بيجيب الصفحة نفسها من السيرفر من غير كاش (GitHub بيدي max-age=600) */
 function hardRefresh(){
@@ -1155,6 +1166,7 @@ function buildModel(d){
       phone: phoneFromRow(r, d.student.head, ['w_m','mobil','hometel','worktel']),
       raw: raw
     };
+    o.gno = normId(o.fatherNo);
     o.curGross = o.rosoom + o.bus;
     var dbDisc = rd(r, 'owner', -1);
     if (dbDisc !== undefined && String(dbDisc).trim() !== '') {
@@ -1190,6 +1202,20 @@ function buildModel(d){
     /* نفس قاعدة شريط المرحلة: خارج = حالته خارج المدارس وعليه متبقي */
     if (o.outF) { if (o.rest > 0.5) { s.outN++; s.outRest += o.rest; g.outN++; g.outRest = (g.outRest || 0) + o.rest; } }
     else { s.inN++; s.inRest += o.rest; g.inN++; g.inRest = (g.inRest || 0) + o.rest; }
+  });
+
+  /* طلاب ولي الأمر: نفس رقم الهوية = نفس ولي الأمر، حتى لو الأسماء متكتبة بشكل مختلف */
+  var gBy = {}, gName = {};
+  S.forEach(function(o){
+    if (!o.gno) return;
+    if (!gBy[o.gno]) gBy[o.gno] = [];
+    gBy[o.gno].push(o);
+  });
+  Object.keys(gBy).forEach(function(k){
+    for (var i = 0; i < gBy[k].length; i++){
+      var fn = str(gBy[k][i].raw['father_name']);
+      if (fn) { gName[k] = fn; break; }
+    }
   });
 
   var schoolList = Object.keys(schools).map(function(k){
@@ -1356,6 +1382,7 @@ function buildModel(d){
     bankName: bankN, payTypeName: payN,
     statuses: statusList, byStatus: byStatus,
     statusesOut: statusListOut, byStatusOut: byStatusOut, payTypes: payTypeList, months: monthList,
+    guardians: gBy, guardianName: gName,
     updated: String(d.meta.last || ''), counts: { s: d.student.rows.length, p: d.payment.rows.length }
   };
 }
@@ -3129,7 +3156,11 @@ function openStudent(ser){
   if (s.fatherNo) h += '<span class="chip">الرقم المدني لولي الأمر: ' + esc(s.fatherNo) + '</span>';
   h += '</div>';
   h += moneyCard(s);
-  h += '<div class="chips"><button class="iconbtn" onclick="openStatement(\'' + esc(ser) + '\')">كشف حساب</button></div>';
+  var gsib = (s.gno && M && M.guardians && M.guardians[s.gno]) ? M.guardians[s.gno] : [];
+  h += '<div class="chips"><button class="iconbtn" onclick="openStatement(\'' + esc(ser) + '\')">كشف حساب</button>';
+  /* لو ولي الأمر عليه أكثر من طالب: زر يفتح قايمتهم. طالب لوحده = مفيش زر */
+  if (gsib.length > 1) h += '<button class="iconbtn" onclick="openGuardian(\'' + esc(s.gno) + '\',\'' + esc(ser) + '\')">طلاب ولي الأمر (' + gsib.length + ')</button>';
+  h += '</div>';
   h += fieldCards(s);
   h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
   h += '<div class="pill money">' + money(sum) + '</div></div>';
@@ -3214,6 +3245,34 @@ function goHome(){
   setTab('schools');
   window.scrollTo(0, 0);
 }
+/* قايمة طلاب ولي الأمر: الاسم والكود والصف/الفصل واسم ولي الأمر، وكل طالب بيفتح بصفحته */
+function openGuardian(gid, fromSer){
+  var box = document.getElementById('student');
+  document.getElementById('home').classList.add('hidden');
+  box.classList.remove('hidden');
+  var list = (M && M.guardians && M.guardians[gid]) || [];
+  if (list.length < 2){ openStudent(fromSer || (list[0] && list[0].ser) || ''); return; }
+  var gname = (M.guardianName && M.guardianName[gid]) || '';
+  var h = '';
+  h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(fromSer || list[0].ser) + '\')">\u2039 رجوع</button>';
+  h += '<div><div class="sname">طلاب ولي الأمر</div>';
+  h += '<div class="smeta">' + (gname ? esc(gname) + ' \u00b7 ' : '') + list.length + ' طالب</div></div></div>';
+  h += '<div class="card">';
+  list.forEach(function(x, i){
+    var fn = str(x.raw && x.raw['father_name']);
+    h += '<div class="arow" onclick="openStudent(\'' + esc(x.ser) + '\')">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
+    h += '<div class="mt">' + esc(x.school) + ' \u00b7 ' + esc(x.grade) + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + '</div>';
+    h += '<div class="mt">كود ' + esc(x.ser) + (fn ? ' \u00b7 ولي الأمر: ' + esc(fn) : '') + '</div></div>';
+    h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  box.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
 function backHome(){
   document.getElementById('student').classList.add('hidden');
   document.getElementById('home').classList.remove('hidden');
