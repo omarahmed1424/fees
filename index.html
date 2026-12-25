@@ -2339,7 +2339,7 @@ function paneSchools(){
            '<div class="grow"><span class="gn">' + esc(g.name) + '</span>';
       h += '<span class="gv">متبقي ' + restHtml(g.rest) + ' · <span class="money">' + g.ratio + '%</span>' +
            '<span class="gchev">\u2039</span></span></div>';
-      h += '<div class="gc">' + lgN('#facc15','داخل المدارس', g.inN) + lgN('#f97316','خارج المدارس', g.outN) + '</div></div>';
+      h += '<div class="gc">' + lgN('#facc15','داخل المدارس', g.inN + ' ' + stuWord(g.inN)) + lgN('#f97316','خارج المدارس', g.outN + ' ' + stuWord(g.outN)) + '</div></div>';
     });
     h += '</div></div>';
   });
@@ -2374,8 +2374,23 @@ function paneTop(){
 /* حالة القيد: القيم المخزّنة هي متخرج / سحب ملف / منقطع (من جدول status) */
 function stuState(s){ return String((s && s.state) || '').trim(); }
 function isOutStu(s){ return OUT_KEYS.indexOf(stuState(s)) >= 0; }
-/* جمع العدد: 3 وأكثر = طلاب */
-function stuWord(n){ n = Number(n) || 0; return n > 2 ? 'طلاب' : 'طالب'; }
+/* قواعد العدد مع الاسم: 1 مفرد · 2 مثنى · 3-10 جمع · 11 وأكثر مفرد منصوب */
+function stuWord(n){
+  n = Number(n) || 0;
+  if (n === 1) return 'طالب';
+  if (n === 2) return 'طالبان';
+  if (n >= 3 && n <= 10) return 'طلاب';
+  if (n >= 11) return 'طالبًا';
+  return 'طالب';
+}
+function gdWord(n){
+  n = Number(n) || 0;
+  if (n === 1) return 'ولي أمر';
+  if (n === 2) return 'ولي أمران';
+  if (n >= 3 && n <= 10) return 'أولياء أمور';
+  if (n >= 11) return 'ولي أمرًا';
+  return 'ولي أمر';
+}
 
 function stChip(s){ var k = stuState(s); return k ? '<span class="chip' + (isOutStu(s) ? ' st' : '') + '">' + esc(k) + '</span>' : ''; }
 
@@ -2487,7 +2502,7 @@ function paneTopGuardian(){
   var h = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
         + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا') + '</div>';
   h += '<div class="card">';
-  h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ولي أمر · ' + lateN + ' ' + stuWord(lateN) + ' · ' + moneyH(tot) + '</small>');
+  h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ' + gdWord(rows.length) + ' · ' + lateN + ' ' + stuWord(lateN) + ' · ' + moneyH(tot) + '</small>');
   /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
   var b = '';
   rows.forEach(function(r, i){
