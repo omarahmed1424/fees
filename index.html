@@ -1301,6 +1301,15 @@ function allowedContact(s){
   return flagOn(v);
 }
 function isSupported(s){ return !!(s && s.raw && flagOn(s.raw['madeum'])); }
+/* القفل على المستويين: الطالب نفسه أو ولي أمره (بأي ابن غير مسموح) */
+function guardianNoCall(s){
+  if (!s || !s.gno) return false;
+  var g = (M && M.guardians) ? M.guardians[s.gno] : null;
+  if (!g || !g.length) return false;
+  for (var i = 0; i < g.length; i++) if (!allowedContact(g[i])) return true;
+  return false;
+}
+function blockedCall(s){ return !allowedContact(s) || guardianNoCall(s); }
 function applyChrome(){
   var q = document.querySelector('.search');
   if (q) q.style.display = seesStudents() ? '' : 'none';
@@ -2089,7 +2098,7 @@ function wqEntries(){
       : (M.students || []).filter(function(s){ return s.rest > 0.5; })
           .sort(function(a, b){ return b.rest - a.rest; });
     list.forEach(function(s){
-      if (!allowedContact(s)) return;            /* غير المسموح بالاتصال بهم: مستثنى دائمًا */
+      if (blockedCall(s)) return;            /* غير المسموح بالاتصال به (أو ولي أمره): مستثنى دائمًا */
       var n = s.phone || waNumber(s.mobil);
       if (n) out.push({ k: s.ser, name: s.name, phone: n, amt: s.rest,
                         last: wqLastPay(s.ser), msg: wqStuMsg(s) });
@@ -2422,7 +2431,7 @@ function wqPaint(){
 function wqTopText(){
   var n = wqSent(), pl = wqPauseLeft();
   var ex = 0;
-  (M && M.students || []).forEach(function(s){ if (!allowedContact(s)) ex++; });
+  (M && M.students || []).forEach(function(s){ if (blockedCall(s)) ex++; });
   if (n >= WQ_CAP) return 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · انتهى حد اليوم';
   var t = 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · الدفعة ' + wqBatch() + ' من ' + WQ_BATCHES;
   if (pl > 0) t += ' · متوقف ' + wqClock(pl);
@@ -2445,7 +2454,7 @@ function waBtnGreet(o){
 }
 
 function waBtn(o, org){
-  if (!allowedContact(o)) return '<span class="wa off" onclick="event.stopPropagation();alert(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
+  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();alert(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
   var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
