@@ -2784,8 +2784,20 @@ function openAccount(code){
   var total = rows.reduce(function(a, r){ return a + r.amt; }, 0);
   var h = '';
   h += '<div class="shead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
-  h += '<div><div class="sname">' + esc(line ? line.n : ('حساب ' + code)) + '</div>';
-  h += '<div class="smeta">حساب ' + esc(code) + ' · حركات من قائمة الموازنة العامة</div></div></div>';
+  h += '<div><div class="sname">' + esc(line ? line.n : (code ? ('حساب ' + code) : 'حساب غير محدد')) + '</div>';
+  h += '<div class="smeta">' + (code ? ('حساب ' + esc(code) + ' · حركات من قائمة الموازنة العامة') : 'افتح الحساب من قائمة الموازنة العامة') + '</div></div></div>';
+  if (!code) {
+    h += '<div class="card"><div class="empty">لم يتم اختيار حساب. ارجع إلى «قائمة الموازنة العامة» واضغط على اسم الحساب.</div></div>';
+    box.innerHTML = h;
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (!line) {
+    h += '<div class="card"><div class="empty">لا يوجد حساب بهذا الرقم في قائمة الموازنة العامة.</div></div>';
+    box.innerHTML = h;
+    window.scrollTo(0, 0);
+    return;
+  }
   h += '<div class="chips"><span class="chip" id="acccnt">' + rows.length + ' حركة</span>';
   h += '<span class="chip money">' + moneyH(total) + '</span></div>';
   h += '<div class="search accsearch"><input id="aqacc" type="search" autocomplete="off" inputmode="search" '
