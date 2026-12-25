@@ -1913,14 +1913,14 @@ function wqBarHtml(){
   }
   if (!left){
     h += '<button class="wqgo" disabled>وصلت للحد اليومي — نكمل غدًا</button>';
+  } else if (WQ.stopped && !done){
+    h += '<button class="wqgo" onclick="wqResume()">متابعة الطابور من الرسالة ' + (WQ.i + 1) + '</button>';
+    h += '<div class="wqsub">الطابور متوقف — باقي ' + (WQ.list.length - WQ.i) + ' رسالة محفوظة على هذا الجهاز.</div>';
   } else if (pl > 0){
     h += '<button class="wqgo" disabled>الدفعة ' + b + ' تبدأ بعد ' + wqClock(pl) + '</button>';
     h += '<div class="wqsub">انتهت الدفعة ' + (b - 1) + ' من ' + WQ_BATCHES + ' — توقف 30 دقيقة بين الدفعات.</div>';
   } else if (done){
     h += '<div class="wqsub">انتهى الطابور — أُرسلت ' + WQ.list.length + ' رسالة.</div>';
-  } else if (WQ.stopped){
-    h += '<button class="wqgo" onclick="wqResume()">متابعة الطابور من الرسالة ' + (WQ.i + 1) + '</button>';
-    h += '<div class="wqsub">الطابور متوقف — باقي ' + (WQ.list.length - WQ.i) + ' رسالة محفوظة على هذا الجهاز.</div>';
   } else if (!WQ.started){
     h += '<button class="wqgo" onclick="wqOpenCurrent()">ابدأ الإرسال — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
     h += '<div class="wqsub">' + WQ_BATCH + ' رسائل في هذه الدفعة · فاصل ' + WQ_GAP + ' ثانية بين كل رسالة.</div>';
@@ -1931,7 +1931,7 @@ function wqBarHtml(){
     h += '<button class="wqgo" onclick="wqNext()">افتح رسالة التالي — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
     h += '<div class="wqsub">أُرسلت ' + WQ.i + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
   }
-  if (!done && !wqLockFresh()) h += '<button class="wqstop" onclick="wqStop()">إيقاف الطابور الآمن</button>';
+  if (!done && !WQ.stopped && !wqLockFresh()) h += '<button class="wqstop" onclick="wqStop()">إيقاف الطابور الآمن</button>';
   return h;
 }
 function renderQueue(){
