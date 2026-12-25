@@ -1942,7 +1942,7 @@ function renderQueue(){
   h += '<div class="wqhead"><b>طابور آمن للإرسال</b><button class="iconbtn" onclick="closeQueue()">إغلاق</button></div>';
   h += '<div class="wqwarn">الإرسال السريع المتكرر يؤدي إلى حظر الرقم — التزم بالفاصل الزمني والحد اليومي.</div>';
   h += '<div class="wqcount" id="wqcnt">' + wqCountHtml() + '</div>';
-  h += '<div class="wqnote">العدّاد محفوظ على هذا الجهاز فقط، ولا يُشارَك مع أجهزة أخرى.</div>';
+  h += '<div class="wqnote">العدّاد خاص بهذا الجهاز وهذا الرقم، ولا يُشارَك مع أجهزة أخرى.</div>';
   if (WQ.stopped && !done){
     h += '<div class="wqwarn">الطابور متوقف ومحفوظ — يمكنك المتابعة من نفس المكان في أي وقت.</div>';
     h += '<button class="wqnew" onclick="wqNewQueue()">حذف الطابور المحفوظ وبدء طابور جديد من القائمة الحالية</button>';
