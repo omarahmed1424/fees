@@ -1754,9 +1754,11 @@ var EARLY_YEAR = '3';
 function earlyPaid(){
   var tot = 0, n = 0, by = M && M.payBySer ? M.payBySer : {};
   Object.keys(by).forEach(function(ser){
+    var hit = false;
     (by[ser] || []).forEach(function(p){
-      if (String(p.year).trim() === EARLY_YEAR){ tot += p.amount; n++; }
+      if (String(p.year).trim() === EARLY_YEAR){ tot += p.amount; hit = true; }
     });
+    if (hit) n++;   /* عدد الطلاب، مش عدد السندات */
   });
   return { tot: tot, n: n };
 }
@@ -1794,7 +1796,7 @@ function renderDash(){
   var ep = earlyPaid();
   if (ep.tot > 0.5) h += '<span><span class="dot" style="background:#2dd4bf"></span>رسوم تسجيل مبكر مسدَّدة <b class="money">' + money(ep.tot) + '</b></span>';
   h += '</div>';
-  if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' سندات) وداخلة ضمن إجمالي المسدَّد</div>';
+  if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' طلاب) وتحتسب ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
   h += '<div class="tabs">';
