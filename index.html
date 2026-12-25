@@ -131,6 +131,13 @@
   .bschool .s2{font-size:11.5px;color:var(--muted)}
   .bschool .s3{font-size:11px;color:var(--muted)}
   .btitle{text-align:center;font-weight:800;font-size:14px;padding:8px 12px 2px}
+  .dfld{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);flex:1;min-width:132px}
+  .dfld span{font-weight:600}
+  .dfld input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-family:inherit;font-size:13px;direction:ltr;text-align:center}
+  .dfld input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+  .dfld input::-webkit-calendar-picker-indicator{filter:invert(.8)}
+  .dbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -401,7 +408,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;
           --green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8}
     body{background:#fff !important;color:#111 !important}
-    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot{display:none !important}
+    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot,.dbar{display:none !important}
     #student .chips,#student .stmtnote{display:none !important}
     #printhead{display:block;margin:0 0 10px}
     .hd h1{color:#e8eefc}
@@ -2117,15 +2124,31 @@ var PAY_LABELS = { '1': 'نقدي', '2': 'شيك', '3': 'تحويلات', '4': '
 
 /* آخر عمليات سداد: آخر يومين بس، الأحدث أولاً، والمجاميع زي الطبع.
    على الموبايل بتتعرض كروت (كل الحقول مقروءة)، وعلى الشاشة الكبيرة جدول زي الطبع. */
+/* المدى الافتراضي: آخر 7 أيام (النهارده و6 أيام قبله) — بيتغيّر من مربعي التاريخ */
+var REC_FROM = '', REC_TO = '';
+function recDefaults(){
+  if (!REC_TO){
+    var now = new Date();
+    REC_TO = ymdLocal(now);
+    if (!REC_FROM) REC_FROM = ymdLocal(new Date(now.getTime() - 6 * 86400000));
+  }
+  if (REC_FROM && REC_TO && REC_FROM > REC_TO){ var t = REC_FROM; REC_FROM = REC_TO; REC_TO = t; }
+}
+function setRecRange(f, t){
+  if (f) REC_FROM = f;
+  if (t) REC_TO = t;
+  if (REC_FROM && REC_TO && REC_FROM > REC_TO){ var x = REC_FROM; REC_FROM = REC_TO; REC_TO = x; }
+  renderPane();
+}
+
 function paneRecent(){
   if (!RAW || !RAW.payment || !RAW.payment.rows) return '<div class="empty">لا توجد بيانات بعد.</div>';
   var rp = reader(RAW.payment);
-  var now = new Date();
-  var d0 = ymdLocal(now), d1 = ymdLocal(new Date(now.getTime() - 86400000));
+  recDefaults();
   var rows = [];
   RAW.payment.rows.forEach(function(r){
     var d = str(rp(r, 'reciept_date', 2)).slice(0, 10);
-    if (d !== d0 && d !== d1) return;
+    if (d < REC_FROM || d > REC_TO) return;
     var ser = str(rp(r, 'student_ser', 0));
     var st = M.bySer[ser];
     rows.push({
@@ -2143,10 +2166,17 @@ function paneRecent(){
   var h = '<div class="card bcard">';
   /* بلوك الاسم اتشال من داخل الصفحة — الاسم واللوجو في الهيدر فوق، وشاشة الدخول زي ما هي */
   h += '<div class="btitle">آخر عمليات سداد الرسوم</div>';
-  h += '<div class="bdate"><span>من ' + d1.split('-').reverse().join('/') + ' إلى ' + d0.split('-').reverse().join('/') + '</span><span>' + rows.length + ' سند</span></div>';
+  h += '<div class="dbar">'
+     + '<label class="dfld"><span>من</span><input type="date" value="' + esc(REC_FROM) + '" onchange="setRecRange(this.value, null)"></label>'
+     + '<label class="dfld"><span>إلى</span><input type="date" value="' + esc(REC_TO) + '" onchange="setRecRange(null, this.value)"></label>'
+     + '</div>';
+  var headTot = 0;
+  rows.forEach(function(r){ headTot += r.amt; });
+  h += '<div class="bdate"><span>من ' + REC_FROM.split('-').reverse().join('/') + ' إلى ' + REC_TO.split('-').reverse().join('/') + '</span>'
+     + '<span>' + rows.length + ' سند · ' + money(headTot) + '</span></div>';
 
   if (!rows.length){
-    h += '<div class="empty">لا توجد عمليات سداد في آخر يومين.</div></div>';
+    h += '<div class="empty">لا توجد عمليات سداد في المدى المحدد.</div></div>';
     return h;
   }
 
