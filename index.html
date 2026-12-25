@@ -1665,7 +1665,7 @@ function tabLabel(){
     var am = { summary: 'ملخص', students: 'الطلاب', subs: 'الاشتراكات', months: 'الشهور', trainers: 'المدربون', pay: 'السداد' };
     return 'أكاديمية أجيال القيم للتدريب — ' + (am[(typeof A_TAB === 'undefined' ? '' : A_TAB)] || '');
   }
-  var sm = { schools: 'المراحل الدراسية', top: 'قائمة المتأخرين', gtop: 'قائمة المتأخرين على حسب ولي الأمر', in: 'طلاب داخل المدارس',
+  var sm = { schools: 'المراحل الدراسية', top: 'قوائم المتأخرين', gtop: 'قوائم المتأخرين', in: 'طلاب داخل المدارس',
              out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
@@ -1760,8 +1760,7 @@ function renderDash(){
   }
   h += '<div class="tabs">';
   h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
-  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قائمة المتأخرين</div>';
-  h += '<div class="tab ' + (TAB==='gtop'?'on':'') + '" onclick="setTab(\'gtop\')"><img class="tbic" src="school-logo.png" alt="">قائمة المتأخرين على حسب ولي الأمر</div>';
+  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قوائم المتأخرين</div>';
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
@@ -1785,7 +1784,7 @@ function renderPane(){
   if (!p) return;
   if (TAB === 'schools') p.innerHTML = paneSchools();
   else if (TAB === 'top') p.innerHTML = paneTop();
-  else if (TAB === 'gtop') p.innerHTML = paneTopGuardian();
+  else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
   else if (TAB === 'out') p.innerHTML = paneStatus('out');
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
@@ -2317,7 +2316,18 @@ function toggleGrades(i){
   }
 }
 
+/* قوائم المتأخرين: قايمة أولياء الأمور وقايمة الطلاب جوّه تاب واحد */
+var TOP_SUB = 'g';
+function setTopSub(k){ TOP_SUB = k; renderPane(); }
 function paneTop(){
+  var h = '<div class="tabs">'
+        + '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>'
+        + '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>'
+        + '</div>';
+  return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
+}
+
+function paneTopStudents(){
   var list = (M.students || []).filter(function(s){ return s.rest > 0.5; })
     .sort(function(a, b){ return b.rest - a.rest; });
   if (!list.length) return '<div class="empty">لا يوجد متأخرات.</div>';
@@ -2402,15 +2412,20 @@ function gtMsg(r){
   return L.join('\n');
 }
 
+function gtSortChip(k, label){
+  var on = (GT_SORT === k);
+  return '<span class="chip" style="cursor:pointer' +
+    (on ? ';border-color:#2f6fd0;color:#9dc1f5;background:rgba(47,111,208,.16)' : '') +
+    '" onclick="setGTSort(\'' + k + '\')">' + label + '</span>';
+}
+
 function paneTopGuardian(){
   var rows = gtRows();
   if (!rows.length) return '<div class="empty">لا يوجد متأخرات.</div>';
   var tot = 0, lateN = 0;
   rows.forEach(function(r){ tot += r.tot; lateN += r.late; });
-  var h = '<div class="tabs">'
-        + '<div class="tab ' + (GT_SORT === 'amt' ? 'on' : '') + '" onclick="setGTSort(\'amt\')">الأكبر مبلغًا</div>'
-        + '<div class="tab ' + (GT_SORT === 'cnt' ? 'on' : '') + '" onclick="setGTSort(\'cnt\')">الأكثر عددًا</div>'
-        + '</div>';
+  var h = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
+        + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا') + '</div>';
   h += '<div class="card">';
   h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ولي أمر · ' + lateN + ' طالب · ' + moneyH(tot) + '</small>');
   var b = '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل ولي أمر', moneyH(tot)) + '</div>';
