@@ -2387,6 +2387,21 @@ function gtRows(){
   return out;
 }
 
+/* رسالة واتساب واحدة لولي الأمر: كل طالب عليه مبلغ، وبعدها الإجمالي.
+   الطالب اللي سدّد بالكامل مش داخل الرسالة (بطلب أحمد). */
+function gtMsg(r){
+  var L = ['السلام عليكم ورحمة الله وبركاته',
+           'معك مدارس أجيال الخفجي الأهلية',
+           'المكرم: ' + (r.name || ''),
+           '',
+           'المتبقي على طلابه:'];
+  (r.lateList || []).forEach(function(x){ L.push('• ' + x.name + ' — ' + money(x.rest) + ' ريال'); });
+  L.push('الإجمالي: ' + money(r.tot) + ' ريال');
+  L.push('');
+  L.push('شاكرين تعاونكم، ونحن في خدمةكم.');
+  return L.join('\n');
+}
+
 function paneTopGuardian(){
   var rows = gtRows();
   if (!rows.length) return '<div class="empty">لا يوجد متأخرات.</div>';
@@ -2412,6 +2427,7 @@ function paneTopGuardian(){
     b += '<span>تاريخ آخر سداد <b>' + (r.lastD ? esc(r.lastD) : '—') + '</b></span>';
     b += '</div></div>';
     b += '<div class="amt money">' + moneyH(r.tot) + '</div>';
+    b += waAnchor(waNumber(r.mob), gtMsg(r));
     b += '</div>';
   });
   h += foldBody('gtop', b);
