@@ -468,6 +468,16 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   #toBot{bottom:34px}
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
+  /* الهيدر على شاشة الموبايل: العنوان في سطر، والأزرار في سطر تحته بعرض متساوي */
+  @media (max-width:640px){
+    .hd{flex-wrap:wrap;gap:8px;padding:10px 12px}
+    .hd .logo{width:34px;height:34px}
+    .hd h1{font-size:12px;line-height:1.4;white-space:normal}
+    .hd .sub{font-size:10.5px}
+    .hd > div:nth-child(2){flex:1 1 auto;min-width:0}
+    .hd .sp{display:none}
+    .hd .iconbtn{flex:1 1 0;padding:8px 4px;font-size:11.5px;min-height:34px;white-space:nowrap}
+  }
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
   #printhead{display:none}
   @media print{
