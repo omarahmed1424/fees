@@ -166,6 +166,11 @@
   #wq .wqgo{width:100%;padding:13px;border-radius:12px;border:0;background:#2dd4bf;color:#08211d;
     font-family:inherit;font-weight:700;font-size:14px}
   #wq .wqgo[disabled]{background:#243250;color:#8fa3c4}
+  #wq .wqstop{width:100%;margin-top:2px;padding:11px;border-radius:12px;border:1px solid #b91c1c;
+    background:transparent;color:#fca5a5;font-family:inherit;font-weight:700;font-size:13px}
+  #wq .wqnote{font-size:11px;line-height:1.7;color:var(--muted);margin-top:6px}
+  #wq .wqnew{background:transparent;border:0;color:#2dd4bf;font-family:inherit;font-size:11.5px;
+    text-decoration:underline;padding:4px 0}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -1700,10 +1705,11 @@ function waAnchor(num, text){
 }
 
 /* ===== طابور آمن للإرسال: 30 رسالة في اليوم على 3 دفعات =====
-   10 رسائل كل دفعة · فاصل 75 ثانية بين الرسالة والتالية · وقفة 30 دقيقة بين الدفعات ===== */
+   10 رسائل كل دفعة · فاصل 75 ثانية · وقفة 30 دقيقة بين الدفعات · إيقاف ومتابعة · نافذة واحدة فقط ===== */
 var WQ_CAP = 30, WQ_BATCH = 10, WQ_BATCHES = 3, WQ_GAP = 75, WQ_PAUSE = 1800;
-var WQ_KEY = 'fees_wa_sent_v2';
-var WQ = { list: [], i: 0, until: 0, timer: null };
+var WQ_KEY = 'fees_wa_sent_v2', WQ_QKEY = 'fees_wa_queue_v1', WQ_LKEY = 'fees_wa_lock_v1';
+var WQ_TAB = 't' + Math.random().toString(36).slice(2, 10);
+var WQ = { list: [], i: 0, until: 0, timer: null, started: false, stopped: false, resumed: false };
 
 function wqToday(){ return ymdLocal(new Date()); }
 function wqState(){
@@ -1717,7 +1723,6 @@ function wqState(){
 function wqSave(o){ try { localStorage.setItem(WQ_KEY, JSON.stringify(o)); } catch(e){} }
 function wqSent(){ return wqState().n; }
 function wqLeft(){ return Math.max(0, WQ_CAP - wqSent()); }
-/* رقم الدفعة: 1 إلى 3 */
 function wqBatch(){ return Math.min(WQ_BATCHES, Math.floor(wqSent() / WQ_BATCH) + 1); }
 function wqPauseLeft(){
   var o = wqState();
@@ -1728,6 +1733,42 @@ function wqClock(sec){
   var m = Math.floor(sec / 60), t = sec % 60;
   return m + ':' + (t < 10 ? '0' : '') + t;
 }
+/* ===== قفل النافذة الواحدة: نبضة كل ثانيتين، والقفل ينتهي لو صاحب النافذة سكت 9 ثوانٍ ===== */
+function wqLockGet(){ try { return JSON.parse(localStorage.getItem(WQ_LKEY) || 'null'); } catch(e){ return null; } }
+function wqLockMine(){ var l = wqLockGet(); return !!(l && l.id === WQ_TAB); }
+function wqLockFresh(){ var l = wqLockGet(); return !!(l && l.id !== WQ_TAB && (Date.now() - (l.ts || 0) < 9000)); }
+function wqLockClaim(){
+  var l = wqLockGet();
+  if (!l || l.id === WQ_TAB || (Date.now() - (l.ts || 0) >= 9000)){
+    try { localStorage.setItem(WQ_LKEY, JSON.stringify({ id: WQ_TAB, ts: Date.now() })); } catch(e){}
+    return true;
+  }
+  return false;
+}
+function wqLockBeat(){
+  if (wqLockMine()){ try { localStorage.setItem(WQ_LKEY, JSON.stringify({ id: WQ_TAB, ts: Date.now() })); } catch(e){} }
+}
+function wqLockFree(){
+  if (wqLockMine()){ try { localStorage.removeItem(WQ_LKEY); } catch(e){} }
+}
+setInterval(wqLockBeat, 2000);
+window.addEventListener('beforeunload', wqLockFree);
+window.addEventListener('pagehide', wqLockFree);
+
+/* ===== حفظ الطابور نفسه: يرجع من نفس المكان بعد الإيقاف أو إغلاق الصفحة ===== */
+function wqSaveQueue(){
+  if (!WQ.list.length) return;
+  try { localStorage.setItem(WQ_QKEY, JSON.stringify({ date: wqToday(), list: WQ.list, i: WQ.i, started: WQ.started })); } catch(e){}
+}
+function wqLoadQueue(){
+  try {
+    var o = JSON.parse(localStorage.getItem(WQ_QKEY) || 'null');
+    if (o && o.date === wqToday() && o.list && o.list.length && o.i < o.list.length) return o;
+  } catch(e){}
+  return null;
+}
+function wqDropQueue(){ try { localStorage.removeItem(WQ_QKEY); } catch(e){} }
+
 /* كل إرسال — فردي أو من الطابور — بيتحسب من الـ30 وبيتقفل وقت الوقفة */
 function wqTake(){
   var o = wqState();
@@ -1749,7 +1790,6 @@ function wqStuMsg(o){
   return 'السلام عليكم ورحمة الله\nمدارس أجيال الخفجي الأهلية\nالطالب: ' + o.name + '\n' +
          'المتبقي عليه: ' + money(o.rest) + ' ريال\nنرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
 }
-/* الطابور بيتبني من النتيجة المعروضة حاليًا في التاب المفتوح */
 function wqEntries(){
   var out = [];
   if (TOP_SUB === 'g'){
@@ -1769,9 +1809,19 @@ function wqEntries(){
   return out;
 }
 function openQueue(){
-  WQ.list = wqEntries();
-  if (!WQ.list.length){ alert('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); return; }
-  WQ.i = 0; WQ.until = 0;
+  var active = WQ.list.length && WQ.started && !WQ.stopped && WQ.i < WQ.list.length;
+  if (!active){
+    var sv = wqLoadQueue();
+    if (sv){
+      WQ.list = sv.list; WQ.i = sv.i || 0; WQ.started = !!sv.started;
+      WQ.stopped = true; WQ.resumed = true;
+    } else {
+      WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
+      WQ.stopped = false; WQ.resumed = false;
+      if (!WQ.list.length){ alert('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); return; }
+    }
+  }
+  WQ.until = 0;
   renderQueue();
   document.getElementById('wq').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -1783,9 +1833,34 @@ function closeQueue(){
   document.body.style.overflow = '';
   renderPane();
 }
+/* إيقاف فوري: يوقف العد التنازلي والدوران، ويحفظ الباقي، ويحرّر القفل */
+function wqStop(){
+  if (WQ.timer){ clearInterval(WQ.timer); WQ.timer = null; }
+  WQ.until = 0;
+  WQ.stopped = true;
+  wqSaveQueue();
+  wqLockFree();
+  renderQueue();
+  renderPane();
+}
+function wqResume(){
+  if (wqLockFresh()){ alert('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
+  if (!wqLockClaim()){ alert('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
+  WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
+  renderQueue();
+  wqTimerOn();
+}
+function wqNewQueue(){
+  wqDropQueue();
+  WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
+  WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
+  if (!WQ.list.length){ alert('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); renderQueue(); return; }
+  renderQueue();
+}
 function wqRemove(k){
   WQ.list = WQ.list.filter(function(e){ return e.k !== k; });
-  if (WQ.i >= WQ.list.length) WQ.i = 0;
+  if (WQ.i > WQ.list.length) WQ.i = WQ.list.length;
+  wqSaveQueue();
   renderQueue();
 }
 function wqWait(){ return Math.max(0, Math.ceil((WQ.until - Date.now()) / 1000)); }
@@ -1793,27 +1868,29 @@ function wqTimerOn(){
   if (WQ.timer) clearInterval(WQ.timer);
   WQ.timer = setInterval(wqTick, 1000);
 }
-function wqTick(){
-  wqPaint();
-  wqRefreshTop();
-}
+function wqTick(){ wqPaint(); wqRefreshTop(); }
 function wqOpenCurrent(){
   if (WQ.i >= WQ.list.length) return;
+  if (!wqLockClaim()){
+    alert('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.');
+    renderQueue(); return;
+  }
   var r = wqTake();
   if (!r.ok){ alert(r.msg); renderQueue(); return; }
   var e = WQ.list[WQ.i];
   try { window.open(waHref(e.phone, e.msg), '_blank'); } catch(err){}
+  WQ.i++;
+  WQ.started = true;
   WQ.until = Date.now() + WQ_GAP * 1000;
+  if (WQ.i >= WQ.list.length){ wqDropQueue(); wqLockFree(); }
+  else wqSaveQueue();
   renderQueue();
   wqRefreshTop();
 }
 function wqNext(){
-  if (wqWait() > 0 || wqIsPause()) return;
-  WQ.i++;
-  if (WQ.i >= WQ.list.length){ renderQueue(); return; }
+  if (wqWait() > 0 || wqIsPause() || WQ.stopped) return;
   wqOpenCurrent();
 }
-/* العدّاد: الرقم اليومي + الدفعة + العدّ التنازلي للوقفة */
 function wqCountHtml(){
   var n = wqSent(), left = wqLeft(), b = wqBatch(), pl = wqPauseLeft();
   var s = 'أرسلت اليوم <b>' + n + '</b> من ' + WQ_CAP + ' · المتبقي <b>' + left + '</b>';
@@ -1825,51 +1902,62 @@ function wqCountHtml(){
   }
   return s;
 }
-/* الشريط السفلي: الزر وحالته */
 function wqBarHtml(){
   var left = wqLeft(), wait = wqWait(), pl = wqPauseLeft(), b = wqBatch();
-  var started = WQ.until > 0 || WQ.i > 0;
   var done = WQ.i >= WQ.list.length;
   var h = '';
+  if (wqLockFresh()){
+    h += '<button class="wqgo" disabled>الطابور يعمل على نافذة أخرى</button>';
+    h += '<div class="wqsub">أوقف الطابور من النافذة الأخرى، ثم أعد المحاولة من هنا.</div>';
+    return h;
+  }
   if (!left){
     h += '<button class="wqgo" disabled>وصلت للحد اليومي — نكمل غدًا</button>';
   } else if (pl > 0){
     h += '<button class="wqgo" disabled>الدفعة ' + b + ' تبدأ بعد ' + wqClock(pl) + '</button>';
     h += '<div class="wqsub">انتهت الدفعة ' + (b - 1) + ' من ' + WQ_BATCHES + ' — توقف 30 دقيقة بين الدفعات.</div>';
-  } else if (!started){
-    h += '<button class="wqgo" onclick="wqOpenCurrent()">ابدأ الإرسال — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
-    h += '<div class="wqsub">' + WQ_BATCH + ' رسائل في هذه الدفعة · فاصل ' + WQ_GAP + ' ثانية بين كل رسالة.</div>';
   } else if (done){
     h += '<div class="wqsub">انتهى الطابور — أُرسلت ' + WQ.list.length + ' رسالة.</div>';
+  } else if (WQ.stopped){
+    h += '<button class="wqgo" onclick="wqResume()">متابعة الطابور من الرسالة ' + (WQ.i + 1) + '</button>';
+    h += '<div class="wqsub">الطابور متوقف — باقي ' + (WQ.list.length - WQ.i) + ' رسالة محفوظة على هذا الجهاز.</div>';
+  } else if (!WQ.started){
+    h += '<button class="wqgo" onclick="wqOpenCurrent()">ابدأ الإرسال — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
+    h += '<div class="wqsub">' + WQ_BATCH + ' رسائل في هذه الدفعة · فاصل ' + WQ_GAP + ' ثانية بين كل رسالة.</div>';
   } else if (wait > 0){
     h += '<button class="wqgo" disabled>انتظر ' + wait + ' ثانية</button>';
-    h += '<div class="wqsub">أُرسلت ' + Math.min(WQ.i + 1, WQ.list.length) + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
+    h += '<div class="wqsub">أُرسلت ' + WQ.i + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
   } else {
     h += '<button class="wqgo" onclick="wqNext()">افتح رسالة التالي — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
-    h += '<div class="wqsub">أُرسلت ' + Math.min(WQ.i + 1, WQ.list.length) + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
+    h += '<div class="wqsub">أُرسلت ' + WQ.i + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
   }
+  if (!done && !wqLockFresh()) h += '<button class="wqstop" onclick="wqStop()">إيقاف الطابور الآمن</button>';
   return h;
 }
 function renderQueue(){
   var box = document.getElementById('wq');
   if (!box) return;
-  var started = WQ.until > 0 || WQ.i > 0;
   var done = WQ.i >= WQ.list.length;
   var h = '<div class="wqcard">';
   h += '<div class="wqhead"><b>طابور آمن للإرسال</b><button class="iconbtn" onclick="closeQueue()">إغلاق</button></div>';
   h += '<div class="wqwarn">الإرسال السريع المتكرر يؤدي إلى حظر الرقم — التزم بالفاصل الزمني والحد اليومي.</div>';
   h += '<div class="wqcount" id="wqcnt">' + wqCountHtml() + '</div>';
+  h += '<div class="wqnote">العدّاد محفوظ على هذا الجهاز فقط، ولا يُشارَك مع أجهزة أخرى.</div>';
+  if (WQ.stopped && !done){
+    h += '<div class="wqwarn">الطابور متوقف ومحفوظ — يمكنك المتابعة من نفس المكان في أي وقت.</div>';
+    h += '<button class="wqnew" onclick="wqNewQueue()">حذف الطابور المحفوظ وبدء طابور جديد من القائمة الحالية</button>';
+  }
   h += '</div>';
 
   h += '<div class="wqcard">';
   h += '<div class="wqsub">' + WQ.list.length + ' رسالة في الطابور — راجع القائمة واحذف من لا ترغب في مراسلته.</div>';
   WQ.list.forEach(function(e, i){
-    var cur = (i === WQ.i && started && !done);
+    var cur = (i === WQ.i && WQ.started && !WQ.stopped && !done);
     h += '<div class="wqrow' + (cur ? ' cur' : '') + '">';
     h += '<div class="wqrn">' + (i + 1) + '</div>';
     h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(e.name) + '</div>'
        + '<div class="mt">' + esc(e.phone) + ' · ' + moneyH(e.amt) + '</div></div>';
-    if (!started) h += '<button class="wqdel" onclick="wqRemove(\'' + esc(String(e.k)) + '\')">حذف</button>';
+    if (!WQ.started) h += '<button class="wqdel" onclick="wqRemove(\'' + esc(String(e.k)) + '\')">حذف</button>';
     h += '</div>';
   });
   h += '</div>';
@@ -1877,14 +1965,12 @@ function renderQueue(){
   h += '<div class="wqbar2" id="wqbar">' + wqBarHtml() + '</div>';
   box.innerHTML = h;
 }
-/* تحديث خفيف كل ثانية: العدّاد والشريط فقط، من غير إعادة رسم القائمة */
 function wqPaint(){
   var c = document.getElementById('wqcnt');
   if (c) c.innerHTML = wqCountHtml();
   var b = document.getElementById('wqbar');
   if (b) b.innerHTML = wqBarHtml();
 }
-/* عدّاد صغير فوق القوايم: بيتحدّث كل ثانية لو فيه وقفة */
 function wqTopText(){
   var n = wqSent(), pl = wqPauseLeft();
   if (n >= WQ_CAP) return 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · انتهى حد اليوم';
