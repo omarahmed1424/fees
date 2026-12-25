@@ -1379,7 +1379,13 @@ function submitPass(){
       err.textContent = '';
       if (state === 'ok'){
         KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
-        RAW = d; M = buildModel(d); el.value = ''; hideGate(); renderDash(); return;
+        RAW = d;
+        try { M = buildModel(d); } catch(e3) {
+          M = null; btn.disabled = false; btn.textContent = 'دخول';
+          err.textContent = 'تم التحقق من الحساب لكن تعذّر فتح الشاشة — أعد المحاولة، ولو تكرّر راجع مالك الموقع.';
+          return;
+        }
+        el.value = ''; hideGate(); renderDash(); return;
       }
       if (state === 'auth'){ err.textContent = 'انتهت الجلسة — أدخل كلمة المرور مرة أخرى'; return; }
       err.innerHTML = 'تعذّر جلب البيانات — <a href="#" onclick="submitPass();return false" style="color:#93c5fd">أعد المحاولة</a>';
@@ -1461,7 +1467,11 @@ function load(force){
   if (!KEY && !TOK){ showGate(); return; }
   if (RAW && !force){ renderDash(); return; }
   document.getElementById('dash').innerHTML = '<div class="load">جارٍ التحميل…</div>';
-  function show(d){ RAW = d; M = buildModel(d); hideGate(); renderDash(); }
+  function show(d){
+    RAW = d;
+    try { M = buildModel(d); } catch(e){ failed(); return; }
+    hideGate(); renderDash();
+  }
   function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — حدّث الصفحة</div>'; }
   function relogin(){
     if (!KEY){ logout(); return; }
@@ -1502,15 +1512,18 @@ function reader(t){
   };
 }
 
+function tblOf(t){ return (t && t.rows) ? t : { head: [], rows: [] }; }
 function buildModel(d){
+  d = d || {};
   RECMAP = null;
   var schoolN = mapOf(d.school), gradeN = mapOf(d.grade), classN = mapOf(d.klass),
       stateN = mapOf(d.status), payN = mapOf(d.pay_type), natN = mapOf(d.nationality),
       bankN = mapOf(d.bank);
   var S = [], bySer = {}, schools = {}, totals = {req:0,paid:0,rest:0,n:0,paidOff:0,due:0}, top = [];
 
-  var rd = reader(d.student);
-  d.student.rows.forEach(function(r){
+  var STU = tblOf(d.student), PAY = tblOf(d.payment);
+  var rd = reader(STU);
+  STU.rows.forEach(function(r){
     var ser = str(rd(r,'student_ser',0));
     if (!ser) return;
     var raw = {};
@@ -1600,8 +1613,8 @@ function buildModel(d){
   top.sort(function(a,b){ return b.rest - a.rest; });
 
   var payBySer = {}, years = {}, ptMap = {}, monthMap = {};
-  var rp = reader(d.payment);
-  d.payment.rows.forEach(function(r){
+  var rp = reader(PAY);
+  PAY.rows.forEach(function(r){
     var ser = str(rp(r,'student_ser',0));
     if (!ser) return;
     var amt = num(rp(r,'amount',3)), y = str(rp(r,'year_code',4));
@@ -1748,7 +1761,7 @@ function buildModel(d){
     statuses: statusList, byStatus: byStatus,
     statusesOut: statusListOut, byStatusOut: byStatusOut, payTypes: payTypeList, months: monthList,
     guardians: gBy, guardianName: gName,
-    updated: String(d.meta.last || ''), counts: { s: d.student.rows.length, p: d.payment.rows.length }
+    updated: String((d.meta && d.meta.last) || ''), counts: { s: STU.rows.length, p: PAY.rows.length }
   };
 }
 
@@ -2646,6 +2659,11 @@ function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl +
 function renderDash(){
   if (!M) return;
   if (!allowedTab(TAB)) TAB = firstAllowedTab();
+  if (!firstAllowedTab()){
+    var dz = document.getElementById('dash');
+    if (dz) dz.innerHTML = '<div class="err">هذا الحساب لا يملك أي صلاحية — راجع مالك الموقع.</div>';
+    return;
+  }
   applyChrome();
   var t = M.totals, h = '';
   if (TAB !== 'acad' && hasPerm('dash')){
