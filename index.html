@@ -1299,9 +1299,14 @@ function hasPerm(k){
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
-function allowedTab(id){ var k = TABS_PERM[id]; return !k || hasPerm(k); }
+function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); return !k || hasPerm(k); }
+function hasAnySection(){
+  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt'];
+  for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
+  return false;
+}
 function firstAllowedTab(){
-  var order = ['schools','top','emp','budget','recent','reports','acad'];
+  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex'];
   for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
   return '';
 }
@@ -2659,7 +2664,7 @@ function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl +
 function renderDash(){
   if (!M) return;
   if (!allowedTab(TAB)) TAB = firstAllowedTab();
-  if (!firstAllowedTab()){
+  if (!hasAnySection()){
     var dz = document.getElementById('dash');
     if (dz) dz.innerHTML = '<div class="err">هذا الحساب لا يملك أي صلاحية — راجع مالك الموقع.</div>';
     return;
@@ -2743,7 +2748,8 @@ function renderPane(){
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
-  else p.innerHTML = paneReports();
+  else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
+  else p.innerHTML = '';
 }
 
 function fmtB(v){
