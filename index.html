@@ -3142,6 +3142,9 @@ function openStudent(ser){
   h += '<div class="shead"><button class="back" onclick="backHome()">‹ رجوع</button>';
   h += '<div><div class="sname">' + esc(s.name) + '</div>';
   h += '<div class="smeta">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</div></div></div>';
+  /* طلاب ولي الأمر: فوق خالص جنب اسم الطالب. طالب لوحده تحت ولي أمره = مفيش زر */
+  var gsib = (s.gno && M && M.guardians && M.guardians[s.gno]) ? M.guardians[s.gno] : [];
+  if (gsib.length > 1) h += '<div class="chips" style="margin:0 0 10px"><button class="iconbtn" onclick="openGuardian(\'' + esc(s.gno) + '\',\'' + esc(ser) + '\')">طلاب مشتركون معه في ولي الأمر (' + gsib.length + ')</button></div>';
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
   if (s.halat) h += '<span class="chip">' + esc(s.halat) + '</span>';
@@ -3156,11 +3159,7 @@ function openStudent(ser){
   if (s.fatherNo) h += '<span class="chip">الرقم المدني لولي الأمر: ' + esc(s.fatherNo) + '</span>';
   h += '</div>';
   h += moneyCard(s);
-  var gsib = (s.gno && M && M.guardians && M.guardians[s.gno]) ? M.guardians[s.gno] : [];
-  h += '<div class="chips"><button class="iconbtn" onclick="openStatement(\'' + esc(ser) + '\')">كشف حساب</button>';
-  /* لو ولي الأمر عليه أكثر من طالب: زر يفتح قايمتهم. طالب لوحده = مفيش زر */
-  if (gsib.length > 1) h += '<button class="iconbtn" onclick="openGuardian(\'' + esc(s.gno) + '\',\'' + esc(ser) + '\')">طلاب ولي الأمر (' + gsib.length + ')</button>';
-  h += '</div>';
+  h += '<div class="chips"><button class="iconbtn" onclick="openStatement(\'' + esc(ser) + '\')">كشف حساب</button></div>';
   h += fieldCards(s);
   h += '<div class="card"><div class="row1"><div class="nm">السدادات (' + pays.length + ')</div>';
   h += '<div class="pill money">' + money(sum) + '</div></div>';
