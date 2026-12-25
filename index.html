@@ -1665,7 +1665,7 @@ function tabLabel(){
     var am = { summary: 'ملخص', students: 'الطلاب', subs: 'الاشتراكات', months: 'الشهور', trainers: 'المدربون', pay: 'السداد' };
     return 'أكاديمية أجيال القيم للتدريب — ' + (am[(typeof A_TAB === 'undefined' ? '' : A_TAB)] || '');
   }
-  var sm = { schools: 'المراحل الدراسية', top: 'قائمة المتأخرين', in: 'طلاب داخل المدارس',
+  var sm = { schools: 'المراحل الدراسية', top: 'قائمة المتأخرين', gtop: 'قائمة المتأخرين على حسب ولي الأمر', in: 'طلاب داخل المدارس',
              out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
   return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
@@ -1761,6 +1761,7 @@ function renderDash(){
   h += '<div class="tabs">';
   h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
   h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قائمة المتأخرين</div>';
+  h += '<div class="tab ' + (TAB==='gtop'?'on':'') + '" onclick="setTab(\'gtop\')"><img class="tbic" src="school-logo.png" alt="">قائمة المتأخرين على حسب ولي الأمر</div>';
   h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
   h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
   h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
@@ -1784,6 +1785,7 @@ function renderPane(){
   if (!p) return;
   if (TAB === 'schools') p.innerHTML = paneSchools();
   else if (TAB === 'top') p.innerHTML = paneTop();
+  else if (TAB === 'gtop') p.innerHTML = paneTopGuardian();
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
   else if (TAB === 'out') p.innerHTML = paneStatus('out');
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
@@ -2337,6 +2339,99 @@ function paneTop(){
   });
   h += foldBody('top', b);
   return h + '</div>';
+}
+
+/* ===== المتأخرين على حسب ولي الأمر: نفس منطق قائمة المتأخرين بس مجمّعة بولي الأمر ===== */
+var GT_SORT = 'amt';
+function setGTSort(k){ GT_SORT = k; renderPane(); }
+
+function gtPhone(v){
+  var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.indexOf('966') === 0) d = '0' + d.slice(3);
+  else if (d.length === 9 && d.charAt(0) === '5') d = '0' + d;
+  return fixPhone(d);
+}
+
+function gtRows(){
+  var gs = (M && M.guardians) || {}, out = [];
+  Object.keys(gs).forEach(function(k){
+    var arr = gs[k], late = [], tot = 0;
+    arr.forEach(function(s){ if (s.rest > 0.5){ late.push(s); tot += s.rest; } });
+    if (!late.length) return;
+    var nm = '', mob = '';
+    for (var i = 0; i < arr.length; i++){
+      if (!nm) nm = str(arr[i].raw['father_name']);
+      if (!mob) mob = str(arr[i].raw['mobil']);
+    }
+    late.sort(function(a, b){ return b.rest - a.rest; });
+    out.push({ gno: k, name: nm, mob: mob, n: arr.length, late: late.length, tot: tot,
+               students: arr, lateList: late });
+  });
+  out.sort(function(a, b){
+    if (GT_SORT === 'cnt'){ if (b.late !== a.late) return b.late - a.late; return b.tot - a.tot; }
+    if (b.tot !== a.tot) return b.tot - a.tot;
+    return b.late - a.late;
+  });
+  return out;
+}
+
+function paneTopGuardian(){
+  var rows = gtRows();
+  if (!rows.length) return '<div class="empty">لا يوجد متأخرات.</div>';
+  var tot = 0, lateN = 0;
+  rows.forEach(function(r){ tot += r.tot; lateN += r.late; });
+  var h = '<div class="tabs">'
+        + '<div class="tab ' + (GT_SORT === 'amt' ? 'on' : '') + '" onclick="setGTSort(\'amt\')">الأكبر مبلغًا</div>'
+        + '<div class="tab ' + (GT_SORT === 'cnt' ? 'on' : '') + '" onclick="setGTSort(\'cnt\')">الأكثر عددًا</div>'
+        + '</div>';
+  h += '<div class="card">';
+  h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ولي أمر · ' + lateN + ' طالب · ' + moneyH(tot) + '</small>');
+  var b = '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل ولي أمر', moneyH(tot)) + '</div>';
+  rows.forEach(function(r, i){
+    var ph = gtPhone(r.mob);
+    b += '<div class="arow" onclick="openGuardianDue(\'' + esc(r.gno) + '\')">';
+    b += '<div class="rn">' + (i + 1) + '</div>';
+    b += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '—') + '</div>';
+    b += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
+    b += '<div class="mt">' + r.n + ' طالب · ' + r.late + ' متأخر</div></div>';
+    b += '<div class="amt money">' + moneyH(r.tot) + '</div>';
+    b += '</div>';
+  });
+  h += foldBody('gtop', b);
+  return h + '</div>';
+}
+
+/* صفحة ولي الأمر: طلابه المتأخرين أولاً بمبلغ كل واحد، وكل طالب بيفتح بصفحته */
+function openGuardianDue(gid){
+  var box = document.getElementById('student');
+  document.getElementById('home').classList.add('hidden');
+  box.classList.remove('hidden');
+  var rows = gtRows(), r = null;
+  for (var i = 0; i < rows.length; i++){ if (rows[i].gno === gid){ r = rows[i]; break; } }
+  if (!r){ box.innerHTML = '<div class="err">مش لاقي ولي الأمر.</div>'; return; }
+  var ph = gtPhone(r.mob);
+  var list = r.lateList.concat(r.students.filter(function(s){ return !(s.rest > 0.5); }));
+  var h = '';
+  h += '<div class="shead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
+  h += '<div><div class="sname">' + esc(r.name || 'ولي أمر') + '</div>';
+  h += '<div class="smeta">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div></div></div>';
+  h += '<div class="chips"><span class="chip">' + r.n + ' طالب</span>';
+  h += '<span class="chip bad">' + r.late + ' متأخر</span>';
+  h += '<span class="chip">إجمالي المتبقي: ' + moneyH(r.tot) + '</span></div>';
+  h += '<div class="card">';
+  list.forEach(function(x, i){
+    h += '<div class="arow" onclick="openStudent(\'' + esc(x.ser) + '\')">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
+    h += '<div class="mt">' + esc(x.school) + ' \u00b7 ' + esc(x.grade) + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + '</div>';
+    h += '<div class="mt">كود ' + esc(x.ser) + '</div></div>';
+    h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  box.innerHTML = h;
+  window.scrollTo(0, 0);
 }
 
 var ST_SEL = '';
