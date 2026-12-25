@@ -2067,6 +2067,7 @@ function wqEntries(){
   return out;
 }
 function openQueue(){
+  if (!hasPerm('queue')) return;
   var active = WQ.list.length && WQ.started && !WQ.stopped && WQ.i < WQ.list.length;
   if (!active){
     var sv = wqLoadQueue();
@@ -3244,7 +3245,7 @@ function paneTop(){
   if (hasPerm('late')) h += '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>';
   if (hasPerm('amount')) h += '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>';
   h += '</div>';
-  h += '<div class="wqtop"><button class="iconbtn" onclick="openQueue()">طابور آمن</button>'
+  if (hasPerm('queue')) h += '<div class="wqtop"><button class="iconbtn" onclick="openQueue()">طابور آمن</button>'
      + '<span class="mt" id="wqtopc">' + wqTopText() + '</span></div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
   return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
