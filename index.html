@@ -2361,8 +2361,9 @@ function paneTopStudents(){
   /* الكارت مقفول في الأول: العدد والإجمالي في الرأس، والتفاصيل بتتفتح بالضغط */
   var h = '<div class="card">';
   /* العنوان جوّه التاب بيوصّف التجميع (بالطلاب) — التاب نفسه على الصفحة الرئيسية فضل زي ما هو */
-  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' طالب · ' + moneyH(tot) + '</small>');
-  var b = '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', moneyH(tot)) + '</div>';
+  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' طالب · الأكبر أولاً · ' + moneyH(tot) + '</small>');
+  /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
+  var b = '';
   list.forEach(function(s, i){
     b += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += '<div class="rn">' + (i + 1) + '</div>';
@@ -2453,7 +2454,8 @@ function paneTopGuardian(){
         + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا') + '</div>';
   h += '<div class="card">';
   h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ولي أمر · ' + lateN + ' طالب · ' + moneyH(tot) + '</small>');
-  var b = '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل ولي أمر', moneyH(tot)) + '</div>';
+  /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
+  var b = '';
   rows.forEach(function(r, i){
     var ph = gtPhone(r.mob);
     b += '<div class="arow" onclick="openGuardianDue(\'' + esc(r.gno) + '\')">';
