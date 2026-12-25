@@ -138,11 +138,14 @@
   .dfld input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
   .dfld input::-webkit-calendar-picker-indicator{filter:invert(.8)}
   .dbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
-  .dinput{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
-    background:var(--card2);color:var(--ink);font-family:inherit;font-size:13px;
-    direction:ltr;text-align:center;box-sizing:border-box}
-  .dinput:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
-  .dinput::-webkit-calendar-picker-indicator{filter:invert(.8);cursor:pointer}
+  .drow{display:flex;gap:6px;align-items:center}
+  .dtext{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-family:inherit;font-size:13.5px;
+    direction:ltr;text-align:center;letter-spacing:.5px;box-sizing:border-box;unicode-bidi:plaintext}
+  .dtext:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+  .dcal{position:relative;width:42px;height:40px;flex:0 0 42px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;cursor:pointer}
+  .dcal input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;margin:0;padding:0}
   .dmsg{font-size:11px;color:#facc15;margin:0 2px 8px;line-height:1.6}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
@@ -2173,30 +2176,42 @@ function setRecRange(f, t){
   REC_MODE = 'range';
   renderPane();
 }
-/* كتابة بالإيد: لو الصيغة مش مفهومة منفلترش، وبنقول له بلطف */
+/* قناع الكتابة: أرقام لاتينية بس، والشرطات بتتحط لوحدها → DD/MM/YYYY دائمًا */
+function dateMask(v){
+  var d = String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 8);
+  if (d.length > 4) return d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4);
+  if (d.length > 2) return d.slice(0, 2) + '/' + d.slice(2);
+  return d;
+}
+function showDateMsg(t){
+  REC_MSG = t || '';
+  var m = document.getElementById('dmsg');
+  if (m){ m.textContent = REC_MSG; m.style.display = REC_MSG ? 'block' : 'none'; }
+}
+/* كتابة بالإيد: القناع بيظبط الشكل، والفلتر بيتطبق لما التاريخ يبقى كامل وصحيح */
 function onDateType(which, v){
-  if (which === 'from') REC_FROM_TXT = v; else REC_TO_TXT = v;
-  var iso = recParse(v);
-  var msg = document.getElementById('dmsg');
+  var txt = dateMask(v);
+  var el = document.activeElement;
+  if (el && el.classList && el.classList.contains('dtext') && el.value !== txt) el.value = txt;
+  if (which === 'from') REC_FROM_TXT = txt; else REC_TO_TXT = txt;
+  if (txt.length < 10){ showDateMsg(''); return; }
+  var iso = recParse(txt);
   if (!iso){
-    REC_MSG = 'اكتب التاريخ بالشكل يوم/شهر/سنة — مثال 19/12/2026 — أو اختاره من التقويم.';
-    if (msg){ msg.textContent = REC_MSG; msg.style.display = 'block'; }
+    showDateMsg('تاريخ غير صحيح — اكتبه بالشكل يوم/شهر/سنة، مثال 19/12/2026، أو اختره من التقويم.');
     return;
   }
   if (which === 'from') REC_FROM = iso; else REC_TO = iso;
   if (REC_FROM > REC_TO){ var x = REC_FROM; REC_FROM = REC_TO; REC_TO = x;
     var a = REC_FROM_TXT; REC_FROM_TXT = REC_TO_TXT; REC_TO_TXT = a; }
+  REC_MODE = 'range';
   REC_MSG = '';
   renderPane();
 }
 function onDatePick(which, v){
-  if (!v){
-    REC_MSG = 'اختر التاريخ من التقويم — لم يتغيّر المدى الحالي.';
-    var m0 = document.getElementById('dmsg');
-    if (m0){ m0.textContent = REC_MSG; m0.style.display = 'block'; }
-    return;
-  }
+  if (!v){ showDateMsg('لم يتم اختيار تاريخ — المدى الحالي كما هو.'); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  var txt = v.split('-').reverse().join('/');
+  if (which === 'from') REC_FROM_TXT = txt; else REC_TO_TXT = txt;
   setRecRange(which === 'from' ? v : null, which === 'to' ? v : null);
 }
 
@@ -2234,11 +2249,17 @@ function paneRecent(){
   if (REC_MODE === 'range'){
     /* مربع واحد لكل تاريخ: تقويم الجوال + الكتابة المباشرة، والقيمة اللي بتتعرض هي
        نفس القيمة اللي بيتفلتر بيها (مفيش مربع نص فوقه يلخبط الأرقام) */
+    /* خانة نص بقناع ثابت DD/MM/YYYY (أرقام لاتينية) + زر تقويم منفصل.
+       العرض من عندنا مش من المتصفح، فمفيش ترتيب أرقام بيتلخبط على أي جوال. */
     h += '<div class="dbar">'
-       + '<label class="dfld"><span>من</span>'
-       + '<input class="dinput" type="date" dir="ltr" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></label>'
-       + '<label class="dfld"><span>إلى</span>'
-       + '<input class="dinput" type="date" dir="ltr" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></label>'
+       + '<label class="dfld"><span>من</span><div class="drow">'
+       + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(REC_FROM_TXT) + '" oninput="onDateType(\'from\', this.value)">'
+       + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></label>'
+       + '</div></label>'
+       + '<label class="dfld"><span>إلى</span><div class="drow">'
+       + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(REC_TO_TXT) + '" oninput="onDateType(\'to\', this.value)">'
+       + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></label>'
+       + '</div></label>'
        + '</div>';
     h += '<div class="dmsg" id="dmsg" style="' + (REC_MSG ? '' : 'display:none') + '">' + esc(REC_MSG) + '</div>';
   }
