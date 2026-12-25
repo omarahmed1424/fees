@@ -1512,7 +1512,7 @@ function monthChartByYear(list){
   ys.forEach(function(y){
     var g = byY[y].slice().sort(function(a, b){ return a.m - b.m; });
     var t = 0; g.forEach(function(x){ t += (Number(x.amount) || 0); });
-    h += '<div class="myrh"><span>سنة ' + esc(y) + '</span><b class="money">' + money(t) + '</b></div>' + monthChart(g);
+    h += '<div class="myrh"><span>عام ' + esc(y) + '</span><b class="money">' + money(t) + '</b></div>' + monthChart(g);
   });
   return h;
 }
@@ -1789,12 +1789,12 @@ function renderDash(){
   h += '<div class="lg">' + lgN('#facc15','داخل المدارس', inN + ' طالب') + lgN('#f97316','خارج المدارس', outN + ' طالب') + '</div>';
   h += '<div class="stamp"><span>' + t.paidOff + ' سدّد كامل</span><span>·</span><span>' + t.due + ' عليه متبقي</span></div>';
   h += '<div class="nums" style="margin-top:10px;gap:16px">';
-  h += '<span>رسوم السنة الحالية <b class="money">' + money(t.curFees) + '</b></span>';
-  if (t.prevDue > 0.5) h += '<span>متأخرات سنوات سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
+  h += '<span>رسوم العام الحالي <b class="money">' + money(t.curFees) + '</b></span>';
+  if (t.prevDue > 0.5) h += '<span>متأخرات أعوام سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
   var ep = earlyPaid();
   if (ep.tot > 0.5) h += '<span><span class="dot" style="background:#2dd4bf"></span>رسوم تسجيل مبكر مسدَّدة <b class="money">' + money(ep.tot) + '</b></span>';
   h += '</div>';
-  if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للسنة الجاية (' + ep.n + ' سندات) وداخلة ضمن إجمالي المسدَّد</div>';
+  if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' سندات) وداخلة ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
   h += '<div class="tabs">';
@@ -2147,7 +2147,7 @@ function paneRecent(){
   h += '<div class="rwide"><div class="rcwrap"><table class="rc"><thead><tr>'
      + '<th>م</th><th>اسم الطالب</th><th>صف</th><th>جنسية</th>'
      + '<th>ايصال</th><th>تاريخ الدفع</th><th>النوع</th>'
-     + '<th>المبلغ</th><th>السنة</th></tr></thead><tbody>';
+     + '<th>المبلغ</th><th>العام</th></tr></thead><tbody>';
   rows.forEach(function(r, i){
     h += '<tr><td class="money">' + (i + 1) + '</td>'
        + '<td class="nm">' + esc(r.n) + '</td>'
