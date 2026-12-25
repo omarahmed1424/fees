@@ -147,6 +147,25 @@
     background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;cursor:pointer}
   .dcal input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;margin:0;padding:0}
   .dmsg{font-size:11px;color:#facc15;margin:0 2px 8px;line-height:1.6}
+  .wqtop{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:11.5px;color:var(--muted)}
+  #wq{position:fixed;inset:0;z-index:70;background:rgba(6,11,20,.97);overflow:auto;padding:14px 12px 90px}
+  #wq .wqcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  #wq .wqhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:14px}
+  #wq .wqwarn{font-size:11.5px;line-height:1.7;color:#facc15;margin:6px 0}
+  #wq .wqcount{font-size:12px;color:var(--muted);margin-top:6px}
+  #wq .wqcount b{color:var(--ink)}
+  #wq .wqsub{font-size:11.5px;color:var(--muted);line-height:1.7;margin:2px 0 8px}
+  #wq .wqrow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
+  #wq .wqrow:first-child{border-top:0}
+  #wq .wqrow.cur{background:rgba(45,212,191,.10);border-radius:10px}
+  #wq .wqrn{width:22px;flex:none;text-align:center;font-size:11px;color:var(--muted)}
+  #wq .wqdel{flex:none;background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:10px;padding:6px 10px;font-family:inherit;font-size:11.5px}
+  #wq .wqbar2{position:fixed;inset-inline:12px;bottom:14px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  #wq .wqgo{width:100%;padding:13px;border-radius:12px;border:0;background:#2dd4bf;color:#08211d;
+    font-family:inherit;font-weight:700;font-size:14px}
+  #wq .wqgo[disabled]{background:#243250;color:#8fa3c4}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -550,6 +569,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div id="home"><div id="dash" class="load">جارٍ التحميل…</div></div>
   <div id="student" class="hidden"></div>
   <div id="empcard" class="hidden"></div>
+  <div id="wq" class="hidden"></div>
   <div class="lb" id="lb" onclick="closeLb()">
     <img id="lbimg" alt="" onclick="lbNext(event)">
     <div class="lbdots" id="lbdots"></div>
@@ -1675,8 +1695,136 @@ function waHref(num, text){
 }
 function waAnchor(num, text){
   if (!num) return '';
-  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' +
+  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation(); return wqAllow();">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
+}
+
+/* ===== طابور آمن للإرسال: واحد واحد بفاصل 60 ثانية وحد يومي 25 رسالة ===== */
+var WQ_CAP = 25, WQ_GAP = 60, WQ_KEY = 'fees_wa_sent_v1';
+var WQ = { list: [], i: 0, until: 0, timer: null };
+
+function wqToday(){ return ymdLocal(new Date()); }
+function wqState(){
+  var o = null;
+  try { o = JSON.parse(localStorage.getItem(WQ_KEY) || 'null'); } catch(e){}
+  if (!o || o.date !== wqToday()) o = { date: wqToday(), n: 0 };
+  return o;
+}
+function wqSave(o){ try { localStorage.setItem(WQ_KEY, JSON.stringify(o)); } catch(e){} }
+function wqSent(){ return wqState().n; }
+function wqLeft(){ return Math.max(0, WQ_CAP - wqSent()); }
+/* كل إرسال فردي (من زر واتساب في أي صف) بيتحسب من نفس الحد اليومي */
+function wqAllow(){
+  var o = wqState();
+  if (o.n >= WQ_CAP){ alert('وصلت للحد اليومي — نكمل غدًا.'); return false; }
+  o.n++; wqSave(o);
+  return true;
+}
+function wqStuMsg(o){
+  return 'السلام عليكم ورحمة الله\nمدارس أجيال الخفجي الأهلية\nالطالب: ' + o.name + '\n' +
+         'المتبقي عليه: ' + money(o.rest) + ' ريال\nنرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
+}
+/* الطابور بيتبني من النتيجة المعروضة حاليًا في التاب المفتوح */
+function wqEntries(){
+  var out = [];
+  if (TOP_SUB === 'g'){
+    gtRows().forEach(function(r){
+      var n = waNumber(r.mob);
+      if (n) out.push({ k: r.gno, name: r.name || 'ولي أمر', phone: n, amt: r.tot, msg: gtMsg(r) });
+    });
+  } else {
+    var list = (TOP_SUB === 'a') ? amtRows()
+      : (M.students || []).filter(function(s){ return s.rest > 0.5; })
+          .sort(function(a, b){ return b.rest - a.rest; });
+    list.forEach(function(s){
+      var n = s.phone || waNumber(s.mobil);
+      if (n) out.push({ k: s.ser, name: s.name, phone: n, amt: s.rest, msg: wqStuMsg(s) });
+    });
+  }
+  return out;
+}
+function openQueue(){
+  WQ.list = wqEntries();
+  if (!WQ.list.length){ alert('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); return; }
+  WQ.i = 0; WQ.until = 0;
+  renderQueue();
+  document.getElementById('wq').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeQueue(){
+  if (WQ.timer){ clearInterval(WQ.timer); WQ.timer = null; }
+  document.getElementById('wq').classList.add('hidden');
+  document.body.style.overflow = '';
+  renderPane();
+}
+function wqRemove(k){
+  WQ.list = WQ.list.filter(function(e){ return e.k !== k; });
+  if (WQ.i >= WQ.list.length) WQ.i = 0;
+  renderQueue();
+}
+function wqWait(){ return Math.max(0, Math.ceil((WQ.until - Date.now()) / 1000)); }
+function wqOpenCurrent(){
+  if (WQ.i >= WQ.list.length) return;
+  var st = wqState();
+  if (st.n >= WQ_CAP) return;
+  var e = WQ.list[WQ.i];
+  st.n++; wqSave(st);
+  try { window.open(waHref(e.phone, e.msg), '_blank'); } catch(err){}
+  WQ.until = Date.now() + WQ_GAP * 1000;
+  if (WQ.timer) clearInterval(WQ.timer);
+  WQ.timer = setInterval(function(){
+    if (Date.now() >= WQ.until){ clearInterval(WQ.timer); WQ.timer = null; }
+    renderQueue();
+  }, 1000);
+  renderQueue();
+}
+function wqNext(){
+  if (Date.now() < WQ.until) return;
+  WQ.i++;
+  if (WQ.i >= WQ.list.length){ renderQueue(); return; }
+  wqOpenCurrent();
+}
+function renderQueue(){
+  var box = document.getElementById('wq');
+  if (!box) return;
+  var left = wqLeft(), wait = wqWait();
+  var started = WQ.until > 0 || WQ.i > 0;
+  var done = WQ.i >= WQ.list.length;
+  var h = '<div class="wqcard">';
+  h += '<div class="wqhead"><b>طابور آمن للإرسال</b><button class="iconbtn" onclick="closeQueue()">إغلاق</button></div>';
+  h += '<div class="wqwarn">الإرسال السريع المتكرر يؤدي إلى حظر الرقم — التزم بالفاصل الزمني والحد اليومي.</div>';
+  h += '<div class="wqcount">أرسلت اليوم <b>' + wqSent() + '</b> من ' + WQ_CAP + ' · المتبقي <b>' + left + '</b></div>';
+  if (!left) h += '<div class="wqwarn">وصلت للحد اليومي — نكمل غدًا.</div>';
+  h += '</div>';
+
+  h += '<div class="wqcard">';
+  h += '<div class="wqsub">' + WQ.list.length + ' رسالة في الطابور — راجع القائمة واحذف من لا ترغب في مراسلته.</div>';
+  WQ.list.forEach(function(e, i){
+    var cur = (i === WQ.i && started && !done);
+    h += '<div class="wqrow' + (cur ? ' cur' : '') + '">';
+    h += '<div class="wqrn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(e.name) + '</div>'
+       + '<div class="mt">' + esc(e.phone) + ' · ' + moneyH(e.amt) + '</div></div>';
+    if (!started) h += '<button class="wqdel" onclick="wqRemove(\'' + esc(String(e.k)) + '\')">حذف</button>';
+    h += '</div>';
+  });
+  h += '</div>';
+
+  h += '<div class="wqbar2">';
+  if (!started){
+    h += '<button class="wqgo" onclick="wqOpenCurrent()"' + (left ? '' : ' disabled') + '>ابدأ الإرسال</button>';
+  } else if (!done){
+    if (wait > 0){
+      h += '<button class="wqgo" disabled>انتظر ' + wait + ' ثانية</button>';
+    } else {
+      h += '<button class="wqgo" onclick="wqNext()"' + (left ? '' : ' disabled') + '>افتح رسالة التالي</button>';
+    }
+    h += '<div class="wqsub">أُرسلت ' + Math.min(WQ.i + 1, WQ.list.length) + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
+  } else {
+    h += '<div class="wqsub">انتهى الطابور — أُرسلت ' + WQ.list.length + ' رسالة.</div>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
 }
 
 /* زر واتساب بتحية بس: للمسارات اللي مش كل طلابها متأخرين (صفحة الصف) */
@@ -1694,7 +1842,7 @@ function waBtn(o, org){
             'المتبقي عليه: ' + money(o.rest) + ' ريال\n' +
             'نرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
   return '<a class="wa" href="https://wa.me/' + n + '?text=' + encodeURIComponent(msg) + '"' +
-         ' target="_blank" rel="noopener" onclick="event.stopPropagation()">' +
+         ' target="_blank" rel="noopener" onclick="event.stopPropagation(); return wqAllow();">' +
          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
 }
 
@@ -2498,6 +2646,8 @@ function paneTop(){
         + '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>'
         + '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>'
         + '</div>';
+  h += '<div class="wqtop"><button class="iconbtn" onclick="openQueue()">طابور آمن</button>'
+     + '<span class="mt">أرسلت اليوم ' + wqSent() + ' من ' + WQ_CAP + '</span></div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
   return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
 }
