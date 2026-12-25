@@ -138,15 +138,11 @@
   .dfld input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
   .dfld input::-webkit-calendar-picker-indicator{filter:invert(.8)}
   .dbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
-  .drow{display:flex;gap:6px;align-items:center}
-  .dtxt{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
-    background:var(--card2);color:var(--ink);font-family:inherit;font-size:13px;direction:ltr;text-align:center}
-  .dtxt:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
-  .dpick{position:relative;width:42px;height:38px;flex:0 0 42px;border-radius:12px;border:1px solid var(--line);
-    background:var(--card2);overflow:hidden;display:inline-block}
-  .dpick::after{content:'\1F4C5';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:16px;pointer-events:none}
-  .dpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0}
+  .dinput{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-family:inherit;font-size:13px;
+    direction:ltr;text-align:center;box-sizing:border-box}
+  .dinput:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+  .dinput::-webkit-calendar-picker-indicator{filter:invert(.8);cursor:pointer}
   .dmsg{font-size:11px;color:#facc15;margin:0 2px 8px;line-height:1.6}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
@@ -2194,9 +2190,13 @@ function onDateType(which, v){
   renderPane();
 }
 function onDatePick(which, v){
-  if (!v) return;
-  if (which === 'from') REC_FROM_TXT = v.split('-').reverse().join('/');
-  else REC_TO_TXT = v.split('-').reverse().join('/');
+  if (!v){
+    REC_MSG = 'اختر التاريخ من التقويم — لم يتغيّر المدى الحالي.';
+    var m0 = document.getElementById('dmsg');
+    if (m0){ m0.textContent = REC_MSG; m0.style.display = 'block'; }
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
   setRecRange(which === 'from' ? v : null, which === 'to' ? v : null);
 }
 
@@ -2232,15 +2232,13 @@ function paneRecent(){
      + '<div class="tab ' + (REC_MODE === 'range' ? 'on' : '') + '" onclick="setRecMode(\'range\')">مدى تاريخ</div>'
      + '</div>';
   if (REC_MODE === 'range'){
+    /* مربع واحد لكل تاريخ: تقويم الجوال + الكتابة المباشرة، والقيمة اللي بتتعرض هي
+       نفس القيمة اللي بيتفلتر بيها (مفيش مربع نص فوقه يلخبط الأرقام) */
     h += '<div class="dbar">'
-       + '<label class="dfld"><span>من</span><div class="drow">'
-       + '<input class="dtxt" type="text" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="' + esc(REC_FROM_TXT) + '" oninput="onDateType(\'from\', this.value)">'
-       + '<span class="dpick"><input type="date" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></span>'
-       + '</div></label>'
-       + '<label class="dfld"><span>إلى</span><div class="drow">'
-       + '<input class="dtxt" type="text" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="' + esc(REC_TO_TXT) + '" oninput="onDateType(\'to\', this.value)">'
-       + '<span class="dpick"><input type="date" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></span>'
-       + '</div></label>'
+       + '<label class="dfld"><span>من</span>'
+       + '<input class="dinput" type="date" dir="ltr" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></label>'
+       + '<label class="dfld"><span>إلى</span>'
+       + '<input class="dinput" type="date" dir="ltr" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></label>'
        + '</div>';
     h += '<div class="dmsg" id="dmsg" style="' + (REC_MSG ? '' : 'display:none') + '">' + esc(REC_MSG) + '</div>';
   }
