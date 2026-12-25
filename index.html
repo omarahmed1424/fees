@@ -3188,7 +3188,10 @@ var FGROUPS = [
 function moneyCard(s){
   var h = '<div class="card"><div class="fh">الملخص المالي</div>';
   h += '<div class="bar" style="margin:2px 0 4px"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
-  h += '<div class="lg" style="margin:0 0 10px">' + lg('var(--paid)','مسدَّد', money(s.paid)) + lg('var(--unpaid)','غير مسدَّد', money(s.rest)) + '</div>';
+  h += '<div class="lg" style="margin:0 0 10px">' + lg('var(--paid)','مسدَّد', money(s.paid))
+     + (s.rest < -0.5
+        ? lg('#2dd4bf','مدفوع زيادة', money(-s.rest))
+        : lg('var(--unpaid)','غير مسدَّد', money(s.rest))) + '</div>';
   h += frow('الرسوم الدراسية', fval(s,'rosoom',1));
   h += frow('الباص', fval(s,'bus',1));
   h += frow('السابق', fval(s,'last_year',1));
