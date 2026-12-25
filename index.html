@@ -1048,7 +1048,7 @@ function toast(msg, el){
 }
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
-var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],
+var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],
   ['users','شاشة المستخدمين']];
@@ -1313,16 +1313,16 @@ function hasPerm(k){
   if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
-var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', emp:'employees',
+var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); return !k || hasPerm(k); }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt'];
+  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
 function firstAllowedTab(){
-  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex'];
+  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex','empk'];
   for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
   return '';
 }
@@ -2731,6 +2731,7 @@ function renderDash(){
   if (hasPerm('supported')) h += '<div class="tab ' + (TAB==='sup'?'on':'') + '" onclick="setTab(\'sup\')"><img class="tbic" src="school-logo.png" alt="">المدعومون</div>';
   if (hasPerm('nocontact')) h += '<div class="tab ' + (TAB==='nocont'?'on':'') + '" onclick="setTab(\'nocont\')"><img class="tbic" src="school-logo.png" alt="">غير المسموح بالاتصال بهم</div>';
   if (hasPerm('exempt')) h += '<div class="tab ' + (TAB==='ex'?'on':'') + '" onclick="setTab(\'ex\')"><img class="tbic" src="school-logo.png" alt="">المعفيون من سداد الرسوم</div>';
+  if (hasPerm('empkids')) h += '<div class="tab ' + (TAB==='empk'?'on':'') + '" onclick="setTab(\'empk\')"><img class="tbic" src="school-logo.png" alt="">أبناء الموظفين</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
@@ -2756,6 +2757,7 @@ function renderPane(){
   else if (TAB === 'sup') p.innerHTML = paneSupported();
   else if (TAB === 'nocont') p.innerHTML = paneNoContact();
   else if (TAB === 'ex') p.innerHTML = paneExempt();
+  else if (TAB === 'empk') p.innerHTML = paneEmpKids();
   else if (TAB === 'top'){ p.innerHTML = paneTop(); if (TOP_SUB === 'a') renderAmtList(); }
   else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
@@ -3765,6 +3767,42 @@ function paneExempt(){
   h += '</div>';
   var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
   h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(0) + '</span></div>';
+  h += '</div>';
+  return h;
+}
+/* ===== أبناء الموظفين: طالب ← ولي أمره ← الموظف بالرقم المدني ===== */
+function empKidsRows(){
+  var byId = {};
+  (M.employees || []).forEach(function(e){
+    var k = String(e.idno || '').replace(/\D/g, '');
+    if (k && k !== '0') byId[k] = e;
+  });
+  var out = [];
+  (M.students || []).forEach(function(s){
+    var k = String(s.gno || '').replace(/\D/g, '');
+    if (!k || !byId[k]) return;
+    out.push({ s: s, e: byId[k] });
+  });
+  out.sort(function(a, b){ return (b.s.rest || 0) - (a.s.rest || 0); });
+  return out;
+}
+function paneEmpKids(){
+  var list = empKidsRows();
+  var h = '<div class="card">';
+  var tot = 0; list.forEach(function(x){ tot += (x.s.rest > 0.5 ? x.s.rest : 0); });
+  h += foldHead('ek1', 'أبناء الموظفين<small>' + list.length + ' ' + stuWord(list.length) + ' · إجمالي المتبقي ' + moneyH(tot) + '</small>');
+  if (!list.length) return h + '<div class="empty">لا يوجد طلاب مرتبطون بأرقام الموظفين.</div></div>';
+  h += '<div class="rlist">';
+  list.forEach(function(x){
+    var s = x.s, e = x.e;
+    h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div><div class="nm">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</div></div>';
+    h += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+  });
+  h += '</div>';
+  var tq = 0, tp = 0; list.forEach(function(x){ tq += x.s.req || 0; tp += x.s.paid || 0; });
+  h += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(tot) + '</span></div>';
   h += '</div>';
   return h;
 }
