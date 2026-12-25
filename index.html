@@ -2383,13 +2383,10 @@ function stuWord(n){
   if (n >= 11) return 'طالبًا';
   return 'طالب';
 }
+/* «ولي أمر» تفضل زي ما هي في كل الأعداد، إلا الـ2 «ولي أمران» (قرار أحمد 25/12) */
 function gdWord(n){
   n = Number(n) || 0;
-  if (n === 1) return 'ولي أمر';
-  if (n === 2) return 'ولي أمران';
-  if (n >= 3 && n <= 10) return 'أولياء أمور';
-  if (n >= 11) return 'ولي أمرًا';
-  return 'ولي أمر';
+  return (n === 2) ? 'ولي أمران' : 'ولي أمر';
 }
 
 function stChip(s){ var k = stuState(s); return k ? '<span class="chip' + (isOutStu(s) ? ' st' : '') + '">' + esc(k) + '</span>' : ''; }
