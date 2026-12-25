@@ -1792,7 +1792,7 @@ function renderDash(){
   var ep = earlyPaid();
   if (ep.tot > 0.5) h += '<span><span class="dot" style="background:#2dd4bf"></span>رسوم تسجيل مبكر مسدَّدة <b class="money">' + money(ep.tot) + '</b></span>';
   h += '</div>';
-  if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للسنة الجاية (' + ep.n + ' طلاب) ومش محسوبة في إجمالي المسدَّد</div>';
+  if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للسنة الجاية (' + ep.n + ' سندات) وداخلة ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
   h += '<div class="tabs">';
