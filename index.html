@@ -1691,7 +1691,11 @@ function tabLabel(){
   var sm = { schools: 'المراحل الدراسية', top: 'قوائم المتأخرين', gtop: 'قوائم المتأخرين', in: 'طلاب داخل المدارس',
              out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
              recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
-  return 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
+  var base = 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
+  if ((TAB === 'top' || TAB === 'gtop') && TOP_SUB === 'a' && amtVal()){
+    return base + ' — حسب المبلغ ' + moneyH(amtVal()) + ' أو أكثر';
+  }
+  return base;
 }
 /* جوه ويب فيو التطبيق الطباعة ممنوعة — الطريق: نفس الصفحة في المتصفح الافتراضي */
 
@@ -2398,10 +2402,11 @@ function renderAmtList(){
   }
   var tot = 0;
   list.forEach(function(s){ tot += s.rest; });
-  var h = '<div class="nums" style="margin:2px 2px 8px">'
+  /* الهيدر بيتحسب على النتيجة المعروضة نفسها (بعد الفلتر) — وبيطلع في الطباعة كمان */
+  var h = '<div class="card"><div class="nums" style="margin:0">'
         + '<span>' + list.length + ' ' + stuWord(list.length) + ' متبقي عليه ' + moneyH(th) + ' أو أكثر</span>'
         + '<span>مجموع المتبقي <b class="money">' + moneyH(tot) + '</b></span>'
-        + '</div>';
+        + '</div></div>';
   h += '<div class="card">';
   list.forEach(function(s, i){
     h += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
