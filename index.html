@@ -3399,7 +3399,7 @@ function openClass(school, grade){
     return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
   });
   var tot = 0, rest = 0;
-  list.forEach(function(x){ tot += x.req; rest += x.rest; });
+  list.forEach(function(x){ tot += x.req; rest += (x.rest > 0.5 ? x.rest : 0); });
   var h = '<div class="emphead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
   h += '<div class="sname">' + esc(grade) + '</div>';
   h += '<div class="smeta">' + esc(school) + ' · ' + list.length + ' طالب</div></div>';
