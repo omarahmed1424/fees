@@ -3707,16 +3707,17 @@ function paneNoContact(){
   h += '</div></div>';
   return h;
 }
-/* ===== المعفيون من سداد الرسوم: المطلوب = صفر لطالب على مقعد (مستجد أو مرفّع) ===== */
+/* ===== المعفيون من سداد الرسوم: علامة «معفي» في عمود «حالة السداد» في شيت الطلاب ===== */
+function isExempt(s){ return !!(s && String(s.halat == null ? '' : s.halat).trim() === 'معفي'); }
 function exemptRows(){
-  return (M.students || []).filter(function(s){ return (s.req || 0) <= 0.5 && statusInGroup(s.state, 'in'); })
+  return (M.students || []).filter(isExempt)
     .sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
 }
 function paneExempt(){
   var list = exemptRows();
   var h = '<div class="card">';
   h += foldHead('ex1', 'المعفيون من سداد الرسوم<small>' + list.length + ' ' + stuWord(list.length) + '</small>');
-  if (!list.length) return h + '<div class="empty">لا يوجد طلاب معفيون من سداد الرسوم.</div></div>';
+  if (!list.length) return h + '<div class="empty">لا يوجد طلاب عليهم علامة «معفي» في حالة السداد.</div></div>';
   h += '<div class="rlist">';
   list.forEach(function(s){
     h += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
