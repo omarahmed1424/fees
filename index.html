@@ -3160,9 +3160,10 @@ function doSearch(v){
       add(s, false);
     }
   }
-  /* بحث بالرقم: جوال ولي الأمر أو رقمه المدني، بالجزء (3 أرقام على الأقل) */
+  /* بحث بالرقم: جوال ولي الأمر أو رقمه المدني، بالجزء (5 أرقام على الأقل،
+     لأن أقل من كده بيلقط عشرات الطلاب من نص أي رقم) */
   var qn = searchNum(v);
-  if (qn.length >= 3){
+  if (qn.length >= 5){
     M.students.forEach(function(o){
       var hit = false;
       stuNums(o).forEach(function(p){ if (p.indexOf(qn) >= 0) hit = true; });
