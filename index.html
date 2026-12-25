@@ -2645,7 +2645,7 @@ var FOLD = {};
 var FOLD_OPEN = { sup1: 1, nc1: 1, ex1: 1, ek1: 1 };
 function foldOn(id){ return (FOLD[id] === undefined) ? !!FOLD_OPEN[id] : !!FOLD[id]; }
 function toggleFold(id){
-  FOLD[id] = !FOLD[id];
+  FOLD[id] = !foldOn(id);
   var b = document.getElementById('fold_' + id);
   var m = document.getElementById('pm_' + id);
   if (b) b.style.display = FOLD[id] ? 'block' : 'none';
