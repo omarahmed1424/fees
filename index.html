@@ -1893,7 +1893,7 @@ function openStatement(ser){
 function waStatement(ser){
   var s = M && M.bySer[ser];
   if (!s) return;
-  if (!allowedContact(s)){ alert('غير مسموح بالاتصال بهذا الطالب.'); return; }
+
   var n = s.phone || waNumber(s.mobil);
   var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
