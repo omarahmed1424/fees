@@ -1201,7 +1201,9 @@ function buildModel(d){
     o.counted = !(o.outF && o.rest <= 0.5);
     S.push(o); bySer[ser] = o;
 
-    totals.req += o.req; totals.paid += o.paid; totals.rest += o.rest; totals.n++;
+    /* «إجمالي المتبقي» في الرئيسية = المتبقي الفعلي: المبالغ الموجبة بس،
+       من غير خصم الأرصدة السالبة (قرار أحمد 25/12). */
+    totals.req += o.req; totals.paid += o.paid; totals.rest += (o.rest > 0.5 ? o.rest : 0); totals.n++;
     totals.curNet = (totals.curNet || 0) + o.curNet;
     /* رسوم السنة الحالية بنفس تعريف تقرير الأكسس: tot_rosoom - last_year (القيمة المخزنة، مش معاد حسابها) */
     totals.curFees = (totals.curFees || 0) + (o.req - o.prev);
