@@ -1260,7 +1260,27 @@ function saveAuth(){
     localStorage.setItem('fees_perms', JSON.stringify(PERMS));
   } catch(e) {}
 }
-function hasPerm(k){ return PERMS.indexOf('all') >= 0 || PERMS.indexOf(k) >= 0; }
+function hasPerm(k){
+  if (PERMS.indexOf('all') >= 0 || PERMS.indexOf(k) >= 0) return true;
+  if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
+  return false;
+}
+var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', emp:'employees',
+                  budget:'budget', recent:'payments', reports:'print', acad:'academy' };
+function allowedTab(id){ var k = TABS_PERM[id]; return !k || hasPerm(k); }
+function firstAllowedTab(){
+  var order = ['schools','top','emp','budget','recent','reports','acad'];
+  for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
+  return '';
+}
+function explicitPerm(k){ return PERMS.indexOf('all') >= 0 || PERMS.indexOf(k) >= 0; }
+function seesStudents(){ return explicitPerm('stages') || explicitPerm('late') || explicitPerm('guardians') || explicitPerm('amount') || explicitPerm('payments'); }
+function applyChrome(){
+  var q = document.querySelector('.search');
+  if (q) q.style.display = seesStudents() ? '' : 'none';
+  var pb = document.getElementById('pdfbtn');
+  if (pb) pb.style.display = hasPerm('print') ? '' : 'none';
+}
 function isOwner(){ return hasPerm('users'); }
 function secParam(){ return PERMS.length ? ('&sec=' + encodeURIComponent(PERMS.join(','))) : ''; }
 
@@ -2492,8 +2512,10 @@ function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl +
 
 function renderDash(){
   if (!M) return;
+  if (!allowedTab(TAB)) TAB = firstAllowedTab();
+  applyChrome();
   var t = M.totals, h = '';
-  if (TAB !== 'acad'){
+  if (TAB !== 'acad' && hasPerm('dash')){
   h += '<div class="kpis">';
   h += kpi('إجمالي المطلوب', money(t.req), 'b');
   h += kpi('إجمالي المسدَّد', money(t.paid), 'g');
@@ -2524,7 +2546,8 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' طلاب) وتحتسب ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
-  h += '<div class="tabs">';
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad');
+  if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
     h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
@@ -2538,7 +2561,8 @@ function renderDash(){
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
   if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
   if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
-  h += '</div><div id="pane"></div>';
+  if (anyTab) h += '</div>';
+  h += '<div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
   var ts = document.getElementById('topstamp');
@@ -2548,7 +2572,7 @@ function renderDash(){
   armGuard();
 }
 
-function setTab(id){ TAB = id; renderDash(); }
+function setTab(id){ if (!allowedTab(id)) return; TAB = id; renderDash(); }
 
 function renderPane(){
   var p = document.getElementById('pane');
