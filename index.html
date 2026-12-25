@@ -187,6 +187,23 @@
     color:var(--muted);font-family:inherit;font-weight:700;font-size:13px}
   #wq .wqchk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);margin:12px 0 2px}
   #wq .wqchk input{width:18px;height:18px;accent-color:#2dd4bf;margin:0}
+  #acc{position:fixed;inset:0;z-index:60;background:rgba(4,8,16,.82);overflow:auto;padding:14px 12px 90px}
+  #acc.hidden{display:none}
+  #acc .acard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;max-width:520px;margin-inline:auto}
+  #acc h3{margin:0 0 8px;font-size:14px}
+  #acc .arow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+  #acc .arow:last-child{border-bottom:0}
+  #acc .anm{flex:1;min-width:0}
+  #acc .amini{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 9px;font-family:inherit;font-size:11.5px}
+  #acc .adanger{color:#fca5a5;border-color:#b91c1c}
+  #acc input[type=text],#acc input[type=password]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-family:inherit;font-size:13px;margin-bottom:8px}
+  #acc .ap{margin:10px 0 4px;font-size:11.5px;color:var(--muted)}
+  #acc .apl{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px}
+  #acc .apl label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink)}
+  #acc .abtn{width:100%;padding:11px;border-radius:12px;border:0;background:#2dd4bf;color:#08211d;font-family:inherit;font-weight:700;font-size:13px}
+  #acc .aerr{color:#fca5a5;font-size:11.5px;margin-top:8px}
+  #acc .aok{color:#2dd4bf;font-size:11.5px;margin-top:8px}
+  #acc .anote{font-size:11px;color:var(--muted);line-height:1.7;margin-top:6px}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -558,7 +575,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       <img class="ic" src="acad-logo.jpg" alt="شعار أكاديمية أجيال القيم للتدريب">
     </div>
     <h2><span class="p1">بوابة حسابات</span>مدارس أجيال الخفجي الأهلية<span class="ac2">أكاديمية أجيال القيم للتدريب</span></h2>
-    <p>ادخل كلمة المرور للوصول إلى بيانات المدارس</p>
+    <p>ادخل اسم المستخدم وكلمة المرور للوصول إلى بيانات المدارس</p>
+    <input id="un" type="text" autocomplete="username" dir="ltr" placeholder="اسم المستخدم">
     <input id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور">
     <button id="pwbtn" onclick="submitPass()">دخول</button>
     <div id="pwerr"></div>
@@ -574,6 +592,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     <div class="sp"></div>
     <button class="iconbtn" id="pdfbtn" onclick="doPdf()">حفظ PDF</button>
     <button class="iconbtn" onclick="hardRefresh()">تحديث</button>
+    <button class="iconbtn" onclick="openAccount()">الحساب</button>
     <button class="iconbtn" onclick="logout()">خروج</button>
   </div>
 </header>
@@ -591,6 +610,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div id="student" class="hidden"></div>
   <div id="empcard" class="hidden"></div>
   <div id="wq" class="hidden"></div>
+  <div id="acc" class="hidden"></div>
   <div class="lb" id="lb" onclick="closeLb()">
     <img id="lbimg" alt="" onclick="lbNext(event)">
     <div class="lbdots" id="lbdots"></div>
@@ -981,6 +1001,158 @@ function decryptBlob(obj, keyHex){
 var API = 'https://script.google.com/macros/s/AKfycbzrG5bH5sX3f4qHKY8qhOEIvQT6tGFBHp3diIZD5gmruyeFCNAeOq-ra7RaV0vX7RiBMA/exec';
 var JN = 0;
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
+/* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
+var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],
+  ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
+  ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],
+  ['users','شاشة المستخدمين']];
+var AC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '' };
+
+function openAccount(){
+  AC.err = ''; AC.ok = '';
+  renderAccount();
+  document.getElementById('acc').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  if (isOwner()) loadUsers();
+}
+function closeAccount(){
+  document.getElementById('acc').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+function loadUsers(){
+  AC.users = null;
+  apiJsonp('&api=users&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok){ AC.users = r.users || []; AC.perms = r.perms || []; }
+    else AC.err = (r && r.error === 'perm') ? 'هذه الشاشة للمالك فقط.' : 'تعذّر تحميل المستخدمين.';
+    renderAccount();
+  });
+}
+function acPermsBoxes(list, fn){
+  var h = '<div class="apl">';
+  PERM_LIST.forEach(function(p){
+    h += '<label><input type="checkbox"' + (list.indexOf(p[0]) >= 0 ? ' checked' : '') +
+         ' onchange="' + fn + '(\'' + p[0] + '\', this.checked)"> ' + p[1] + '</label>';
+  });
+  return h + '</div>';
+}
+function acAddPerm(k, on){
+  var i = AC.addPerms.indexOf(k);
+  if (on && i < 0) AC.addPerms.push(k);
+  if (!on && i >= 0) AC.addPerms.splice(i, 1);
+}
+function acEditPerm(k, on){
+  var u = null;
+  for (var i = 0; i < AC.users.length; i++) if (AC.users[i].user === AC.edit) u = AC.users[i];
+  if (!u) return;
+  var j = u.perms.indexOf(k);
+  if (on && j < 0) u.perms.push(k);
+  if (!on && j >= 0) u.perms.splice(j, 1);
+  apiJsonp('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u.user) + '&p=' + encodeURIComponent(u.perms.join(',')), function(r){
+    if (r && r.ok) AC.ok = 'تم تحديث صلاحيات ' + u.user;
+    else AC.err = 'تعذّر تحديث الصلاحيات.';
+    renderAccount();
+  });
+}
+function renderAccount(){
+  var box = document.getElementById('acc');
+  if (!box) return;
+  var h = '<div class="acard">';
+  h += '<div style="display:flex;align-items:center;justify-content:space-between"><h3>الحساب</h3><button class="iconbtn" onclick="closeAccount()">إغلاق</button></div>';
+  h += '<div class="anote">المستخدم الحالي: <b>' + esc(USR || '—') + '</b></div>';
+  h += '</div>';
+
+  h += '<div class="acard"><h3>تغيير كلمة المرور</h3>';
+  h += '<input id="ac0" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية">';
+  h += '<input id="ac1" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة">';
+  h += '<input id="ac2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور الجديدة">';
+  h += '<div class="anote">الحد الأدنى 8 أحرف. بعد التغيير يُطلب الدخول من جديد على كل الأجهزة.</div>';
+  h += '<button class="abtn" style="margin-top:10px" onclick="chpwSave()">حفظ كلمة المرور</button>';
+  h += '</div>';
+
+  if (isOwner()){
+    h += '<div class="acard"><h3>المستخدمون</h3>';
+    if (!AC.users){ h += '<div class="anote">جارٍ التحميل…</div>'; }
+    else {
+      AC.users.forEach(function(u){
+        h += '<div class="arow"><div class="anm"><b>' + esc(u.user) + '</b>' +
+             (u.role === 'owner' ? ' <span style="color:#facc15">مالك</span>' : '') +
+             '<div class="anote" style="margin:2px 0 0">آخر دخول: ' + esc(u.last ? String(u.last).slice(0, 16).replace('T', ' ') : 'لم يدخل بعد') +
+             ' · ' + (u.active ? 'نشط' : 'معطّل') + '</div></div>';
+        if (u.role !== 'owner'){
+          h += '<button class="amini" onclick="usrEdit(\'' + esc(u.user) + '\')">الصلاحيات</button>';
+          h += '<button class="amini" onclick="usrToggle(\'' + esc(u.user) + '\',' + (u.active ? 0 : 1) + ')">' + (u.active ? 'تعطيل' : 'تشغيل') + '</button>';
+          h += '<button class="amini adanger" onclick="usrDel(\'' + esc(u.user) + '\')">حذف</button>';
+        }
+        h += '</div>';
+        if (AC.edit === u.user && u.role !== 'owner'){
+          h += '<div class="acard" style="margin:6px 0 10px">' + acPermsBoxes(u.perms, 'acEditPerm') +
+               '<button class="amini" onclick="AC.edit=\'\';renderAccount()">إغلاق الصلاحيات</button></div>';
+        }
+      });
+      h += '<div class="ap">إضافة مستخدم</div>';
+      h += '<input id="an" type="text" placeholder="اسم المستخدم">';
+      h += '<input id="ap" type="password" autocomplete="new-password" placeholder="كلمة المرور (8 أحرف على الأقل)">';
+      h += acPermsBoxes(AC.addPerms, 'acAddPerm');
+      h += '<button class="abtn" onclick="usrAdd()">إضافة المستخدم</button>';
+    }
+    h += '</div>';
+  }
+  if (AC.err) h += '<div class="aerr">' + esc(AC.err) + '</div>';
+  if (AC.ok) h += '<div class="aok">' + esc(AC.ok) + '</div>';
+  box.innerHTML = h;
+}
+function usrEdit(u){ AC.edit = (AC.edit === u ? '' : u); renderAccount(); }
+function usrAdd(){
+  var n = (document.getElementById('an').value || '').trim();
+  var p = (document.getElementById('ap').value || '');
+  AC.err = ''; AC.ok = '';
+  if (n.length < 3){ AC.err = 'اسم المستخدم 3 أحرف على الأقل.'; renderAccount(); return; }
+  if (p.length < 8){ AC.err = 'كلمة المرور 8 أحرف على الأقل.'; renderAccount(); return; }
+  var h;
+  try { h = sha256hex(p); } catch(e){ AC.err = 'تعذّر تجهيز كلمة المرور.'; renderAccount(); return; }
+  apiJsonp('&api=useradd&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(n) + '&h=' + h + '&p=' + encodeURIComponent(AC.addPerms.join(',')), function(r){
+    if (r && r.ok){ AC.ok = 'تمت إضافة ' + n; AC.addPerms = []; loadUsers(); }
+    else { AC.err = (r && r.error === 'dup') ? 'هذا الاسم موجود بالفعل.' : 'تعذّرت الإضافة.'; renderAccount(); }
+  });
+}
+function usrToggle(u, a){
+  apiJsonp('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u) + '&a=' + a, function(r){
+    if (r && r.ok) AC.ok = a ? ('تم تشغيل ' + u) : ('تم تعطيل ' + u);
+    else AC.err = (r && r.error === 'owner') ? 'حساب المالك لا يُعطّل.' : 'تعذّر التعديل.';
+    loadUsers();
+  });
+}
+function usrDel(u){
+  if (!confirm('حذف المستخدم ' + u + ' نهائيًا؟')) return;
+  apiJsonp('&api=userdel&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u), function(r){
+    if (r && r.ok) AC.ok = 'تم حذف ' + u;
+    else AC.err = (r && r.error === 'owner') ? 'حساب المالك لا يُحذف.' : 'تعذّر الحذف.';
+    loadUsers();
+  });
+}
+function chpwSave(){
+  var c0 = document.getElementById('ac0').value || '';
+  var c1 = document.getElementById('ac1').value || '';
+  var c2 = document.getElementById('ac2').value || '';
+  AC.err = ''; AC.ok = '';
+  if (!c0){ AC.err = 'اكتب كلمة المرور الحالية.'; renderAccount(); return; }
+  if (c1.length < 8){ AC.err = 'كلمة المرور الجديدة 8 أحرف على الأقل.'; renderAccount(); return; }
+  if (c1 !== c2){ AC.err = 'كلمة المرور الجديدة وتأكيدها غير متطابقين.'; renderAccount(); return; }
+  var h0, h1;
+  try { h0 = sha256hex(c0); h1 = sha256hex(c1); } catch(e){ AC.err = 'تعذّر تجهيز كلمة المرور.'; renderAccount(); return; }
+  apiJsonp('&api=chpw&t=' + encodeURIComponent(TOK) + '&h0=' + h0 + '&h1=' + h1, function(r){
+    if (r && r.ok){
+      try { localStorage.removeItem('fees_tok'); localStorage.removeItem('fees_key'); } catch(e){}
+      TOK = ''; KEY = '';
+      closeAccount();
+      alert('تم تغيير كلمة المرور — ادخل بالكلمة الجديدة.');
+      logout();
+    } else {
+      AC.err = (r && r.error === 'bad') ? 'كلمة المرور الحالية غير صحيحة.' : 'تعذّر تغيير كلمة المرور.';
+      renderAccount();
+    }
+  });
+}
 function apiJsonp(params, cb){
   var name = 'jp' + (++JN) + '_' + Date.now();
   var done = false, sc = document.createElement('script'), timer;
@@ -1024,15 +1196,22 @@ function apiCall(params, cb, tries){
     });
   });
 }
-function serverLogin(h, cb){
-  apiCall('&api=login&h=' + encodeURIComponent(h), function(r){
-    if (r && r.ok && r.token) { TOK = r.token; try { localStorage.setItem('fees_tok', r.token); } catch(e){} cb(true, ''); }
-    else cb(false, (r && r.error) || 'net');
+function apiLogin(u, h, cb){
+  apiCall('&api=login&u=' + encodeURIComponent(u || '') + '&h=' + encodeURIComponent(h), function(r){
+    if (r && r.ok && r.token){
+      TOK = r.token;
+      if (r.user) USR = r.user;
+      PERMS = r.perms || [];
+      saveAuth();
+      cb(true, '');
+    } else cb(false, (r && r.error) || 'net');
   });
 }
+function serverLogin(h, cb){ apiLogin(USR, h, cb); }
 function fetchData(cb){
-  apiCall('&api=data&t=' + encodeURIComponent(TOK), function(r){
-    if (r && r.ok && r.student && r.student.rows) { cb('ok', r); return; }
+  apiCall('&api=data&t=' + encodeURIComponent(TOK) + secParam(), function(r){
+    if (r && r.ok && r.perms){ PERMS = r.perms; saveAuth(); }
+    if (r && r.ok && ((r.student && r.student.rows) || (r.perms && r.perms.length))) { cb('ok', r); return; }
     if (r && r.error === 'auth') { cb('auth', null); return; }
     cb('err', null);
   });
@@ -1057,6 +1236,19 @@ function loadPhotos(cb){
 var PHOTOS_BUSY = false;
 var TOK = '';
 try { TOK = localStorage.getItem('fees_tok') || ''; } catch(e) { TOK = ''; }
+var USR = '', PERMS = [];
+try { USR = localStorage.getItem('fees_user') || ''; } catch(e) { USR = ''; }
+try { PERMS = JSON.parse(localStorage.getItem('fees_perms') || '[]') || []; } catch(e) { PERMS = []; }
+function saveAuth(){
+  try {
+    localStorage.setItem('fees_tok', TOK);
+    localStorage.setItem('fees_user', USR);
+    localStorage.setItem('fees_perms', JSON.stringify(PERMS));
+  } catch(e) {}
+}
+function hasPerm(k){ return PERMS.indexOf('all') >= 0 || PERMS.indexOf(k) >= 0; }
+function isOwner(){ return hasPerm('users'); }
+function secParam(){ return PERMS.length ? ('&sec=' + encodeURIComponent(PERMS.join(','))) : ''; }
 
 function showGate(){ document.getElementById('gate').style.display = 'flex'; }
 function hideGate(){ document.getElementById('gate').style.display = 'none'; }
@@ -1073,16 +1265,20 @@ function logout(){
 function submitPass(){
   var el = document.getElementById('pw');
   var v = el.value;
+  var unEl = document.getElementById('un');
+  var un = unEl ? String(unEl.value || '').trim() : '';
   var btn = document.getElementById('pwbtn');
   var err = document.getElementById('pwerr');
+  if (!un){ err.textContent = 'اكتب اسم المستخدم'; if (unEl) unEl.focus(); return; }
   if (!v){ err.textContent = 'اكتب كلمة المرور'; return; }
   btn.disabled = true; btn.textContent = 'جارٍ التحقق…'; err.textContent = '';
   var h;
   try { h = sha256hex(String(v).trim()); } catch (e1) { btn.disabled = false; btn.textContent = 'دخول'; err.textContent = 'تعذّر تحميل البيانات'; return; }
-  serverLogin(h, function(ok, why){
+  apiLogin(un, h, function(ok, why){
     if (!ok){
       btn.disabled = false; btn.textContent = 'دخول';
-      if (why === 'bad') err.textContent = 'كلمة المرور غير صحيحة';
+      if (why === 'bad') err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+      else if (why === 'off') err.textContent = 'هذا الحساب معطّل — راجع مالك الموقع';
       else if (why === 'slow') err.textContent = 'محاولات متعددة — انتظر قليلًا ثم أعد المحاولة';
       else if (why === 'timeout') err.textContent = 'تأخّر رد الخادم — أعد المحاولة بعد لحظات';
       else err.textContent = 'لا يوجد اتصال بالخادم — تحقّق من الإنترنت وأعد المحاولة';
@@ -2314,15 +2510,19 @@ function renderDash(){
   h += '</div>';
   }
   h += '<div class="tabs">';
-  h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
-  h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قوائم المتأخرين</div>';
-  h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
-  h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
-  h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
-  h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
-  h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
-  h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
-  h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
+  if (hasPerm('stages')) {
+    h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
+    h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
+    h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
+  }
+  if (hasPerm('late') || hasPerm('guardians') || hasPerm('amount')) {
+    h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قوائم المتأخرين</div>';
+  }
+  if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '" onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
+  if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
+  if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
+  if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
+  if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
   h += '</div><div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
