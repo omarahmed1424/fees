@@ -281,6 +281,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .hidden{display:none!important}
   .money{direction:ltr;unicode-bidi:isolate}
   .chip.tel{color:#93c5fd;border-color:#1e3a5f;background:#12243a;text-decoration:none}
+  /* طالب مش في المدرسة (متخرج / سحب ملف / منقطع): أصفر واضح على الخلفية الغامقة */
+  .chip.st{color:#fde68a;border-color:#7a5a10;background:rgba(250,204,21,.14);font-weight:800}
+  .stu-out{color:#facc15 !important}
+  .arow.outrow{border-right:3px solid #facc15;padding-right:8px}
   #gate{position:fixed;inset:0;z-index:99;background:linear-gradient(180deg,#0b1220,#0e1626);
     display:flex;align-items:center;justify-content:center;padding:26px}
   #gate .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);
@@ -1549,7 +1553,7 @@ function openStatement(ser){
   h += '<div class="smeta">' + esc(s.name) + '</div></div></div>';
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   h += '<span class="chip">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</span>';
-  if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
+  if (s.state) h += stChip(s);
   h += '<button class="iconbtn" onclick="waStatement(\'' + esc(ser) + '\')">رسالة واتساب بسداد الطالب</button>';
   h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">حفظ PDF</button></div>';
   h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">الملف ينزل على جهازك وواتساب مش بيرفق الملف لوحده — بترفقه إنت قبل الإرسال.</div>';
@@ -2343,6 +2347,11 @@ function paneTop(){
   return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
 }
 
+/* حالة القيد: القيم المخزّنة هي متخرج / سحب ملف / منقطع (من جدول status) */
+function stuState(s){ return String((s && s.state) || '').trim(); }
+function isOutStu(s){ return OUT_KEYS.indexOf(stuState(s)) >= 0; }
+function stChip(s){ var k = stuState(s); return k ? '<span class="chip' + (isOutStu(s) ? ' st' : '') + '">' + esc(k) + '</span>' : ''; }
+
 function paneTopStudents(){
   var list = (M.students || []).filter(function(s){ return s.rest > 0.5; })
     .sort(function(a, b){ return b.rest - a.rest; });
@@ -2355,10 +2364,10 @@ function paneTopStudents(){
   h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' طالب · ' + moneyH(tot) + '</small>');
   var b = '<div class="lg" style="margin:0 0 8px">' + lg('var(--red)', 'المتبقي على كل طالب — الأكبر أولاً', moneyH(tot)) + '</div>';
   list.forEach(function(s, i){
-    b += '<div class="arow" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += '<div class="rn">' + (i + 1) + '</div>';
-    b += '<div style="flex:1;min-width:0"><div class="nm">' + esc(s.name) + '</div>';
-    b += '<div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + '</div></div>';
+    b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + moneyH(s.rest) + '</div>';
     b += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
     b += '</div>';
@@ -2484,10 +2493,10 @@ function openGuardianDue(gid){
   h += '<span class="chip">إجمالي المتبقي: ' + moneyH(r.tot) + '</span></div>';
   h += '<div class="card">';
   list.forEach(function(x, i){
-    h += '<div class="arow" onclick="openStudent(\'' + esc(x.ser) + '\')">';
+    h += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
     h += '<div class="rn">' + (i + 1) + '</div>';
-    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
-    h += '<div class="mt">' + esc(x.school) + ' \u00b7 ' + esc(x.grade) + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>';
+    h += '<div class="mt">' + esc(x.school) + ' \u00b7 ' + esc(x.grade) + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div>';
     h += '<div class="mt">كود ' + esc(x.ser) + '</div></div>';
     h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
     h += '</div>';
@@ -3036,8 +3045,8 @@ function doSearch(v){
   var h = '';
   out.forEach(function(s){
     h += '<div class="res" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div><div class="nm">' + esc(s.name) + '</div>';
-    h += '<div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + ' · كود ' + esc(s.ser) + (s.state ? ' · ' + esc(s.state) : '') + '</div></div>';
+    h += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.school) + ' · ' + esc(s.grade) + ' · كود ' + esc(s.ser) + (s.state ? ' · ' + (isOutStu(s) ? '<span class="stu-out">' + esc(s.state) + '</span>' : esc(s.state)) : '') + '</div></div>';
     h += '<div class="amt money" style="color:' + (s.rest > 0 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</div></div>';
   });
   box.innerHTML = h;
@@ -3305,7 +3314,7 @@ function openStudent(ser){
   var gsib = (s.gno && M && M.guardians && M.guardians[s.gno]) ? M.guardians[s.gno] : [];
   if (gsib.length > 1) h += '<div class="chips" style="margin:0 0 10px"><button class="iconbtn" onclick="openGuardian(\'' + esc(s.gno) + '\',\'' + esc(ser) + '\')">طلاب مشتركون معه في ولي الأمر (' + gsib.length + ')</button></div>';
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
-  if (s.state) h += '<span class="chip">' + esc(s.state) + '</span>';
+  if (s.state) h += stChip(s);
   if (s.halat) h += '<span class="chip">' + esc(s.halat) + '</span>';
   h += '<span class="chip ' + (s.rest > 0 ? 'bad' : 'ok') + '">' + (s.rest > 0 ? 'عليه متبقي' : 'سدّد كامل') + '</span>';
   var telNo = s.phone ? ('0' + String(s.phone).replace(/^966/, '')) : s.mobil;
@@ -3418,10 +3427,10 @@ function openGuardian(gid, fromSer){
   h += '<div class="card">';
   list.forEach(function(x, i){
     var fn = str(x.raw && x.raw['father_name']);
-    h += '<div class="arow" onclick="openStudent(\'' + esc(x.ser) + '\')">';
+    h += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
     h += '<div class="rn">' + (i + 1) + '</div>';
-    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
-    h += '<div class="mt">' + esc(x.school) + ' \u00b7 ' + esc(x.grade) + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>';
+    h += '<div class="mt">' + esc(x.school) + ' \u00b7 ' + esc(x.grade) + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div>';
     h += '<div class="mt">كود ' + esc(x.ser) + (fn ? ' \u00b7 ولي الأمر: ' + esc(fn) : '') + '</div></div>';
     h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
     h += '</div>';
