@@ -1215,14 +1215,14 @@ function buildModel(d){
     if (!schools[sc]) schools[sc] = { name: sc, req:0, paid:0, rest:0, n:0, gmap:{},
                                       inN:0, outN:0, inRest:0, outRest:0 };
     var s = schools[sc];
-    s.req += o.req; s.paid += o.paid; s.rest += o.rest; if (o.counted) s.n++;
+    s.req += o.req; s.paid += o.paid; s.rest += (o.rest > 0.5 ? o.rest : 0); if (o.counted) s.n++;
     /* خارج المرحلة: بس اللي لسه عليهم متبقي — اللي خلص مايتحسبش */
     if (!s.gmap[o.grade]) s.gmap[o.grade] = { name: o.grade, req:0, paid:0, rest:0, n:0, inN:0, outN:0 };
     var g = s.gmap[o.grade];
-    g.req += o.req; g.paid += o.paid; g.rest += o.rest; if (o.counted) g.n++;
+    g.req += o.req; g.paid += o.paid; g.rest += (o.rest > 0.5 ? o.rest : 0); if (o.counted) g.n++;
     /* نفس قاعدة شريط المرحلة: خارج = حالته خارج المدارس وعليه متبقي */
     if (o.outF) { if (o.rest > 0.5) { s.outN++; s.outRest += o.rest; g.outN++; g.outRest = (g.outRest || 0) + o.rest; } }
-    else { s.inN++; s.inRest += o.rest; g.inN++; g.inRest = (g.inRest || 0) + o.rest; }
+    else { s.inN++; s.inRest += (o.rest > 0.5 ? o.rest : 0); g.inN++; g.inRest = (g.inRest || 0) + (o.rest > 0.5 ? o.rest : 0); }
   });
 
   /* طلاب ولي الأمر: نفس رقم الهوية = نفس ولي الأمر، حتى لو الأسماء متكتبة بشكل مختلف */
@@ -1308,7 +1308,7 @@ function buildModel(d){
     var k = o.state || '-';
     if (!stMap[k]) stMap[k] = { name: k, n: 0, req: 0, paid: 0, rest: 0 };
     var t2 = stMap[k];
-    t2.n++; t2.req += o.req; t2.paid += o.paid; t2.rest += o.rest;
+    t2.n++; t2.req += o.req; t2.paid += o.paid; t2.rest += (o.rest > 0.5 ? o.rest : 0);
     if (!byStatus[k]) byStatus[k] = [];
     byStatus[k].push(o);
     /* خارج المدارس: بس اللي لسه عليهم متبقي */
