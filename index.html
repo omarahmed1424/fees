@@ -2445,6 +2445,7 @@ function waBtnGreet(o){
 }
 
 function waBtn(o, org){
+  if (!allowedContact(o)) return '<span class="wa off" onclick="event.stopPropagation();alert(\'غير مسموح بالاتصال بهذا الطالب.\');return false;">واتساب</span>';
   var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
@@ -3492,8 +3493,8 @@ function paneTopGuardian(){
     b += '<span>تاريخ آخر سداد <b>' + (r.lastD ? esc(r.lastD) : '—') + '</b></span>';
     b += '</div></div>';
     b += '<div class="amt money">' + moneyH(r.tot) + '</div>';
-    var gkids = (M.students || []).filter(function(s){ return s.gno === r.gno; });
-    b += waAnchor(waNumber(r.mob), gtMsg(r), gkids.length > 0 && !gkids.some(allowedContact));
+    var gNoCall = (r.lateList || []).some(function(x){ return !allowedContact(x); });
+    b += waAnchor(waNumber(r.mob), gtMsg(r), gNoCall);
     b += '</div>';
   });
   /* قسم مستقل: طلاب رقم ولي أمرهم فاضي وعليهم متبقي. مش بيتحسبوا كولي أمر
