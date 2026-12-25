@@ -1747,14 +1747,16 @@ function foldBody(id, html){
   return '<div class="fbody" id="fold_' + id + '" style="display:' + (on ? 'block' : 'none') + '">' + html + '</div>';
 }
 
-/* رسوم تسجيل مبكر مسدَّدة = مجموع الأرصدة السالبة (فلوس مدفوعة مقدمًا للسنة الجاية).
-   سطر مستقل، مش داخل في إجمالي المسدَّد، والأرصدة نفسها مش بتتغير في سجل أي طالب.
-   ما عدا طالب واحد دفع 3,450 رسوم باص واتردت له (قرار أحمد 25/12). */
-var EARLY_SKIP = {'3201': 1};
+/* رسوم تسجيل مبكر مسدَّدة = مجموع كل السندات المسجّلة بكود السنة 3 (تسجيل مبكر للسنة الجاية).
+   بيتحسب من السندات كل مرة، مش رقم ثابت، فأي سند جديد بكود 3 بيظهر لوحده.
+   سطر مستقل في الكارت، ومش بيغيّر إجمالي المسدَّد ولا أي رصيد في سجل أي طالب (قرار أحمد 25/12). */
+var EARLY_YEAR = '3';
 function earlyPaid(){
-  var tot = 0, n = 0;
-  (M && M.students ? M.students : []).forEach(function(o){
-    if (o.rest < -0.5 && !EARLY_SKIP[String(o.ser)]){ tot += -o.rest; n++; }
+  var tot = 0, n = 0, by = M && M.payBySer ? M.payBySer : {};
+  Object.keys(by).forEach(function(ser){
+    (by[ser] || []).forEach(function(p){
+      if (String(p.year).trim() === EARLY_YEAR){ tot += p.amount; n++; }
+    });
   });
   return { tot: tot, n: n };
 }
