@@ -2367,7 +2367,16 @@ function gtRows(){
       if (w){ occSet[w] = 1; if (!occ) occ = w; }
     }
     late.sort(function(a, b){ return b.rest - a.rest; });
+    /* المستحق والمسددة زي ما هما مخزّنين في القاعدة (مش معاد حسابهم)، وتاريخ آخر سداد من السندات */
+    var req = 0, paid = 0, lastD = '';
+    arr.forEach(function(x){
+      req += x.req; paid += x.paid;
+      (M.payBySer[x.ser] || []).forEach(function(pay){
+        if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(pay.date) && pay.date > lastD) lastD = pay.date;
+      });
+    });
     out.push({ gno: k, name: nm, mob: mob, occ: occ, occN: Object.keys(occSet).length,
+               req: req, paid: paid, lastD: lastD,
                n: arr.length, late: late.length, tot: tot, students: arr, lateList: late });
   });
   out.sort(function(a, b){
@@ -2396,7 +2405,12 @@ function paneTopGuardian(){
     b += '<div class="rn">' + (i + 1) + '</div>';
     b += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '—') + '</div>';
     b += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
-    b += '<div class="mt">' + (r.occ ? 'وظيفته: ' + esc(r.occ) + ' · ' : '') + r.n + ' طالب · ' + r.late + ' متأخر</div></div>';
+    b += '<div class="mt">' + (r.occ ? 'وظيفته: ' + esc(r.occ) + ' · ' : '') + r.n + ' طالب · ' + r.late + ' متأخر</div>';
+    b += '<div class="nums" style="margin:5px 0 0;gap:12px">';
+    b += '<span>إجمالي المستحق <b class="money">' + moneyH(r.req) + '</b></span>';
+    b += '<span>إجمالي المسددة <b class="money" style="color:var(--green)">' + moneyH(r.paid) + '</b></span>';
+    b += '<span>تاريخ آخر سداد <b>' + (r.lastD ? esc(r.lastD) : '—') + '</b></span>';
+    b += '</div></div>';
     b += '<div class="amt money">' + moneyH(r.tot) + '</div>';
     b += '</div>';
   });
