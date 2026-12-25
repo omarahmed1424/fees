@@ -1827,7 +1827,7 @@ function renderPane(){
   var p = document.getElementById('pane');
   if (!p) return;
   if (TAB === 'schools') p.innerHTML = paneSchools();
-  else if (TAB === 'top') p.innerHTML = paneTop();
+  else if (TAB === 'top'){ p.innerHTML = paneTop(); if (TOP_SUB === 'a') renderAmtList(); }
   else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
   else if (TAB === 'out') p.innerHTML = paneStatus('out');
@@ -2367,8 +2367,59 @@ function paneTop(){
   var h = '<div class="tabs">'
         + '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>'
         + '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>'
+        + '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>'
         + '</div>';
+  if (TOP_SUB === 'a') return h + paneTopAmount();
   return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
+}
+
+/* ===== حسب المبلغ: كل الطلاب اللي متبقي عليهم مبلغ معيّن أو أكثر ===== */
+var AMT_Q = '';
+function setAmtInput(v){ AMT_Q = v; renderAmtList(); }
+function amtVal(){ var d = normId(AMT_Q); return d ? Number(d) : 0; }
+function amtRows(){
+  var th = amtVal();
+  if (!th) return [];
+  return (M.students || []).filter(function(s){ return s.rest > 0.5 && s.rest >= th; })
+    .sort(function(a, b){ return b.rest - a.rest; });
+}
+function renderAmtList(){
+  var box = document.getElementById('amtres');
+  if (!box || !M) return;
+  var th = amtVal();
+  if (!th){
+    box.innerHTML = '<div class="res"><div class="mt">اكتب مبلغ… (مثال 10,000) وهتلاقي كل الطلاب اللي متبقي عليهم المبلغ ده أو أكثر.</div></div>';
+    return;
+  }
+  var list = amtRows();
+  if (!list.length){
+    box.innerHTML = '<div class="res"><div class="mt">مفيش طالب متبقي عليه ' + moneyH(th) + ' أو أكثر.</div></div>';
+    return;
+  }
+  var tot = 0;
+  list.forEach(function(s){ tot += s.rest; });
+  var h = '<div class="nums" style="margin:2px 2px 8px">'
+        + '<span>' + list.length + ' ' + stuWord(list.length) + ' متبقي عليه ' + moneyH(th) + ' أو أكثر</span>'
+        + '<span>مجموع المتبقي <b class="money">' + moneyH(tot) + '</b></span>'
+        + '</div>';
+  h += '<div class="card">';
+  list.forEach(function(s, i){
+    h += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
+    h += '<div class="amt money">' + moneyH(s.rest) + '</div>';
+    h += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
+    h += '</div>';
+  });
+  box.innerHTML = h + '</div>';
+}
+function paneTopAmount(){
+  var h = '<div class="card"><div class="fh">حسب المبلغ</div>';
+  h += '<div class="search" style="margin:0 0 8px"><input id="amtq" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب المبلغ… (مثال 10,000)" value="' + esc(AMT_Q) + '" oninput="setAmtInput(this.value)"><span class="mag">\u2315</span></div>';
+  h += '<div class="mt" style="font-size:11px;line-height:1.6">كل الطلاب اللي متبقي عليهم المبلغ ده أو أكثر، من الأكبر للأصغر. الأرقام العادية أو بفواصل — الاتنين شغالين.</div>';
+  h += '</div><div id="amtres"></div>';
+  return h;
 }
 
 /* حالة القيد: القيم المخزّنة هي متخرج / سحب ملف / منقطع (من جدول status) */
