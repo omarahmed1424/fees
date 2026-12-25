@@ -3193,10 +3193,12 @@ function refundedInRem(rem){
   return false;
 }
 function overpaidLg(amount, rem){
-  var h = '<span><span class="dot" style="background:#2dd4bf"></span>تم دفع زيادة مبلغ'
+  var ref = refundedInRem(rem);
+  var h = '<span><span class="dot" style="background:#2dd4bf"></span>'
+        + (ref ? 'تم دفع زيادة مبلغ' : 'تم دفع مبلغ')
         + '<b class="money" style="color:#2dd4bf">' + money(amount) + '</b>'
         + '<span class="why" style="margin:0 4px">\u2014 '
-        + (refundedInRem(rem) ? 'رد إليه عن طريق المالك' : 'رسوم تسجيل مبكر للعام القادم')
+        + (ref ? 'رد إليه عن طريق المالك' : 'رسوم تسجيل مبكر للعام القادم')
         + '</span>';
   return h + '</span>';
 }
