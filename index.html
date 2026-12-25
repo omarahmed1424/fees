@@ -185,6 +185,8 @@
     font-family:inherit;font-weight:700;font-size:13px}
   #wq .wqno{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:transparent;
     color:var(--muted);font-family:inherit;font-weight:700;font-size:13px}
+  #wq .wqchk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);margin:12px 0 2px}
+  #wq .wqchk input{width:18px;height:18px;accent-color:#2dd4bf;margin:0}
   .bdate{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 10px;
     font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
   .btwrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -1961,8 +1963,8 @@ function wqBarHtml(){
   if (!done && !WQ.stopped && !wqLockFresh()) h += '<button class="wqstop" onclick="wqStop()">إيقاف الطابور الآمن</button>';
   return h;
 }
-/* ===== حذف جماعي من الطابور المتبقي (مش من القائمة الأصلية) ===== */
-var WQ_NUM = '', WQ_DATE = '', WQ_DMSG = '', WQ_CONF = null, WQ_LAST = '';
+/* ===== حذف جماعي من الطابور المتبقي: المبلغ، تاريخ آخر سداد، أو الاثنان معًا ===== */
+var WQ_NUM = '', WQ_DATE = '', WQ_AND = false, WQ_DMSG = '', WQ_CONF = null, WQ_LAST = '';
 function wqNumType(v){
   WQ_NUM = String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 9);
   WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
@@ -1983,6 +1985,10 @@ function wqDatePick(v){
   WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
   renderQueue();
 }
+function wqSetAnd(v){
+  WQ_AND = !!v; WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
+  renderQueue();
+}
 function wqAmtPred(){
   var n = Number(String(WQ_NUM).replace(/[^0-9]/g, ''));
   if (!(n > 0)) return null;
@@ -1993,37 +1999,42 @@ function wqDatePred(){
   if (!iso) return null;
   return function(e){ var d = String(e.last || '').slice(0, 10); return !!d && d >= iso; };
 }
-function wqConfirm(kind){
-  var pred = kind === 'num' ? wqAmtPred() : wqDatePred();
-  if (!pred){
-    WQ_DMSG = (kind === 'num')
-      ? 'اكتب مبلغًا صحيحًا أولًا.'
-      : ((WQ_DATE.length < 10)
-          ? 'اكتب التاريخ بالشكل يوم/شهر/سنة، مثال 01/12/2026، أو اختره من التقويم.'
-          : 'تاريخ غير صحيح — اكتبه بالشكل يوم/شهر/سنة، أو اختره من التقويم.');
-    WQ_CONF = null; renderQueue(); return;
+/* الفلتر الفعلي: المبلغ وحده، التاريخ وحده، أو الاثنان معًا (AND) */
+function wqPred(){
+  var pa = wqAmtPred(), pd = wqDatePred();
+  var amtTxt = 'المبلغ أقل من ' + moneyH(Number(String(WQ_NUM).replace(/[^0-9]/g, '')));
+  if (WQ_AND){
+    if (!pa || !pd) return { err: 'حدّد المبلغ والتاريخ معًا عند اختيار «بالاتنين معًا».' };
+    return { fn: function(e){ return pa(e) && pd(e); }, txt: amtTxt + ' وسدّد من ' + WQ_DATE };
   }
+  if (!pa && !pd) return { err: 'اكتب مبلغًا أو تاريخًا أولًا.' };
+  if (pa && pd) return { fn: function(e){ return pa(e) || pd(e); }, txt: amtTextOr(amtTxt) };
+  if (pa) return { fn: pa, txt: amtTxt };
+  return { fn: pd, txt: 'سدّد من ' + WQ_DATE };
+}
+function amtTextOr(amtTxt){ return amtTxt + ' أو سدّد من ' + WQ_DATE; }
+function wqPreview(){
+  var r = wqPred();
+  if (r.err){ WQ_DMSG = r.err; WQ_CONF = null; renderQueue(); return; }
   var n = 0, keep = 0;
-  WQ.list.forEach(function(e){ if (pred(e)) n++; else keep++; });
+  WQ.list.forEach(function(e){ if (r.fn(e)) n++; else keep++; });
   WQ_LAST = ''; WQ_DMSG = '';
   if (!n){
     WQ_CONF = null;
-    WQ_DMSG = (kind === 'num')
-      ? 'لا يوجد في الطابور من مبلغه أقل من هذا الرقم.'
-      : 'لا يوجد في الطابور من سدّد في هذا التاريخ أو بعده.';
+    WQ_DMSG = 'لا يوجد في الطابور من ينطبق عليه هذا الفلتر.';
     renderQueue(); return;
   }
-  WQ_CONF = { kind: kind, n: n, keep: keep };
+  WQ_CONF = { n: n, keep: keep, txt: r.txt };
   renderQueue();
 }
 function wqCancelConf(){ WQ_CONF = null; WQ_LAST = ''; renderQueue(); }
 function wqApplyConf(){
   if (!WQ_CONF) return;
-  var pred = WQ_CONF.kind === 'num' ? wqAmtPred() : wqDatePred();
-  if (!pred) return;
+  var r = wqPred();
+  if (r.err || !r.fn) return;
   var kept = [], removed = 0, shift = 0;
   WQ.list.forEach(function(e, idx){
-    if (pred(e)){ removed++; if (idx < WQ.i) shift++; }
+    if (r.fn(e)){ removed++; if (idx < WQ.i) shift++; }
     else kept.push(e);
   });
   WQ.list = kept;
@@ -2044,20 +2055,25 @@ function wqToolsHtml(){
   var h = '<div class="wqcard">';
   h += '<div class="wqhead"><b>حذف جماعي من الطابور</b></div>';
   h += '<div class="wqsub">الحذف يقع على ما تبقّى في الطابور فقط، ولا يغيّر القائمة الأصلية.</div>';
-  h += '<div class="wqtool"><div class="wqlab">احذف من الطابور من لديه مبلغ أقل من</div>'
+  h += '<div class="wqtool"><div class="wqlab">المبلغ المتبقي أقل من (ريال)</div>'
      + '<div class="wqline">'
      + '<input class="wqin" id="wqnum" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="مثال: 1000" value="' + esc(WQ_NUM) + '" oninput="wqNumType(this.value)">'
-     + '<button class="wqbtn" onclick="wqConfirm(\'num\')">تطبيق</button>'
      + '</div></div>';
-  h += '<div class="wqtool"><div class="wqlab">احذف من الطابور من سدّد من تاريخ</div>'
+  h += '<div class="wqtool"><div class="wqlab">تاريخ آخر سداد من</div>'
      + '<div class="wqline">'
      + '<input class="wqin" id="wqdate" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(WQ_DATE) + '" oninput="wqDateType(this.value)">'
      + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(recParse(WQ_DATE)) + '" onchange="wqDatePick(this.value)"></label>'
-     + '<button class="wqbtn" onclick="wqConfirm(\'date\')">تطبيق</button>'
      + '</div></div>';
+  h += '<label class="wqchk"><input type="checkbox"' + (WQ_AND ? ' checked' : '') + ' onchange="wqSetAnd(this.checked)"> بالاتنين معًا</label>';
+  h += '<div class="wqsub">' + (WQ_AND ? 'يُحذف من ينطبق عليه الفلتران معًا.'
+        : 'بدون تحديد «بالاتنين معًا»: يُحذف من ينطبق عليه أي من الفلترين.') + '</div>';
+  h += '<div class="wqline" style="margin-top:8px">'
+     + '<button class="wqbtn" style="flex:1;padding:11px" onclick="wqPreview()">معاينة الحذف</button>'
+     + '</div>';
   if (WQ_DMSG) h += '<div class="wqwarn" id="wqdmsg">' + esc(WQ_DMSG) + '</div>';
   if (WQ_CONF){
-    h += '<div class="wqconf">سيُحذف من الطابور ' + WQ_CONF.n + ' رسالة — يبقى ' + WQ_CONF.keep + ' رسالة.</div>';
+    h += '<div class="wqconf">سيُحذف من الطابور ' + WQ_CONF.n + ' رسالة — يبقى ' + WQ_CONF.keep + ' رسالة.<br>'
+       + 'الفلتر: ' + esc(WQ_CONF.txt) + '</div>';
     h += '<div class="wqline" style="margin-top:8px">'
        + '<button class="wqok" onclick="wqApplyConf()">تأكيد الحذف</button>'
        + '<button class="wqno" onclick="wqCancelConf()">إلغاء</button>'
