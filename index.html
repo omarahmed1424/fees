@@ -1051,7 +1051,7 @@ function toast(msg, el){
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],
-  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي']];
+  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['buses','كشوف الباصات']];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
 
 function openMyAcc(){
@@ -1316,16 +1316,16 @@ function hasPerm(k){
   if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
-var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', emp:'employees',
+var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); return !k || hasPerm(k); }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids','salaries'];
+  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids','salaries','buses'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
 function firstAllowedTab(){
-  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex','empk','sal'];
+  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex','empk','sal','bus'];
   for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
   return '';
 }
@@ -2724,7 +2724,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' طلاب) وتحتسب ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus');
   if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
@@ -2739,6 +2739,7 @@ function renderDash(){
   if (hasPerm('exempt')) h += '<div class="tab ' + (TAB==='ex'?'on':'') + '" onclick="setTab(\'ex\')"><img class="tbic" src="school-logo.png" alt="">المعفيون من سداد الرسوم</div>';
   if (hasPerm('empkids')) h += '<div class="tab ' + (TAB==='empk'?'on':'') + '" onclick="setTab(\'empk\')"><img class="tbic" src="school-logo.png" alt="">أبناء الموظفين</div>';
   if (hasPerm('salaries')) h += '<div class="tab ' + (TAB==='sal'?'on':'') + '" onclick="setTab(\'sal\')"><img class="tbic" src="school-logo.png" alt="">رواتب العام الدراسي الحالي</div>';
+  if (hasPerm('buses')) h += '<div class="tab ' + (TAB==='bus'?'on':'') + '" onclick="setTab(\'bus\')"><img class="tbic" src="school-logo.png" alt="">كشوف الباصات</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
@@ -2768,6 +2769,7 @@ function renderPane(){
     p.innerHTML = paneEmpKids();
     if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'empk') renderPane(); });
   }
+  else if (TAB === 'bus') p.innerHTML = paneBuses();
   else if (TAB === 'sal'){
     p.innerHTML = paneSal();
     if (!SAL_LOADED && !SAL_FAIL) loadSal(function(){ if (TAB === 'sal') renderPane(); });
@@ -2838,6 +2840,140 @@ function salShow(u){
   var w = window.open('', '_blank');
   if (w){ w.location.href = u; return; }
   var a = document.createElement('a'); a.href = u; a.download = 'salary.pdf'; a.target = '_blank'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+
+/* ===== كشوف الباصات: تقرير مناوب الباص بنفس شكل ورقة المدرسة ===== */
+var BUS = { code: '', from: '', to: '' };
+var BUS_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+var BUS_INSTR = [
+  'يتم وضع علامة ✓ أمام الطالب في الحضور أو الانصراف في حالة حضوره أو انصرافه مع الباص .',
+  'يتم وضع توقيت المرور على الطالب وعدم حضوره للباص ولا توضع علامة ✗ في خانة الحضور .',
+  'يتم وضع كلمة ( إذن ) في خانة الانصراف في حالة حضور الطالب مع الباص وعدم انصرافه معه .',
+  'يتم وضع كلمة ( إذن ) في خانة الحضور في حالة انصراف الطالب مع الباص وعدم حضوره معه إذا لم يمر الباص على الطالب صباحا بعد تبليغ المناوب من إدارة المرحلة ( أن الطالب ينصرف مع الباص فقط ) .'
+];
+function busISO(d){ var p = function(n){ return n < 10 ? '0' + n : '' + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function busDMY(iso){ var a = String(iso || '').split('-'); return a.length === 3 ? (a[2] + '/' + a[1] + '/' + a[0]) : String(iso || ''); }
+function busWeek(){
+  var t = new Date(); t.setHours(0,0,0,0);
+  var dow = t.getDay();
+  var back = (dow >= 1 && dow <= 4) ? dow : (dow === 0 ? 0 : 5);
+  var sun = new Date(t.getTime() - back * 86400000);
+  var thu = new Date(sun.getTime() + 4 * 86400000);
+  return { from: busISO(sun), to: busISO(thu) };
+}
+function busCodes(){
+  var seen = {}, out = [];
+  (M && M.students ? M.students : []).forEach(function(s){
+    var c = String((s.raw && s.raw['driver_code'] != null) ? s.raw['driver_code'] : '').trim();
+    if (!c || c === '0') return;
+    if (!seen[c]){ seen[c] = 1; out.push(c); }
+  });
+  out.sort(function(a,b){ return Number(a) - Number(b); });
+  return out;
+}
+function busStudents(code){
+  var out = [];
+  (M && M.students ? M.students : []).forEach(function(s){
+    var c = String((s.raw && s.raw['driver_code'] != null) ? s.raw['driver_code'] : '').trim();
+    if (c === String(code)) out.push(s);
+  });
+  return out;
+}
+function busSet(k, v){ BUS[k] = v; renderPane(); }
+function busDays(){
+  var a = [], d;
+  try { d = new Date(BUS.from + 'T00:00:00'); } catch(e) { d = new Date(); }
+  if (isNaN(d.getTime())) d = new Date();
+  while (a.length < 5){
+    if (d.getDay() !== 5 && d.getDay() !== 6) a.push({ n: BUS_DAYS[a.length], iso: busISO(d) });
+    d = new Date(d.getTime() + 86400000);
+  }
+  return a;
+}
+function paneBuses(){
+  if (!BUS.from){ var w = busWeek(); BUS.from = w.from; BUS.to = w.to; }
+  var codes = busCodes();
+  if (!BUS.code && codes.length) BUS.code = codes[0];
+  var h = '<div class="card ncard">';
+  h += '<div class="row1"><div class="nm">كشوف الباصات</div></div>';
+  h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 10px">اختر الباص ومدى الأسبوع (الأحد إلى الخميس)، ثم صدّر الورقة للطباعة داخل الباص.</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">';
+  h += '<label style="font-size:12px">الباص: <select onchange="busSet(\'code\',this.value)" style="padding:6px 8px;border-radius:8px">';
+  codes.forEach(function(c){ h += '<option value="' + c + '"' + (String(BUS.code) === String(c) ? ' selected' : '') + '>باص ' + c + '</option>'; });
+  h += '</select></label>';
+  h += '<label style="font-size:12px">من: <input type="date" value="' + BUS.from + '" onchange="busSet(\'from\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
+  h += '<label style="font-size:12px">إلى: <input type="date" value="' + BUS.to + '" onchange="busSet(\'to\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
+  h += '<button onclick="busPrint()" style="margin-inline-start:auto;padding:8px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button>';
+  h += '</div>';
+  h += busSheetHTML();
+  h += '</div>';
+  return h;
+}
+function busSheetHTML(){
+  var code = String(BUS.code || '');
+  var rows = busStudents(code);
+  var days = busDays();
+  var st = 'border:1px solid #000;padding:3px 5px;font-size:11px;line-height:1.35;';
+  var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 12px;border-radius:8px;font-family:Tahoma,Arial,sans-serif">';
+  h += '<div style="display:flex;align-items:flex-start;gap:10px">';
+  h += '<img src="school-logo.png" alt="" style="width:80px;height:80px;object-fit:contain">';
+  h += '<div style="flex:1;text-align:right;line-height:1.45">';
+  h += '<div style="font-weight:900;font-size:17px">مدارس أجيال الخفجي الأهلية</div>';
+  h += '<div style="font-size:12.5px">ابتدائي - متوسط - ثانوي</div>';
+  h += '<div style="font-size:12.5px">تحت إشراف وزارة التعليم</div>';
+  h += '</div></div>';
+  h += '<div style="display:flex;justify-content:space-between;margin:10px 0 6px">';
+  h += '<div style="background:#fff59d;padding:4px 20px;font-weight:900;font-size:13px">باص ' + code + '</div>';
+  h += '<div style="background:#fff59d;padding:4px 20px;font-weight:900;font-size:13px">أسماء طلاب باص ' + code + '</div>';
+  h += '</div>';
+  h += '<div style="display:flex;justify-content:space-between;margin:6px 0 8px;font-size:12.5px">';
+  h += '<div>من تاريخ <span style="background:#fff59d;padding:2px 12px;font-weight:800">' + busDMY(BUS.from) + '</span></div>';
+  h += '<div>إلى تاريخ <span style="background:#fff59d;padding:2px 12px;font-weight:800">' + busDMY(BUS.to) + '</span></div>';
+  h += '</div>';
+  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed">';
+  h += '<thead><tr>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d;width:26px">م</th>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d">اسم الطالب</th>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d;width:88px">الصف</th>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d;width:82px">تليفون</th>';
+  days.forEach(function(d){ h += '<th colspan="2" style="' + st + 'background:#fff59d;text-align:center">' + d.n + '</th>'; });
+  h += '</tr><tr>';
+  days.forEach(function(){ h += '<th style="' + st + 'background:#fff59d;text-align:center;font-size:10px">حضور</th><th style="' + st + 'background:#fff59d;text-align:center;font-size:10px">انصراف</th>'; });
+  h += '</tr></thead><tbody>';
+  for (var i = 0; i < rows.length; i++){
+    var s = rows[i];
+    h += '<tr>';
+    h += '<td style="' + st + 'text-align:center">' + (i + 1) + '</td>';
+    h += '<td style="' + st + '">' + (s.name || '') + '</td>';
+    h += '<td style="' + st + '">' + (s.grade || '') + '</td>';
+    h += '<td style="' + st + 'text-align:center;direction:ltr">' + (s.mobil || '') + '</td>';
+    for (var j = 0; j < 10; j++) h += '<td style="' + st + 'height:20px"></td>';
+    h += '</tr>';
+  }
+  if (!rows.length) h += '<tr><td colspan="14" style="' + st + 'text-align:center">لا يوجد طلاب على هذا الباص</td></tr>';
+  h += '<tr><td colspan="14" style="' + st + 'text-align:left;font-weight:800">السائق /</td></tr>';
+  h += '</tbody></table>';
+  h += '<div style="margin-top:10px;font-weight:900;font-size:13px">تعليمات هامة :</div>';
+  for (var k = 0; k < BUS_INSTR.length; k++) h += '<div style="font-size:12px;line-height:1.75;margin:2px 0">' + (k + 1) + '. ' + BUS_INSTR[k] + '</div>';
+  h += '<div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12.5px">';
+  h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">وكيل المدرسة</div><div style="margin-top:14px">................................</div></div>';
+  h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">مناوب الباص</div><div style="margin-top:14px">................................</div></div>';
+  h += '</div>';
+  h += '</div>';
+  return h;
+}
+function busPrint(){
+  var sheet = document.getElementById('busSheet');
+  if (!sheet) return;
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
+  var css = 'body{margin:0;padding:8mm;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
+    + '@page{size:A4 landscape;margin:6mm}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 
 function fmtB(v){
