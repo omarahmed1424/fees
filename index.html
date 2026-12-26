@@ -3305,7 +3305,7 @@ function cashSheetHTML(){
   var sth = st + 'background:#fff59d;text-align:center;font-weight:800;';
   var h = '<div id="cashSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
   h += '<div style="position:relative;padding:0 95px">';
-  h += '<div style="text-align:center;line-height:1.45">';
+  h += '<div style="text-align:right;line-height:1.45">';
   h += '<div style="font-weight:900;font-size:18px">مدارس أجيال الخفجي الأهلية</div>';
   h += '<div style="font-size:12px">ابتدائي - متوسط - ثانوي</div>';
   h += '<div style="font-size:12px">تحت إشراف وزارة التعليم</div>';
@@ -3320,8 +3320,8 @@ function cashSheetHTML(){
   h += '<div>إلى تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + (CASH.to ? cashDMY(CASH.to) : '—') + '</span></div>';
   h += '</div>';
   h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">';
-  h += '<div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div>';
   h += '<div>صفحة 1 من 1</div>';
+  h += '<div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div>';
   h += '</div>';
   h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed">';
   h += '<colgroup><col style="width:42px"><col style="width:70px"><col style="width:88px"><col style="width:90px"><col style="width:90px"><col style="width:150px"><col></colgroup>';
@@ -3344,11 +3344,11 @@ function cashSheetHTML(){
     h += '<td style="' + st + 'white-space:normal">' + esc(r.desc) + '</td>';
     h += '</tr>';
   }
-  h += '<tr><td colspan="3" style="' + sth + '">الإجمالي</td>'
+  h += '<tr><td colspan="3" style="' + sth + '">اجمالي مدين . دائن</td>'
     + '<td style="' + sth + '">' + cashNum(deb) + '</td>'
     + '<td style="' + sth + '">' + cashNum(cre) + '</td>'
     + '<td colspan="2" style="' + sth + '"></td></tr>';
-  h += '<tr><td colspan="3" style="' + sth + '">اجمالي مدين - دائن</td>'
+  h += '<tr><td colspan="3" style="' + sth + '">صافي المستحق</td>'
     + '<td colspan="4" style="' + sth + '">' + cashNum(diff) + '</td></tr>';
   h += '</tbody></table>';
   h += '<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:12px">';
