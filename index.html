@@ -2951,7 +2951,7 @@ function salUpload(){
   if (!key){ salMsg('مش واضح اسم الشهر — اكتب مثل «شهر 9» أو «سبتمبر»', true); return; }
   var amount = Number(amtRaw.replace(/[^0-9.]/g, ''));
   if (!amtRaw || !isFinite(amount) || amount <= 0){ salMsg('اكتب جملة الرواتب كرقم', true); return; }
-  if (!SAL_PICK){ salMsg('اختار ملف PDF الأول', true); return; }
+  if (!SAL_PICK){ salMsg('اختر ملف PDF أولًا', true); return; }
   if (SAL_PICK.size > 8500000){ salMsg('الملف كبير — الحد 8 ميجا', true); return; }
   if (!/\.pdf$/i.test(SAL_PICK.name) && SAL_PICK.type !== 'application/pdf'){ salMsg('الملف لازم يكون PDF', true); return; }
   salMsg('جاري الرفع…');
@@ -2980,7 +2980,7 @@ function salUpload(){
           return;
         }
         if (tries < 15){ setTimeout(poll, 2000); return; }
-        salMsg('الرفع ما وصلش للسيرفر — جرّب تاني', true);
+        salMsg('لم يصل الرفع إلى الخادم — أعد المحاولة', true);
       });
     })();
   };
@@ -3102,28 +3102,17 @@ function paneSal(){
 }
 function salGuideHTML(){
   var g = '<div style="border:1px solid #2dd4bf;border-radius:12px;padding:12px;margin:0 0 12px;background:rgba(45,212,191,.06);font-size:12px;line-height:1.9;color:#e5e7eb">';
-  g += '<div style="font-weight:900;font-size:13.5px;margin-bottom:6px">كيف أستخدم تاب الرواتب</div>';
-  g += '<b>1) رفع راتب شهر:</b> اكتب اسم الشهر في المربع الأول (مثل «شهر 9» أو «سبتمبر»)، واكتب جملة الرواتب بالأرقام في المربع الثاني، اضغط «اختيار ملف PDF» واختار ملف الشهر من جهازك، ثم اضغط «رفع». بعد ثوانٍ يظهر سطر باسم الشهر والمبلغ وزر «استعراض» يفتح الملف للعرض والطباعة.<br>';
-  g += '<b>2) استبدال شهر:</b> نفس الخطوات بالضبط بنفس اسم الشهر — الملف والمبلغ بيتبدلوا، والسطر مش بيتكرر.<br>';
-  g += '<b>3) عام دراسي جديد:</b> اضغط «بدء عام دراسي جديد» ووافق على التأكيد. التاب يبدأ فاضي والمجموع من صفر، وشهور العام القديم بتنتقل تلقائي لـ«أرشيف الأعوام السابقة». ولو محتاج تغيّر اسم العام بنفسك اضغط «تعديل» جنب «العام الدراسي الحالي».<br>';
-  g += '<b>4) إضافة مستخدم وصلاحياته:</b> من زر «الحساب» في أعلى الصفحة → «إضافة مستخدم» → اكتب اسم المستخدم وكلمة مرور (8 أحرف على الأقل) → علّم الصلاحيات اللي تسمح له بيها (مثل «رواتب العام الدراسي الحالي» و«كشوف الباصات») → «حفظ المستخدم». بعدها تقدر تعدّل صلاحياته أو تعطّله أو تحذفه من نفس المكان.<br>';
-  g += '<b>4-أ) صلاحيتا الرواتب:</b> «عرض الرواتب» بتخلي الحساب يشوف الشهور والمبالغ ويفتح ملفات الـPDF للطباعة من غير أي تعديل — مفيش عنده فورم رفع ولا «بدء عام دراسي جديد» ولا «تعديل» العام. «رفع وتعديل الرواتب» بتسمح بالرفع والاستبدال وبدء عام جديد وتعديل اسم العام، وهي للمالك فقط. السيرفر نفسه بيرفض أي تعديل من حساب عرض فقط، مش مجرد إخفاء أزرار.<br>';
-  g += '<b>5) نسخة احتياطية:</b> اضغط زر «نسخة احتياطية» فوق — بينزّل ملف JSON فيه كل بيانات الرواتب (الشهور والمبالغ وأرقام الملفات). ملفات الـPDF نفسها محفوظة في فولدر «salaries_files» على الدرايف. بيانات الطلاب نفسها مصدرها شيت/أكسس المدرسة، ونسختها من عند مصدرها.<br>';
-  g += '<b>ملاحظة:</b> الملفات لا تُعرض لأي حد غير بعد تسجيل الدخول ووجود صلاحية الرواتب.';
+  g += '<div style="font-weight:900;font-size:13.5px;margin-bottom:6px">طريقة استخدام تاب الرواتب</div>';
+  g += '<b>1) رفع راتب شهر:</b> اكتب اسم الشهر (مثل «شهر 9» أو «سبتمبر») والمبلغ بالأرقام، ثم «اختيار ملف PDF» واختر الملف، ثم «رفع».<br>';
+  g += '<b>2) استبدال شهر:</b> كرّر الخطوات بالاسم نفسه؛ يُستبدل الملف والمبلغ دون تكرار السطر.<br>';
+  g += '<b>3) عام دراسي جديد:</b> اضغط «بدء عام دراسي جديد» وأكّد؛ تبدأ القائمة فارغة وتنتقل شهور العام السابق إلى «أرشيف الأعوام السابقة».<br>';
+  g += '<b>4) المستخدمون والصلاحيات:</b> من زر «الحساب» → «إضافة مستخدم»: اسم المستخدم وكلمة مرور (8 أحرف على الأقل)، ثم تحديد الصلاحيات، ثم «حفظ المستخدم».<br>';
+  g += '<b>5) صلاحيتا الرواتب:</b> «عرض الرواتب» يتيح العرض وفتح ملفات PDF دون تعديل؛ و«رفع وتعديل الرواتب» يتيح الرفع والاستبدال وبدء عام جديد وتعديل اسمه، وهو للمالك فقط. والخادم يرفض أي تعديل من حساب عرض.<br>';
+  g += '<b>6) نسخة احتياطية:</b> زر «نسخة احتياطية» ينزّل ملف JSON بكل بيانات الرواتب، وملفات PDF محفوظة في مجلد «salaries_files» على Drive.<br>';
+  g += '<b>ملاحظة:</b> لا تُعرض الملفات إلا بعد تسجيل الدخول وتوافر صلاحية الرواتب.';
   g += '</div>';
   return g;
 }
-
-
-/* ===== كشوف الباصات: تقرير مناوب الباص بنفس شكل ورقة المدرسة ===== */
-var BUS = { code: '', from: '', to: '' };
-var BUS_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
-var BUS_INSTR = [
-  'يتم وضع علامة ✓ أمام الطالب في الحضور أو الانصراف في حالة حضوره أو انصرافه مع الباص .',
-  'يتم وضع توقيت المرور على الطالب وعدم حضوره للباص ولا توضع علامة ✗ في خانة الحضور .',
-  'يتم وضع كلمة ( إذن ) في خانة الانصراف في حالة حضور الطالب مع الباص وعدم انصرافه معه .',
-  'يتم وضع كلمة ( إذن ) في خانة الحضور في حالة انصراف الطالب مع الباص وعدم حضوره معه إذا لم يمر الباص على الطالب صباحا بعد تبليغ المناوب من إدارة المرحلة ( أن الطالب ينصرف مع الباص فقط ) .'
-];
 function busISO(d){ var p = function(n){ return n < 10 ? '0' + n : '' + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function busDMY(iso){ var a = String(iso || '').split('-'); return a.length === 3 ? (a[2] + '/' + a[1] + '/' + a[0]) : String(iso || ''); }
 function busWeek(){
@@ -3181,15 +3170,15 @@ function paneBuses(){
   if (!BUS.code && codes.length) BUS.code = codes[0];
   var h = '<div class="card ncard">';
   h += '<div class="row1"><div class="nm">كشوف الباصات</div></div>';
-  h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 10px">اختر الباص ومدى الأسبوع (الأحد إلى الخميس)، ثم صدّر الورقة للطباعة داخل الباص.</div>';
+  h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 10px">اختر الباص والفترة (الأحد إلى الخميس)، ثم صدّر الورقة للطباعة.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">';
   h += '<label style="font-size:12px">الباص: <select onchange="busSet(\'code\',this.value)" style="padding:6px 8px;border-radius:8px">';
   codes.forEach(function(c){ h += '<option value="' + c + '"' + (String(BUS.code) === String(c) ? ' selected' : '') + '>باص ' + c + '</option>'; });
   h += '</select></label>';
-  h += '<label style="font-size:12px">من: <input type="date" value="' + BUS.from + '" onchange="busSet(\'from\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
-  h += '<label style="font-size:12px">إلى: <input type="date" value="' + BUS.to + '" onchange="busSet(\'to\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
-  h += '<button onclick="busPrint()" style="margin-inline-start:auto;padding:8px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button>';
+  h += '<label style="font-size:12px">من: <input type="date" dir="ltr" value="' + BUS.from + '" onchange="busSet(\'from\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
+  h += '<label style="font-size:12px">إلى: <input type="date" dir="ltr" value="' + BUS.to + '" onchange="busSet(\'to\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
   h += '</div>';
+  h += '<div style="margin:0 0 10px"><button onclick="busPrint()" style="width:100%;max-width:260px;padding:10px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button></div>';
   h += busCardsHTML();
   h += '</div>';
   return h;
@@ -3351,22 +3340,22 @@ function paneCash(){
   var list = cashMostalemList();
   var h = '<div class="pane">';
   h += '<div class="phead">كشف حساب مستلم نقدية</div>';
-  h += '<div class="phint">اختار مستلم النقدية، ويظهر الكشف بحركاته على طول — وتقدر تحدّد من/إلى تاريخ لفلترة فترة معينة، أو تسيبهم فاضي لعرض كل الحركات.</div>';
+  h += '<div class="phint">اختر مستلم النقدية وتاريخ من/إلى؛ تظهر حركاته، وفي نهاية القائمة الملخص.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0">';
   h += '<label style="flex:1 1 240px;min-width:200px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">مستلم النقدية</div>'
     + '<select id="cashSel" class="inp" onchange="cashPick(this.value)">'
-    + '<option value="">— اختار —</option>';
+    + '<option value="">— اختر —</option>';
   for (var i = 0; i < list.length; i++){
     h += '<option value="' + esc(list[i].c) + '"' + (String(CASH.code) === String(list[i].c) ? ' selected' : '') + '>' + esc(list[i].n) + '</option>';
   }
   h += '</select></label>';
   h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div>'
-    + '<input id="cashFrom" class="inp" type="date" value="' + esc(CASH.from) + '" onchange="cashSetDate()"></label>';
+    + '<input id="cashFrom" class="inp" type="date" dir="ltr" value="' + esc(CASH.from) + '" onchange="cashSetDate()"></label>';
   h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div>'
-    + '<input id="cashTo" class="inp" type="date" value="' + esc(CASH.to) + '" onchange="cashSetDate()"></label>';
-  h += '<button class="btn2" onclick="cashPrint()">تصدير PDF</button>';
+    + '<input id="cashTo" class="inp" type="date" dir="ltr" value="' + esc(CASH.to) + '" onchange="cashSetDate()"></label>';
   h += '</div>';
-  if (!CASH.code) h += '<div class="phint" style="margin-top:8px">اختار مستلم النقدية الأول لعرض حركاته.</div>';
+  h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="cashPrint()">تصدير PDF</button></div>';
+  if (!CASH.code) h += '<div class="phint" style="margin-top:8px">اختر مستلم النقدية أولًا لعرض حركاته.</div>';
   else h += cashCardsHTML();
   h += '</div>';
   return h;
@@ -3518,7 +3507,7 @@ function cashCardsHTML(){
   return h;
 }
 function cashPrint(){
-  if (!CASH.code){ toast('اختار مستلم النقدية الأول'); return; }
+  if (!CASH.code){ toast('اختر مستلم النقدية أولًا'); return; }
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
@@ -4984,7 +4973,7 @@ function reportNoGuardian(){
 function paneSettings(){
   var h = '<div class="pane">';
   h += '<div class="phead">إعدادات الموقع</div>';
-  h += '<div class="phint">النصوص اللي تظهر في رأس كشف الحساب وكشوف الباصات والتقارير وفي الشاشة الرئيسية. الحفظ بيظهر على طول في كل الكشوف.</div>';
+  h += '<div class="phint">نصوص رأس الكشوف والتقارير والشاشة الرئيسية؛ يظهر الحفظ فورًا في جميع الكشوف.</div>';
   var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق']];
   for (var i = 0; i < f.length; i++){
     h += '<label style="display:block;margin:10px 0"><div style="font-size:12px;opacity:.8;margin-bottom:4px">' + f[i][1] + '</div>'
@@ -5018,7 +5007,7 @@ function saveSiteSettings(){
       if (m2) m2.textContent = 'تم حفظ الإعدادات.';
     } else {
       var m3 = document.getElementById('setMsg');
-      if (m3) m3.textContent = (r && r.error === 'perm') ? 'الحفظ للمالك فقط.' : 'تعذّر الحفظ، حاول تاني.';
+      if (m3) m3.textContent = (r && r.error === 'perm') ? 'الحفظ للمالك فقط.' : 'تعذّر الحفظ، أعد المحاولة.';
     }
   });
 }
@@ -5134,21 +5123,21 @@ function paneExp(){
   h += '<div class="bhead">حركة المصروفات حسب مكان الصرف</div>';
   var accs = expAccounts(), places = expPlaces();
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 4px">';
-  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div><input class="inp" type="date" value="' + esc(EXP.from) + '" onchange="expSet(\'from\',this.value)"></label>';
-  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div><input class="inp" type="date" value="' + esc(EXP.to) + '" onchange="expSet(\'to\',this.value)"></label>';
+  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div><input class="inp" type="date" dir="ltr" value="' + esc(EXP.from) + '" onchange="expSet(\'from\',this.value)"></label>';
+  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div><input class="inp" type="date" dir="ltr" value="' + esc(EXP.to) + '" onchange="expSet(\'to\',this.value)"></label>';
   h += '<label style="flex:1 1 180px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">اسم الحساب</div><select class="inp" onchange="expSet(\'acc\',this.value)"><option value="">كل الحسابات</option>';
   accs.forEach(function(a){ h += '<option value="' + esc(a.k) + '"' + (EXP.acc === a.k ? ' selected' : '') + '>' + esc(a.n) + '</option>'; });
   h += '</select></label>';
   h += '<label style="flex:1 1 160px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">مكان الصرف</div><select class="inp" onchange="expSet(\'where\',this.value)"><option value="">كل الأماكن</option>';
   places.forEach(function(w){ h += '<option value="' + esc(w) + '"' + (EXP.where === w ? ' selected' : '') + '>' + esc(expPlaceLabel(w)) + '</option>'; });
   h += '</select></label>';
-  h += '<button class="btn2" onclick="expPrint()">تصدير PDF</button>';
   h += '</div>';
+  h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="expPrint()">تصدير PDF</button></div>';
   var rows = expRows();
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
   else {
     var CAP = 400, shown = rows.slice(0, CAP);
-    if (rows.length > CAP) h += '<div class="phint" style="margin:4px 0 6px">يظهر أول ' + CAP + ' حركة من ' + rows.length + ' — ضيّق الفلترة، والـPDF فيه الكل.</div>';
+    if (rows.length > CAP) h += '<div class="phint" style="margin:4px 0 6px">يظهر أول ' + CAP + ' حركة من ' + rows.length + ' — ضيّق الفلترة؛ وملف PDF يشمل الكل.</div>';
     h += '<div class="rnarrow" style="display:block;border:1px solid rgba(37,50,77,.6);border-radius:10px;overflow:hidden;margin-top:6px">';
     shown.forEach(function(r){
       var col = r.side === 'c' ? '#86efac' : '#f87171';
@@ -5262,7 +5251,7 @@ function paneReports(){
         + '</div>';
   if (RTAB === 'nats') return h + reportNats();
   if (!M || !M.grades || !M.grades.length) return h + '<div class="empty">لا توجد بيانات بعد.</div>';
-  h += '<div class="phint" style="margin:0 2px 8px;font-size:11px;line-height:1.7">قاعدة الحساب: المتبقي في كل كارت = مجموع متبقي الطلاب الموجب فقط، بنفس طريقة البوابة الرئيسية — تسديد مبكر 16,100 يفضل في المسدد ومابينقصش المتبقي، و3,450 المستغنى عنها مستثناة من المتبقي.</div>';
+  h += '<div class="phint" style="margin:0 2px 8px;font-size:11px;line-height:1.7">قاعدة الحساب: المتبقي في كل كارت = مجموع متبقي الطلاب الموجب فقط، كطريقة الصفحة الرئيسية. تسديد مبكر 16,100 يبقى في المسدَّد ولا ينقص المتبقي، و3,450 المستغنى عنها مستثناة من المتبقي.</div>';
   return h
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
