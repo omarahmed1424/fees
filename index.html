@@ -2643,7 +2643,7 @@ function doPdf(lbl){
 /* كارت بيتقفل: العنوان والإجمالي ظاهرين، والتفاصيل بتتفتح بالضغط — مقفول في الأول */
 var FOLD = {};
 /* كروت القوائم: مفتوحة افتراضيًا، والضغط على العنوان يطويها ويفتحها */
-var FOLD_OPEN = { sup1: 1, nc1: 1, ex1: 1, ek1: 1 };
+var FOLD_OPEN = {};   /* قرار المستخدم 26/12: الكروت الأربعة مقفولة افتراضيًا، أول ضغطة تفتحها */
 function foldOn(id){ return (FOLD[id] === undefined) ? !!FOLD_OPEN[id] : !!FOLD[id]; }
 function toggleFold(id){
   FOLD[id] = !foldOn(id);
