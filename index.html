@@ -5160,51 +5160,73 @@ function expSheetHTML(){
   var tot = 0; rows.forEach(function(r){ tot += r.amt; });
   var th = 'border:1px solid #000;padding:3px 4px;font-size:10px;background:#fff59d;text-align:center;white-space:nowrap';
   var td = 'border:1px solid #000;padding:3px 4px;font-size:10px;white-space:nowrap';
-  var h = '<div id="expSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;font-family:Tahoma,Arial,sans-serif">';
-  h += '<div style="position:relative;padding:0 95px">';
-  h += '<div style="text-align:center;line-height:1.45">';
-  h += '<div style="font-weight:900;font-size:18px">' + esc(SITE.school) + '</div>';
-  h += '<div style="font-size:12px">' + esc(SITE.l1) + '</div>';
-  h += '<div style="font-size:12px">' + esc(SITE.l2) + '</div>';
-  h += '</div>';
-  h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
-  h += '</div>';
-  h += '<div style="text-align:center;margin:8px 0 6px"><span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">حركة المصروفات حسب مكان الصرف</span></div>';
+  var perPage = 18;
+  var pages = Math.max(1, Math.ceil(rows.length / perPage));
+  var dPrint = cashDMY(new Date().toISOString().slice(0, 10));
   var fl = [];
   fl.push('من تاريخ: ' + (EXP.from ? cashDMY(EXP.from) : 'كل المدة'));
   fl.push('إلى تاريخ: ' + (EXP.to ? cashDMY(EXP.to) : 'كل المدة'));
   fl.push('اسم الحساب: ' + (EXP.acc ? expAccountName(EXP.acc) : 'كل الحسابات'));
   fl.push('مكان الصرف: ' + (EXP.where ? expPlaceLabel(EXP.where) : 'كل الأماكن'));
-  h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin:4px 0 6px"><div>' + esc(fl.join('  ·  ')) + '</div><div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div></div>';
-  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:74px"><col style="width:52px"><col style="width:150px"><col><col style="width:110px"><col style="width:86px"><col style="width:86px"></colgroup><thead><tr>';
-  ['التاريخ', 'رقم القيد', 'اسم الحساب', 'البيان', 'مكان الصرف', 'مدين', 'دائن'].forEach(function(c){ h += '<th style="' + th + '">' + c + '</th>'; });
-  h += '</tr></thead><tbody>';
-  rows.forEach(function(r){
-    h += '<tr>'
-       + '<td style="' + td + 'text-align:center">' + (r.d ? esc(r.d.split('-').reverse().join('/')) : '') + '</td>'
-       + '<td style="' + td + 'text-align:center">' + esc(r.no) + '</td>'
-       + '<td style="' + td + '">' + esc(r.name) + '</td>'
-       + '<td style="' + td + 'white-space:normal">' + esc(r.desc) + '</td>'
-       + '<td style="' + td + '">' + esc(expPlaceLabel(r.w)) + '</td>'
-       + '<td style="' + td + 'text-align:center">' + (r.side === 'd' ? moneyH(r.amt) : '') + '</td>'
-       + '<td style="' + td + 'text-align:center">' + (r.side === 'c' ? moneyH(r.amt) : '') + '</td>'
-       + '</tr>';
-  });
-  h += '<tr><td colspan="5" style="' + td + 'text-align:right;font-weight:900">الإجمالي (' + rows.length + ' حركة)</td><td colspan="2" style="' + td + 'text-align:center;font-weight:900">' + moneyH(tot) + '</td></tr>';
-  h += '</tbody></table>';
-  function tbl(title, list){
-    var x = '<div style="margin-top:10px;font-weight:900;font-size:11.5px">' + title + '</div>';
-    x += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col><col style="width:70px"><col style="width:110px"></colgroup><tbody>';
-    list.forEach(function(g){
-      x += '<tr><td style="' + td + '">' + esc(g.k) + '</td><td style="' + td + 'text-align:center">' + g.n + '</td><td style="' + td + 'text-align:center">' + moneyH(g.sum) + '</td></tr>';
+  var flTxt = fl.join('  ·  ');
+  var h = '';
+  for (var pg = 0; pg < pages; pg++){
+    var slice = rows.slice(pg * perPage, (pg + 1) * perPage);
+    var last = (pg === pages - 1);
+    h += '<div class="expPage" dir="rtl" style="background:#fff;color:#000;padding:8px 8px;font-family:Tahoma,Arial,sans-serif;'
+       + (last ? '' : 'page-break-after:always') + '">';
+    if (pg === 0){
+      h += '<div style="position:relative;padding:0 95px">';
+      h += '<div style="text-align:center;line-height:1.45">';
+      h += '<div style="font-weight:900;font-size:18px">' + esc(SITE.school) + '</div>';
+      h += '<div style="font-size:12px">' + esc(SITE.l1) + '</div>';
+      h += '<div style="font-size:12px">' + esc(SITE.l2) + '</div>';
+      h += '</div>';
+      h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
+      h += '</div>';
+      h += '<div style="text-align:center;margin:8px 0 6px"><span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">حركة المصروفات حسب مكان الصرف</span></div>';
+      h += '<div style="font-size:11px;margin:0 0 4px">' + esc(flTxt) + '</div>';
+      h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><div>صفحة ' + (pg + 1) + ' من ' + pages + '</div><div>تاريخ طباعة: ' + dPrint + '</div></div>';
+    } else {
+      h += '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #000;padding-bottom:3px;margin-bottom:4px;font-size:11px">';
+      h += '<div>صفحة ' + (pg + 1) + ' من ' + pages + '</div>';
+      h += '<div style="font-weight:800">' + esc(SITE.school) + ' — حركة المصروفات حسب مكان الصرف</div>';
+      h += '<div>تاريخ طباعة: ' + dPrint + '</div>';
+      h += '</div>';
+      h += '<div style="font-size:10px;margin-bottom:4px">' + esc(flTxt) + '</div>';
+    }
+    h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:74px"><col style="width:52px"><col style="width:150px"><col><col style="width:110px"><col style="width:86px"><col style="width:86px"></colgroup><thead><tr>';
+    ['التاريخ', 'رقم القيد', 'اسم الحساب', 'البيان', 'مكان الصرف', 'مدين', 'دائن'].forEach(function(c){ h += '<th style="' + th + '">' + c + '</th>'; });
+    h += '</tr></thead><tbody>';
+    slice.forEach(function(r){
+      h += '<tr>'
+         + '<td style="' + td + 'text-align:center">' + (r.d ? esc(r.d.split('-').reverse().join('/')) : '') + '</td>'
+         + '<td style="' + td + 'text-align:center">' + esc(r.no) + '</td>'
+         + '<td style="' + td + '">' + esc(r.name) + '</td>'
+         + '<td style="' + td + 'white-space:normal">' + esc(r.desc) + '</td>'
+         + '<td style="' + td + '">' + esc(expPlaceLabel(r.w)) + '</td>'
+         + '<td style="' + td + 'text-align:center">' + (r.side === 'd' ? moneyH(r.amt) : '') + '</td>'
+         + '<td style="' + td + 'text-align:center">' + (r.side === 'c' ? moneyH(r.amt) : '') + '</td>'
+         + '</tr>';
     });
-    x += '</tbody></table>';
-    return x;
+    if (last) h += '<tr><td colspan="5" style="' + td + 'text-align:right;font-weight:900">الإجمالي (' + rows.length + ' حركة)</td><td colspan="2" style="' + td + 'text-align:center;font-weight:900">' + moneyH(tot) + '</td></tr>';
+    h += '</tbody></table>';
+    if (last){
+      var tbl = function(title, list){
+        var x = '<div style="margin-top:10px;font-weight:900;font-size:11.5px">' + title + '</div>';
+        x += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col><col style="width:70px"><col style="width:110px"></colgroup><tbody>';
+        list.forEach(function(g){
+          x += '<tr><td style="' + td + '">' + esc(g.k) + '</td><td style="' + td + 'text-align:center">' + g.n + '</td><td style="' + td + 'text-align:center">' + moneyH(g.sum) + '</td></tr>';
+        });
+        x += '</tbody></table>';
+        return x;
+      };
+      h += tbl('مجموع حسب مكان الصرف', expGroups(rows, function(r){ return expPlaceLabel(r.w); }));
+      h += tbl('مجموع حسب حساب الصرف', expGroups(rows, function(r){ return r.name; }));
+      h += tbl('مجموع حسب المكان والحساب', expGroups(rows, function(r){ return expPlaceLabel(r.w) + ' \u2190 ' + r.name; }));
+    }
+    h += '</div>';
   }
-  h += tbl('مجموع حسب مكان الصرف', expGroups(rows, function(r){ return expPlaceLabel(r.w); }));
-  h += tbl('مجموع حسب حساب الصرف', expGroups(rows, function(r){ return r.name; }));
-  h += tbl('مجموع حسب المكان والحساب', expGroups(rows, function(r){ return expPlaceLabel(r.w) + ' \u2190 ' + r.name; }));
-  h += '</div>';
   return h;
 }
 function expPrint(){
