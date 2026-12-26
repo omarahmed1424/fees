@@ -2814,13 +2814,12 @@ function paneSal(){
   h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 10px">اثنا عشر شهرًا: من شهر 8 سنة 2026 إلى شهر 7 سنة 2027. ملف الرواتب يفتح بعد الدخول والصلاحية فقط.</div>';
   for (var i = 0; i < SAL_ROWS.length; i++){
     var r = SAL_ROWS[i], paid = salPaid(r.k), open = !!SAL_OPEN[r.k];
-    var bg = paid ? '' : (open ? 'background:#fef3c7;border-color:#f59e0b' : '');
-    h += '<div class="top-row" style="' + bg + '" onclick="salTap(\'' + r.k + '\')">';
+    h += '<div class="top-row" onclick="salTap(\'' + r.k + '\')">';
     h += '<div class="nm">راتب شهر ' + r.m + ' لسنة ' + r.y + '</div>';
     if (paid) h += '<div class="amt" style="color:var(--green,#15803d);font-weight:800">مصروف</div>';
     else h += '<div style="margin-inline-start:auto;font-size:11.5px;font-weight:800;background:#fde68a;color:#7c2d12;border:1px solid #f59e0b;border-radius:99px;padding:3px 10px">لم يتم الصرف</div>';
     h += '</div>';
-    if (!paid && open) h += '<div style="background:#fef3c7;border:1px solid #f59e0b;border-top:0;border-radius:0 0 12px 12px;padding:12px 10px;color:#1d4ed8;font-weight:800;text-align:center;font-size:13.5px">لم يتم صرف الرواتب حتى الآن</div>';
+    if (!paid && open) h += '<div style="background:#facc15;color:#1d4ed8;border:1px solid #eab308;border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-size:13.5px;font-weight:800;text-align:center;line-height:1.7">لم يتم صرف الرواتب حتى الآن</div>';
   }
   if (SAL_FAIL) h += '<div class="mt" style="color:#b91c1c;margin-top:8px">تعذّر تحميل حالة الرواتب — أعد فتح الصفحة.</div>';
   h += '</div>';
