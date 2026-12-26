@@ -3267,7 +3267,7 @@ function paneCash(){
   var list = cashMostalemList();
   var h = '<div class="pane">';
   h += '<div class="phead">كشف حساب مستلم نقدية</div>';
-  h += '<div class="phint">اختار مستلم النقدية وحدّد المدى، وبعدها يظهر الكشف بنفس ترتيب تقرير الأكسس، وتقدر تصدّره PDF.</div>';
+  h += '<div class="phint">اختار مستلم النقدية، ويظهر الكشف بحركاته على طول — وتقدر تحدّد من/إلى تاريخ لفلترة فترة معينة، أو تسيبهم فاضي لعرض كل الحركات.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0">';
   h += '<label style="flex:1 1 240px;min-width:200px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">مستلم النقدية</div>'
     + '<select id="cashSel" class="inp" onchange="cashPick(this.value)">'
@@ -3282,11 +3282,7 @@ function paneCash(){
     + '<input id="cashTo" class="inp" type="date" value="' + esc(CASH.to) + '" onchange="cashSetDate()"></label>';
   h += '<button class="btn2" onclick="cashPrint()">تصدير PDF</button>';
   h += '</div>';
-  var miss = [];
-  if (!CASH.code) miss.push('مستلم النقدية');
-  if (!CASH.from) miss.push('من تاريخ');
-  if (!CASH.to) miss.push('إلى تاريخ');
-  if (miss.length) h += '<div class="phint" style="margin-top:8px">ناقص: ' + miss.join(' و ') + '. الكشف يظهر أول ما تكتمل.</div>';
+  if (!CASH.code) h += '<div class="phint" style="margin-top:8px">اختار مستلم النقدية الأول لعرض حركاته.</div>';
   else h += cashSheetHTML('screen');
   h += '</div>';
   return h;
@@ -3322,8 +3318,8 @@ function cashSheetHTML(mode){
   var st = 'border:1px solid #000;padding:' + (pr ? padY : 3) + 'px 5px;font-size:' + (pr ? fsz : 11.5) + 'px;line-height:1.35;white-space:' + (pr ? 'nowrap' : 'normal') + ';';
   var sth = st + 'background:#fff59d;text-align:center;font-weight:800;';
   var nm = esc(cashName(CASH.code) || CASH.code);
-  var dFrom = CASH.from ? cashDMY(CASH.from) : '—';
-  var dTo = CASH.to ? cashDMY(CASH.to) : '—';
+  var dFrom = CASH.from ? cashDMY(CASH.from) : 'كل الحركات';
+  var dTo = CASH.to ? cashDMY(CASH.to) : 'كل الحركات';
   var dPrint = cashDMY(new Date().toISOString().slice(0, 10));
   function tblHead(){
     var cols = pr
@@ -3407,7 +3403,7 @@ function cashSheetHTML(mode){
 }
 
 function cashPrint(){
-  if (!CASH.code || !CASH.from || !CASH.to){ toast('اختار المستلم والتاريخين الأول'); return; }
+  if (!CASH.code){ toast('اختار مستلم النقدية الأول'); return; }
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
