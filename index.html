@@ -5211,7 +5211,7 @@ function expSheetHTML(){
       h += '<div>' + esc(flTxt) + '</div>';
       h += '</div>';
     }
-    h += '<div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:3px"><div>صفحة ' + (bi + 1) + ' من ' + pages + '</div><div>تاريخ طباعة: ' + dPrint + '</div></div>';
+    h += '<div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:3px"><div>' + (pages > 1 ? ('صفحة ' + (bi + 1) + ' من ' + pages) : '') + '</div><div>تاريخ طباعة: ' + dPrint + '</div></div>';
     if (b.kind === 'rows'){
       h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:70px"><col style="width:48px"><col style="width:146px"><col><col style="width:104px"><col style="width:82px"><col style="width:82px"></colgroup><thead><tr>';
       ['التاريخ', 'رقم القيد', 'اسم الحساب', 'البيان', 'مكان الصرف', 'مدين', 'دائن'].forEach(function(c){ h += '<th style="' + th + '">' + c + '</th>'; });
