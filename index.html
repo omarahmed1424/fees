@@ -2904,6 +2904,18 @@ function busStudents(code){
     var c = String((s.raw && s.raw['driver_code'] != null) ? s.raw['driver_code'] : '').trim();
     if (c === String(code)) out.push(s);
   });
+  /* الترتيب: كود الصف تصاعدي، ثم اسم الطالب من الألف إلى الياء داخل نفس الصف */
+  out.sort(function(a, b){
+    var ga = parseInt(String((a.raw && a.raw['grade_code'] != null) ? a.raw['grade_code'] : '').trim(), 10);
+    var gb = parseInt(String((b.raw && b.raw['grade_code'] != null) ? b.raw['grade_code'] : '').trim(), 10);
+    if (isNaN(ga)) ga = 9999;
+    if (isNaN(gb)) gb = 9999;
+    if (ga !== gb) return ga - gb;
+    var na = String(a.name || '').trim(), nb = String(b.name || '').trim();
+    var c = na.localeCompare(nb, 'ar');
+    if (c !== 0) return c;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'en');
+  });
   return out;
 }
 function busSet(k, v){ BUS[k] = v; renderPane(); }
