@@ -2815,7 +2815,7 @@ function paneSal(){
   for (var i = 0; i < SAL_ROWS.length; i++){
     var r = SAL_ROWS[i], paid = salPaid(r.k);
     h += '<div class="top-row" onclick="salTap(\'' + r.k + '\')">';
-    h += '<div class="nm">راتب شهر ' + r.m + ' لسنة ' + r.y + '</div>';
+    h += '<div class="nm" style="' + (paid ? 'color:#ffffff' : 'color:#ef4444') + '">راتب شهر ' + r.m + ' لسنة ' + r.y + '</div>';
     if (paid) h += '<div class="amt" style="color:#15803d;font-weight:800">مصروف</div>';
     h += '</div>';
   }
