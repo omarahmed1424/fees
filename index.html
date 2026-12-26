@@ -1288,7 +1288,9 @@ function loadPhotos(cb){
   PHOTOS_BUSY = true;
   apiJsonp('&api=photos&t=' + encodeURIComponent(TOK), function(obj){
     PHOTOS_BUSY = false;
-    var d = (obj && (obj.v || obj.d)) ? decryptBlob(obj, KEY) : null;
+    var d = null;
+    if (obj && obj.p && typeof obj.p === 'object' && !obj.salt && !obj.iv) d = obj;   /* السيرفر بيرجّع الصور مفكوكة */
+    else if (obj && (obj.v || obj.d)) d = decryptBlob(obj, KEY);
     if (d && d.p){ PHOTOS = d.p; PHOTOS_LOADED = true; } else { PHOTOS_FAIL = true; }
     var w = PHOTOS_WAIT; PHOTOS_WAIT = [];
     w.forEach(function(f){ try { f(); } catch(e) {} });
@@ -3868,7 +3870,7 @@ function paneEmpKids(){
   list.forEach(function(x){
     var s = x.s, e = x.e;
     b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += avatarHtml(e, false, true);
+    b += avatarDef(e);
     b += '<div><div class="nm">' + esc(s.name) + '</div>';
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
@@ -4184,6 +4186,13 @@ function initials(name){
   var parts = String(name || '').trim().split(/\s+/).filter(function(x){ return x; });
   if (!parts.length) return '؟';
   return parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '');
+}
+/* صورة 104 = الصورة الافتراضية لأي موظف مالهوش صورة (قرار المستخدم 26/12) */
+var DEF_PHOTO_CODE = '104';
+function avatarDef(e){
+  var b64 = PHOTOS[e.code] || PHOTOS[DEF_PHOTO_CODE];
+  var inner = b64 ? '<img src="data:image/jpeg;base64,' + b64 + '" alt="">' : esc(initials(e.name));
+  return '<span class="av">' + inner + '</span>';
 }
 function avatarHtml(e, big, tapSmall){
   var cls = 'av' + (big ? ' big' : '');
