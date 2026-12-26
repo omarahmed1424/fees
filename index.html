@@ -1318,7 +1318,9 @@ function hasPerm(k){
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
-function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); return !k || hasPerm(k); }
+function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view'); }
+function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
+function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 function hasAnySection(){
   var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids','salaries','buses'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
@@ -2738,7 +2740,7 @@ function renderDash(){
   if (hasPerm('nocontact')) h += '<div class="tab ' + (TAB==='nocont'?'on':'') + '" onclick="setTab(\'nocont\')"><img class="tbic" src="school-logo.png" alt="">غير المسموح بالاتصال بهم</div>';
   if (hasPerm('exempt')) h += '<div class="tab ' + (TAB==='ex'?'on':'') + '" onclick="setTab(\'ex\')"><img class="tbic" src="school-logo.png" alt="">المعفيون من سداد الرسوم</div>';
   if (hasPerm('empkids')) h += '<div class="tab ' + (TAB==='empk'?'on':'') + '" onclick="setTab(\'empk\')"><img class="tbic" src="school-logo.png" alt="">أبناء الموظفين</div>';
-  if (hasPerm('salaries')) h += '<div class="tab ' + (TAB==='sal'?'on':'') + '" onclick="setTab(\'sal\')"><img class="tbic" src="school-logo.png" alt="">رواتب العام الدراسي الحالي</div>';
+  if (hasSalView()) h += '<div class="tab ' + (TAB==='sal'?'on':'') + '" onclick="setTab(\'sal\')"><img class="tbic" src="school-logo.png" alt="">رواتب العام الدراسي الحالي</div>';
   if (hasPerm('buses')) h += '<div class="tab ' + (TAB==='bus'?'on':'') + '" onclick="setTab(\'bus\')"><img class="tbic" src="school-logo.png" alt="">كشوف الباصات</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
@@ -2973,14 +2975,17 @@ function paneSal(){
   var h = '<div class="card ncard">';
   h += '<div class="row1"><div class="nm">رواتب العام الدراسي الحالي</div></div>';
   h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 8px">ارفع ملف كل شهر بنفسك. الملفات محفوظة في الدرايف خاصة، وتُعرض بعد الدخول وصلاحية الرواتب فقط.</div>';
+  var canEdit = hasSalEdit();
   h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px">';
   h += '<span style="font-size:11.5px;color:#94a3b8">العام الدراسي الحالي: <b style="color:#e5e7eb">' + esc(salAy() || '—') + '</b></span>';
-  h += '<button onclick="salSetAy()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">تعديل</button>';
-  h += '<button onclick="salNewYear()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">بدء عام دراسي جديد</button>';
+  if (canEdit) h += '<button onclick="salSetAy()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">تعديل</button>';
+  if (canEdit) h += '<button onclick="salNewYear()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">بدء عام دراسي جديد</button>';
   h += '<button onclick="salBak()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">نسخة احتياطية</button>';
   h += '<button onclick="SAL_GUIDE=!SAL_GUIDE;renderPane()" style="background:#2dd4bf;color:#04231f;border:0;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:800;font-family:inherit">كيف أستخدم</button>';
   h += '</div>';
   if (SAL_GUIDE) h += salGuideHTML();
+  if (!canEdit) h += '<div class="mt" style="font-size:11.5px;color:#94a3b8;margin:0 0 10px">عرض فقط — الرفع والتعديل عند مالك الحساب.</div>';
+  if (canEdit){
   h += '<div style="border:1px solid #334155;border-radius:12px;padding:10px;margin:0 0 12px;background:rgba(255,255,255,.03)">';
   h += '<div style="font-weight:800;font-size:13px;margin-bottom:8px">إضافة راتب شهر</div>';
   h += '<input id="salMonth" placeholder="اسم الشهر (مثال: شهر 9 أو سبتمبر)" style="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:9px 12px;color:#e5e7eb;font-size:13px;margin-bottom:8px;font-family:inherit">';
@@ -2991,6 +2996,7 @@ function paneSal(){
   h += '<div id="salFileName" style="font-size:11px;color:#94a3b8;margin-top:6px"></div>';
   h += '<div id="salMsg" style="font-size:11.5px;margin-top:4px"></div>';
   h += '</div>';
+  }
   var tt = salTotals();
   h += '<div class="top-row" style="background:rgba(45,212,191,.08)"><div class="nm" style="font-weight:800">مجموع الرواتب</div><div class="amt" style="font-weight:800;color:#2dd4bf">' + (tt.all === null ? '—' : salMoney(tt.all)) + '</div></div>';
   var ks = salKeys(salAy()), i;
@@ -3040,6 +3046,7 @@ function salGuideHTML(){
   g += '<b>2) استبدال شهر:</b> نفس الخطوات بالضبط بنفس اسم الشهر — الملف والمبلغ بيتبدلوا، والسطر مش بيتكرر.<br>';
   g += '<b>3) عام دراسي جديد:</b> اضغط «بدء عام دراسي جديد» ووافق على التأكيد. التاب يبدأ فاضي والمجموع من صفر، وشهور العام القديم بتنتقل تلقائي لـ«أرشيف الأعوام السابقة». ولو محتاج تغيّر اسم العام بنفسك اضغط «تعديل» جنب «العام الدراسي الحالي».<br>';
   g += '<b>4) إضافة مستخدم وصلاحياته:</b> من زر «الحساب» في أعلى الصفحة → «إضافة مستخدم» → اكتب اسم المستخدم وكلمة مرور (8 أحرف على الأقل) → علّم الصلاحيات اللي تسمح له بيها (مثل «رواتب العام الدراسي الحالي» و«كشوف الباصات») → «حفظ المستخدم». بعدها تقدر تعدّل صلاحياته أو تعطّله أو تحذفه من نفس المكان.<br>';
+  g += '<b>4-أ) صلاحيتا الرواتب:</b> «عرض الرواتب» بتخلي الحساب يشوف الشهور والمبالغ ويفتح ملفات الـPDF للطباعة من غير أي تعديل — مفيش عنده فورم رفع ولا «بدء عام دراسي جديد» ولا «تعديل» العام. «رفع وتعديل الرواتب» بتسمح بالرفع والاستبدال وبدء عام جديد وتعديل اسم العام، وهي للمالك فقط. السيرفر نفسه بيرفض أي تعديل من حساب عرض فقط، مش مجرد إخفاء أزرار.<br>';
   g += '<b>5) نسخة احتياطية:</b> اضغط زر «نسخة احتياطية» فوق — بينزّل ملف JSON فيه كل بيانات الرواتب (الشهور والمبالغ وأرقام الملفات). ملفات الـPDF نفسها محفوظة في فولدر «salaries_files» على الدرايف. بيانات الطلاب نفسها مصدرها شيت/أكسس المدرسة، ونسختها من عند مصدرها.<br>';
   g += '<b>ملاحظة:</b> الملفات لا تُعرض لأي حد غير بعد تسجيل الدخول ووجود صلاحية الرواتب.';
   g += '</div>';
