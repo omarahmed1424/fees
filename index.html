@@ -1318,7 +1318,7 @@ function hasPerm(k){
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
-function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view'); }
+function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 function hasAnySection(){
