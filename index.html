@@ -1263,6 +1263,7 @@ function apiLogin(u, h, cb){
       ROLE = r.role || '';
       PERMS = r.perms || [];
       saveAuth();
+      loadInvPhotos();
       cb(true, '');
     } else cb(false, (r && r.error) || 'net');
   });
@@ -2795,11 +2796,65 @@ function bDate(iso){
 /* صور فواتير الموازنة: الملف photos.json فيه رقم الإيصال ← صوره على الدرايف،
    والربط مع الحركة عن طريق receipt_no في جدول temp_trans */
 var INVPH = null, RECMAP = null, RECSTAT = {rows:0, amb:0, map:0}, PCAP = {};
+/* فهرس صور الفواتير بقى بييجي من السيرفر بعد التحقق من الجلسة (مفيش ملف عام) */
+var INVLOADED = false, INVBUSY = false, INVTRY = 0;
 function loadInvPhotos(){
-  fetch('photos.json', {cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
-    INVPH = j || {};
-    if (ACC_CODE && document.getElementById('acclist')) accPaint();
-  }).catch(function(){ INVPH = INVPH || {}; });
+  if (!TOK || INVBUSY || INVLOADED) return;
+  INVBUSY = true;
+  apiJsonp('&api=invlist&t=' + encodeURIComponent(TOK), function(o){
+    INVBUSY = false;
+    if (o && o.ok && o.map){
+      INVPH = o.map || {}; INVLOADED = true;
+      if (ACC_CODE && document.getElementById('acclist')) accPaint();
+    } else {
+      INVPH = INVPH || {};
+      if (INVTRY < 3){ INVTRY++; setTimeout(loadInvPhotos, 4000); }
+    }
+  });
+}
+/* صور الفواتير نفسها: بترجع من السيرفر base64 بعد التحقق، ومفيش أي رابط عام */
+var INVB64 = {}, INVQ = [], INVQN = 0, INVOBS = null;
+function invFetch(id, cb){
+  if (!id){ cb(''); return; }
+  if (INVB64[id]){ cb(INVB64[id]); return; }
+  INVQ.push({ id: id, cb: cb }); invPump();
+}
+function invPump(){
+  if (INVQN >= 2 || !INVQ.length) return;
+  var j = INVQ.shift(); INVQN++;
+  apiJsonp('&api=invimg&t=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(j.id), function(o){
+    INVQN--;
+    if (o && o.ok && o.b64){
+      var u = 'data:' + (o.mime || 'image/jpeg') + ';base64,' + o.b64;
+      INVB64[j.id] = u;
+      try { j.cb(u); } catch(e){}
+    } else { try { j.cb(''); } catch(e){} }
+    invPump();
+  });
+}
+function hydrateInv(){
+  var imgs = document.querySelectorAll('img[data-iid]:not([data-busy]):not([data-ok])');
+  if (!imgs.length) return;
+  function go(im){
+    if (im.getAttribute('data-busy') || im.getAttribute('data-ok')) return;
+    im.setAttribute('data-busy','1');
+    var id = im.getAttribute('data-iid');
+    if (INVB64[id]){ im.src = INVB64[id]; im.setAttribute('data-ok','1'); return; }
+    invFetch(id, function(u){
+      im.removeAttribute('data-busy');
+      if (u){ im.src = u; im.setAttribute('data-ok','1'); }
+    });
+  }
+  if (typeof IntersectionObserver !== 'function'){
+    for (var i = 0; i < imgs.length; i++) go(imgs[i]);
+    return;
+  }
+  if (!INVOBS){
+    INVOBS = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting){ INVOBS.unobserve(e.target); go(e.target); } });
+    }, { rootMargin: '300px' });
+  }
+  for (var k = 0; k < imgs.length; k++) INVOBS.observe(imgs[k]);
 }
 function invIds(rec){
   if (!INVPH || !rec) return [];
@@ -2820,7 +2875,12 @@ function invCap(r, i, n){
 var LBIDS = [], LBI = 0, LBTOK = '';
 function lbShow(){
   if (!LBIDS.length) return;
-  document.getElementById('lbimg').src = 'https://lh3.googleusercontent.com/d/' + LBIDS[LBI] + '=w1200';
+  var lbId = LBIDS[LBI], lbIm = document.getElementById('lbimg');
+  if (INVB64[lbId]){ lbIm.src = INVB64[lbId]; }
+  else {
+    lbIm.removeAttribute('src');
+    invFetch(lbId, function(u){ if (u && LBIDS[LBI] === lbId) lbIm.src = u; });
+  }
   var dots = document.getElementById('lbdots'), h = '';
   if (LBIDS.length > 1){
     for (var k = 0; k < LBIDS.length; k++)
@@ -2938,8 +2998,8 @@ function accRowHtml(r){
     for (var i = 0; i < ids.length; i++){
       var tok = r.rec + '#' + i;
       PCAP[tok] = invCap(r, i, ids.length);
-      h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'https://lh3.googleusercontent.com/d/' + ids[i] + '=w1200\',\'' + tok + '\',[' + ids.map(function(x){ return "'" + x + "'"; }).join(',') + '],' + i + ')" aria-label="صورة الفاتورة">'
-         + '<img loading="lazy" src="https://lh3.googleusercontent.com/d/' + ids[i] + '=w200" alt=""></button>';
+      h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'\',\'' + tok + '\',[' + ids.map(function(x){ return "'" + x + "'"; }).join(',') + '],' + i + ')" aria-label="صورة الفاتورة">'
+         + '<img loading="lazy" data-iid="' + ids[i] + '" alt=""></button>';
     }
     h += '</div>';
   }
@@ -2980,6 +3040,7 @@ function accPaint(){
   var h = '';
   hit.forEach(function(r){ h += accRowHtml(r); });
   list.innerHTML = h;
+  hydrateInv();
 }
 
 function accQuery(v){ ACC_Q = v || ''; accPaint(); }
