@@ -4581,13 +4581,37 @@ function paneStatus(grp){
 
 function pickStatus(k){ ST_SEL = k; renderDash(); window.scrollTo(0, 0); }
 
+/* ===== قاعدة ثابتة طول العام الدراسي (قرار المستخدم 26/12/2026) =====
+   المتبقي في أي كارت/كشف = مجموع متبقي الطلاب الموجب فقط، بنفس طريقة البوابة الرئيسية
+   (الطالب اللي دفع أكتر من المطلوب متبقيّه = 0، مش سالب). السبب:
+   - 16,100 ريال رسوم تسجيل مبكر للعام القادم: تفضل جوه إجمالي المسدد، وماتخصمش من المتبقي.
+   - 3,450 ريال تم استلامها وتم الاستغناء عنها (ظاهرة في الموازنة العامة): مستثناة من المتبقي.
+   - مجموعهم 19,550 = الفرق اللي كان بين الكروت والرئيسية. متغيّرش القاعدة دي ولا تشيلها. */
+function gradeRestMaps(){
+  var m = {};
+  (M && M.students ? M.students : []).forEach(function(s){
+    var pays = (M.payBySer && M.payBySer[s.ser]) || [];
+    var cp = 0, pp = 0;
+    pays.forEach(function(p){ if (PREV_YEARS[String(p.year).trim()]) pp += p.amount; else cp += p.amount; });
+    var gc = String(s.raw && s.raw['grade_code'] != null ? s.raw['grade_code'] : '?').trim();
+    if (!m[gc]) m[gc] = { cur: 0, prev: 0, both: 0 };
+    m[gc].cur += Math.max(0, (s.req - s.prev) - cp);
+    m[gc].prev += Math.max(0, s.prev - pp);
+    m[gc].both += Math.max(0, s.req - s.paid);
+  });
+  return m;
+}
+
 function reportTable(which){
   var list = M.grades || [];
   var isCur = (which === 'cur'), isBoth = (which === 'both');
+  var RM = gradeRestMaps();
   var rows = list.map(function(g){
     var fees = isBoth ? (Number(g.curFees || 0) + Number(g.prevFees || 0)) : (isCur ? g.curFees : g.prevFees);
     var paid = isBoth ? (Number(g.curPaid || 0) + Number(g.prevPaid || 0)) : (isCur ? g.curPaid : g.prevPaid);
-    return { code: g.code, name: g.name, school: g.school, fees: fees, paid: paid, rest: fees - paid };
+    var rm = RM[String(g.code).trim()] || { cur: 0, prev: 0, both: 0 };
+    var rest = isBoth ? rm.both : (isCur ? rm.cur : rm.prev);
+    return { code: g.code, name: g.name, school: g.school, fees: fees, paid: paid, rest: rest };
   }).filter(function(r){ return Number(r.fees) !== 0 || Number(r.paid) !== 0; });
 
   var groups = [], order = [], map = {};
@@ -4811,6 +4835,7 @@ function paneReports(){
         + '</div>';
   if (RTAB === 'nats') return h + reportNats();
   if (!M || !M.grades || !M.grades.length) return h + '<div class="empty">لا توجد بيانات بعد.</div>';
+  h += '<div class="phint" style="margin:0 2px 8px;font-size:11px;line-height:1.7">قاعدة الحساب: المتبقي في كل كارت = مجموع متبقي الطلاب الموجب فقط، بنفس طريقة البوابة الرئيسية — تسديد مبكر 16,100 يفضل في المسدد ومابينقصش المتبقي، و3,450 المستغنى عنها مستثناة من المتبقي.</div>';
   return h
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
