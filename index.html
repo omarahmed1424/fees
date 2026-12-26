@@ -3849,6 +3849,7 @@ function empKidsRows(){
   (M.students || []).forEach(function(s){
     var k = String(s.gno || '').replace(/\D/g, '');
     if (!k || !byId[k]) return;
+    if (isExempt(s)) return;   /* قرار المستخدم 26/12: المعفيون (حالة السداد = معفي) مايظهروش في تاب أبناء الموظفين */
     out.push({ s: s, e: byId[k] });
   });
   out.sort(function(a, b){ return (b.s.rest || 0) - (a.s.rest || 0); });
