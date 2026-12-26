@@ -2914,7 +2914,7 @@ function busSheetHTML(){
   var code = String(BUS.code || '');
   var rows = busStudents(code);
   var days = busDays();
-  var st = 'border:1px solid #000;padding:3px 5px;font-size:11px;line-height:1.35;';
+  var st = 'border:1px solid #000;padding:1px 4px;font-size:10.5px;line-height:1.25;';
   var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 12px;border-radius:8px;font-family:Tahoma,Arial,sans-serif">';
   h += '<div style="display:flex;align-items:flex-start;gap:10px">';
   h += '<img src="school-logo.png" alt="" style="width:80px;height:80px;object-fit:contain">';
@@ -2932,11 +2932,14 @@ function busSheetHTML(){
   h += '<div>إلى تاريخ <span style="background:#fff59d;padding:2px 12px;font-weight:800">' + busDMY(BUS.to) + '</span></div>';
   h += '</div>';
   h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed">';
+  h += '<colgroup><col style="width:3%"><col style="width:22%"><col style="width:8%"><col style="width:9%">';
+  for (var cc = 0; cc < 10; cc++) h += '<col style="width:5.8%">';
+  h += '</colgroup>';
   h += '<thead><tr>';
-  h += '<th rowspan="2" style="' + st + 'background:#fff59d;width:26px">م</th>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d">م</th>';
   h += '<th rowspan="2" style="' + st + 'background:#fff59d">اسم الطالب</th>';
-  h += '<th rowspan="2" style="' + st + 'background:#fff59d;width:88px">الصف</th>';
-  h += '<th rowspan="2" style="' + st + 'background:#fff59d;width:82px">تليفون</th>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d">الصف</th>';
+  h += '<th rowspan="2" style="' + st + 'background:#fff59d">تليفون</th>';
   days.forEach(function(d){ h += '<th colspan="2" style="' + st + 'background:#fff59d;text-align:center">' + d.n + '</th>'; });
   h += '</tr><tr>';
   days.forEach(function(){ h += '<th style="' + st + 'background:#fff59d;text-align:center;font-size:10px">حضور</th><th style="' + st + 'background:#fff59d;text-align:center;font-size:10px">انصراف</th>'; });
@@ -2948,15 +2951,15 @@ function busSheetHTML(){
     h += '<td style="' + st + '">' + (s.name || '') + '</td>';
     h += '<td style="' + st + '">' + (s.grade || '') + '</td>';
     h += '<td style="' + st + 'text-align:center;direction:ltr">' + (s.mobil || '') + '</td>';
-    for (var j = 0; j < 10; j++) h += '<td style="' + st + 'height:20px"></td>';
+    for (var j = 0; j < 10; j++) h += '<td style="' + st + 'height:16px"></td>';
     h += '</tr>';
   }
   if (!rows.length) h += '<tr><td colspan="14" style="' + st + 'text-align:center">لا يوجد طلاب على هذا الباص</td></tr>';
   h += '<tr><td colspan="14" style="' + st + 'text-align:left;font-weight:800">السائق /</td></tr>';
   h += '</tbody></table>';
   h += '<div style="margin-top:10px;font-weight:900;font-size:13px">تعليمات هامة :</div>';
-  for (var k = 0; k < BUS_INSTR.length; k++) h += '<div style="font-size:12px;line-height:1.75;margin:2px 0">' + (k + 1) + '. ' + BUS_INSTR[k] + '</div>';
-  h += '<div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12.5px">';
+  for (var k = 0; k < BUS_INSTR.length; k++) h += '<div style="font-size:11px;line-height:1.5;margin:1px 0">' + (k + 1) + '. ' + BUS_INSTR[k] + '</div>';
+  h += '<div style="display:flex;justify-content:space-between;margin-top:16px;font-size:12px">';
   h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">وكيل المدرسة</div><div style="margin-top:14px">................................</div></div>';
   h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">مناوب الباص</div><div style="margin-top:14px">................................</div></div>';
   h += '</div>';
