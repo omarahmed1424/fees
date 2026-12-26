@@ -3308,65 +3308,92 @@ function cashSheetHTML(){
   if (padY > 19) padY = 19;
   if (padY < minPad) padY = minPad;
   var rowH = Math.round(fsz * 1.5) + padY * 2 + 2;
-  var perPage = Math.max(6, Math.floor(560 / rowH));
+  var perPage = Math.max(6, Math.floor(470 / rowH));
   var pages = Math.max(1, Math.ceil(Math.max(1, nR) / perPage));
   var st = 'border:1px solid #000;padding:' + padY + 'px 5px;font-size:' + fsz + 'px;line-height:1.2;white-space:nowrap;';
   var sth = st + 'background:#fff59d;text-align:center;font-weight:800;';
-  var h = '<div id="cashSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
-  h += '<div style="position:relative;padding:0 95px">';
-  h += '<div style="text-align:right;line-height:1.45">';
-  h += '<div style="font-weight:900;font-size:18px">مدارس أجيال الخفجي الأهلية</div>';
-  h += '<div style="font-size:12px">ابتدائي - متوسط - ثانوي</div>';
-  h += '<div style="font-size:12px">تحت إشراف وزارة التعليم</div>';
-  h += '</div>';
-  h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
-  h += '</div>';
-  h += '<div style="text-align:center;margin:8px 0 6px">';
-  h += '<span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">كشف حساب السيد / ' + esc(cashName(CASH.code) || CASH.code) + '</span>';
-  h += '</div>';
-  h += '<div style="display:flex;justify-content:space-between;margin:4px 0 6px;font-size:12px">';
-  h += '<div>من تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + (CASH.from ? cashDMY(CASH.from) : '—') + '</span></div>';
-  h += '<div>إلى تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + (CASH.to ? cashDMY(CASH.to) : '—') + '</span></div>';
-  h += '</div>';
-  h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">';
-  h += '<div>صفحة 1 من ' + pages + '</div>';
-  h += '<div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div>';
-  h += '</div>';
-  h += '<table style="width:100%;min-width:1080px;border-collapse:collapse;table-layout:fixed">';
-  h += '<colgroup><col style="width:48px"><col style="width:64px"><col style="width:96px"><col style="width:104px"><col style="width:104px"><col style="width:210px"><col></colgroup>';
-  h += '<thead><tr>';
-  h += '<th style="' + sth + '">م</th><th style="' + sth + '">قيد</th><th style="' + sth + '">تاريخ القيد</th>'
-    + '<th style="' + sth + '">مدين</th><th style="' + sth + '">دائن</th><th style="' + sth + '">اسم الحساب</th><th style="' + sth + '">البيان</th>';
-  h += '</tr></thead><tbody>';
-  if (!rows.length){
-    h += '<tr><td colspan="7" style="' + st + 'text-align:center;font-weight:800">لا توجد حركات في المدى المحدد</td></tr>';
+  var nm = esc(cashName(CASH.code) || CASH.code);
+  var dFrom = CASH.from ? cashDMY(CASH.from) : '—';
+  var dTo = CASH.to ? cashDMY(CASH.to) : '—';
+  var dPrint = cashDMY(new Date().toISOString().slice(0, 10));
+  function tblHead(){
+    return '<table style="width:100%;min-width:1080px;border-collapse:collapse;table-layout:fixed">'
+      + '<colgroup><col style="width:48px"><col style="width:64px"><col style="width:96px"><col style="width:104px"><col style="width:104px"><col style="width:210px"><col></colgroup>'
+      + '<thead><tr>'
+      + '<th style="' + sth + '">م</th><th style="' + sth + '">قيد</th><th style="' + sth + '">تاريخ القيد</th>'
+      + '<th style="' + sth + '">مدين</th><th style="' + sth + '">دائن</th><th style="' + sth + '">اسم الحساب</th><th style="' + sth + '">البيان</th>'
+      + '</tr></thead><tbody>';
   }
-  for (i = 0; i < rows.length; i++){
-    var r = rows[i];
-    h += '<tr>';
-    h += '<td style="' + st + 'text-align:center">' + (i + 1) + '</td>';
-    h += '<td style="' + st + 'text-align:center">' + esc(r.tr) + '</td>';
-    h += '<td style="' + st + 'text-align:center">' + cashDMY(r.d) + '</td>';
-    h += '<td style="' + st + 'text-align:center">' + cashNum(r.deb) + '</td>';
-    h += '<td style="' + st + 'text-align:center">' + cashNum(r.cre) + '</td>';
-    h += '<td style="' + st + '">' + esc(r.acc) + '</td>';
-    h += '<td style="' + st + '">' + esc(r.desc) + '</td>';
-    h += '</tr>';
+  function rowHTML(r, idx){
+    return '<tr>'
+      + '<td style="' + st + 'text-align:center">' + (idx + 1) + '</td>'
+      + '<td style="' + st + 'text-align:center">' + esc(r.tr) + '</td>'
+      + '<td style="' + st + 'text-align:center">' + cashDMY(r.d) + '</td>'
+      + '<td style="' + st + 'text-align:center">' + cashNum(r.deb) + '</td>'
+      + '<td style="' + st + 'text-align:center">' + cashNum(r.cre) + '</td>'
+      + '<td style="' + st + '">' + esc(r.acc) + '</td>'
+      + '<td style="' + st + '">' + esc(r.desc) + '</td>'
+      + '</tr>';
   }
-  h += '<tr><td colspan="3" style="' + sth + '">اجمالي مدين . دائن</td>'
-    + '<td style="' + sth + '">' + cashNum(deb) + '</td>'
-    + '<td style="' + sth + '">' + cashNum(cre) + '</td>'
-    + '<td colspan="2" style="' + sth + '"></td></tr>';
-  h += '<tr><td colspan="3" style="' + sth + '">صافي المستحق</td>'
-    + '<td colspan="4" style="' + sth + '">' + cashNum(diff) + '</td></tr>';
-  h += '</tbody></table>';
-  h += '<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:12px">';
-  h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">الحاسب</div><div style="margin-top:14px">................................</div></div>';
-  h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">المدير</div><div style="margin-top:14px">................................</div></div>';
-  h += '</div>';
-  h += '</div>';
+  var h = '';
+  for (var pg = 0; pg < pages; pg++){
+    var last = pg === pages - 1;
+    h += '<div class="cashPage" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto;'
+      + (last ? '' : 'margin-bottom:14px;') + (last ? 'page-break-after:auto' : 'page-break-after:always') + '">';
+    if (pg === 0){
+      h += '<div style="position:relative;padding:0 95px">';
+      h += '<div style="text-align:right;line-height:1.45">';
+      h += '<div style="font-weight:900;font-size:18px">مدارس أجيال الخفجي الأهلية</div>';
+      h += '<div style="font-size:12px">ابتدائي - متوسط - ثانوي</div>';
+      h += '<div style="font-size:12px">تحت إشراف وزارة التعليم</div>';
+      h += '</div>';
+      h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
+      h += '</div>';
+      h += '<div style="text-align:center;margin:8px 0 6px">';
+      h += '<span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">كشف حساب السيد / ' + nm + '</span>';
+      h += '</div>';
+      h += '<div style="display:flex;justify-content:space-between;margin:4px 0 6px;font-size:12px">';
+      h += '<div>من تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + dFrom + '</span></div>';
+      h += '<div>إلى تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + dTo + '</span></div>';
+      h += '</div>';
+      h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">';
+      h += '<div>صفحة ' + (pg + 1) + ' من ' + pages + '</div>';
+      h += '<div>تاريخ طباعة: ' + dPrint + '</div>';
+      h += '</div>';
+    } else {
+      h += '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #000;padding-bottom:3px;margin-bottom:4px;font-size:11px">';
+      h += '<div>صفحة ' + (pg + 1) + ' من ' + pages + '</div>';
+      h += '<div style="font-weight:800">مدارس أجيال الخفجي الأهلية — كشف حساب السيد / ' + nm + ' — من ' + dFrom + ' إلى ' + dTo + '</div>';
+      h += '</div>';
+    }
+    h += tblHead();
+    if (!nR && pg === 0){
+      h += '<tr><td colspan="7" style="' + st + 'text-align:center;font-weight:800">لا توجد حركات في المدى المحدد</td></tr>';
+    }
+    for (var k = pg * perPage; k < Math.min(nR, (pg + 1) * perPage); k++){
+      h += rowHTML(rows[k], k);
+    }
+    if (last){
+      h += '<tr><td colspan="3" style="' + sth + '">اجمالي مدين . دائن</td>'
+        + '<td style="' + sth + '">' + cashNum(deb) + '</td>'
+        + '<td style="' + sth + '">' + cashNum(cre) + '</td>'
+        + '<td colspan="2" style="' + sth + '"></td></tr>';
+      h += '<tr><td colspan="3" style="' + sth + '">صافي المستحق</td>'
+        + '<td colspan="4" style="' + sth + '">' + cashNum(diff) + '</td></tr>';
+    }
+    h += '</tbody></table>';
+    if (last){
+      h += '<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:12px">';
+      h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">الحاسب</div><div style="margin-top:14px">................................</div></div>';
+      h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">المدير</div><div style="margin-top:14px">................................</div></div>';
+      h += '</div>';
+    }
+    h += '</div>';
+  }
+  h = '<div id="cashSheet">' + h + '</div>';
   return h;
 }
+
 function cashPrint(){
   var sheet = document.getElementById('cashSheet');
   if (!sheet){ toast('اعرض الكشف الأول'); return; }
@@ -3375,7 +3402,8 @@ function cashPrint(){
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important}'
-    + 'thead{display:table-header-group} tr{page-break-inside:avoid}';
+    + 'thead{display:table-header-group} tr{page-break-inside:avoid}'
+    + '.cashPage{page-break-inside:avoid} .cashPage:last-child{page-break-after:auto!important}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
