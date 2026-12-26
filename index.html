@@ -2857,7 +2857,7 @@ function busDMY(iso){ var a = String(iso || '').split('-'); return a.length === 
 function busWeek(){
   var t = new Date(); t.setHours(0,0,0,0);
   var dow = t.getDay();
-  var back = (dow >= 1 && dow <= 4) ? dow : (dow === 0 ? 0 : 5);
+  var back = (dow >= 1 && dow <= 4) ? dow : (dow === 0 ? 0 : -(7 - dow));   /* الجمعة/السبت: الأسبوع الجاي */
   var sun = new Date(t.getTime() - back * 86400000);
   var thu = new Date(sun.getTime() + 4 * 86400000);
   return { from: busISO(sun), to: busISO(thu) };
