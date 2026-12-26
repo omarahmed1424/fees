@@ -3357,7 +3357,7 @@ function paneCash(){
   h += '<button class="btn2" onclick="cashPrint()">تصدير PDF</button>';
   h += '</div>';
   if (!CASH.code) h += '<div class="phint" style="margin-top:8px">اختار مستلم النقدية الأول لعرض حركاته.</div>';
-  else h += cashSheetHTML('screen');
+  else h += cashCardsHTML();
   h += '</div>';
   return h;
 }
@@ -3423,7 +3423,14 @@ function cashSheetHTML(mode){
     h += '<div class="cashPage" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto;'
       + (last ? '' : 'margin-bottom:14px;') + (last ? 'page-break-after:auto' : 'page-break-after:always') + '">';
     if (pg === 0){
-      h += siteHead(18, 12, 68);
+      h += '<div style="position:relative;padding:0 95px">';
+      h += '<div style="text-align:center;line-height:1.45">';
+      h += '<div style="font-weight:900;font-size:18px">' + esc(SITE.school) + '</div>';
+      h += '<div style="font-size:12px">' + esc(SITE.l1) + '</div>';
+      h += '<div style="font-size:12px">' + esc(SITE.l2) + '</div>';
+      h += '</div>';
+      h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
+      h += '</div>';
       h += '<div style="text-align:center;margin:8px 0 6px">';
       h += '<span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">كشف حساب السيد / ' + nm + '</span>';
       h += '</div>';
@@ -3469,6 +3476,37 @@ function cashSheetHTML(mode){
   return h;
 }
 
+/* عرض الجوال لكشف مستلم النقدية: كروت الحركات ثم الملخص في النهاية. الـPDF لوحده */
+function cashCardsHTML(){
+  var rows = cashRows();
+  var deb = 0, cre = 0, i;
+  for (i = 0; i < rows.length; i++){ deb += rows[i].deb; cre += rows[i].cre; }
+  var net = Math.round((deb - cre) * 100) / 100;
+  var h = '<div style="border:1px solid rgba(37,50,77,.6);border-radius:10px;overflow:hidden">';
+  if (!rows.length){
+    h += '<div class="empty">لا توجد حركات في المدى المحدد.</div>';
+  } else {
+    for (i = 0; i < rows.length; i++){
+      var r = rows[i];
+      var amt = r.deb ? ('مدين ' + money(r.deb)) : (r.cre ? ('دائن ' + money(r.cre)) : '');
+      var col = r.deb ? '#f87171' : '#86efac';
+      h += '<div class="rp"><div class="l1">'
+         + '<span class="n">' + esc(r.desc || r.acc || '') + '</span>'
+         + (amt ? ('<span class="a" style="color:' + col + '">' + amt + '</span>') : '')
+         + '</div><div class="l2">' + esc(r.d ? cashDMY(r.d) : '')
+         + (r.tr ? (' · قيد ' + esc(r.tr)) : '')
+         + (r.deb && r.cre ? (' · دائن ' + money(r.cre)) : '')
+         + '</div></div>';
+    }
+  }
+  h += '</div>';
+  h += '<div class="rtot" style="margin-top:12px">'
+     + '<div class="ln"><span>إجمالي مدين</span><b class="money">' + money(deb) + '</b></div>'
+     + '<div class="ln"><span>إجمالي دائن</span><b class="money">' + money(cre) + '</b></div>'
+     + '<div class="ln"><span>صافي المستحق</span><b class="money">' + money(net) + '</b></div>'
+     + '</div>';
+  return h;
+}
 function cashPrint(){
   if (!CASH.code){ toast('اختار مستلم النقدية الأول'); return; }
   var w = window.open('', '_blank');
@@ -4905,7 +4943,8 @@ function cardPrint(key){
     + '.hdr .n{font-weight:900;font-size:16px} .hdr .s{font-size:11px}'
     + '.ttl{text-align:center;font-weight:900;font-size:13px;border:1px solid #000;padding:4px 0;margin:6px 0}'
     + '.dt{font-size:10.5px;text-align:left;margin-bottom:4px}';
-  var head = siteHead(16, 11, 58);
+  var head = '<div class="hdr"><div class="n">' + esc(SITE.school) + '</div>'
+    + '<div class="s">' + esc(SITE.l1) + '</div><div class="s">' + esc(SITE.l2) + '</div></div>'
     + '<div class="ttl">' + esc(title) + '</div>'
     + '<div class="dt">تاريخ طباعة: ' + today + '</div>';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + head + box.innerHTML + '</body></html>');
