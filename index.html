@@ -1320,7 +1320,7 @@ function hasPerm(k){
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', reports:'print', acad:'academy', cash:'cash', set:'users' };
+                  budget:'budget', recent:'payments', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
@@ -2759,7 +2759,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>تسجيل مبكر <b class="money">' + money(ep.tot) + '</b> (' + ep.n + ') للعام القادم — في المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp');
   if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
@@ -2778,6 +2778,7 @@ function renderDash(){
   if (hasPerm('cash')) h += '<div class="tab ' + (TAB==='cash'?'on':'') + '" onclick="setTab(\'cash\')"><img class="tbic" src="school-logo.png" alt="">كشف حساب مستلم نقدية</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
+  if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='exp'?'on':'') + '" onclick="setTab(\'exp\')"><img class="tbic" src="school-logo.png" alt="">حركة المصروفات حسب مكان الصرف</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
   if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
   if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
@@ -2840,6 +2841,7 @@ function renderPane(){
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
   else if (TAB === 'cash') p.innerHTML = paneCash();
   else if (TAB === 'budget') p.innerHTML = paneBudget();
+  else if (TAB === 'exp') p.innerHTML = paneExp();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
   else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
@@ -5020,6 +5022,203 @@ function saveSiteSettings(){
     }
   });
 }
+/* ===== كشف حركة المصروفات حسب مكان الصرف ===== */
+var EXP = { from: '', to: '', acc: '', where: '' };
+function expIdx(){
+  var t = (RAW && RAW.trans) ? RAW.trans : { head: [], rows: [] };
+  var i = {};
+  for (var k = 0; k < t.head.length; k++) i[t.head[k]] = k;
+  return i;
+}
+function expBudgetMap(){
+  var m = {};
+  ((RAW && RAW.budget && RAW.budget.rows) || []).forEach(function(b){ m[String(b.k)] = b; });
+  return m;
+}
+function expAccountName(code){
+  var b = expBudgetMap()[String(code)];
+  return b ? b.n : ('حساب ' + code);
+}
+function expSide(code){
+  var b = expBudgetMap()[String(code)];
+  if (b) return b.d > 0 ? 'd' : (b.c > 0 ? 'c' : 'd');
+  return 'd';
+}
+function expAccounts(){
+  var used = {}, out = [];
+  var i = expIdx(), rows = (RAW && RAW.trans && RAW.trans.rows) || [];
+  for (var j = 0; j < rows.length; j++) used[String(rows[j][i.acc_code] || '')] = 1;
+  ((RAW && RAW.budget && RAW.budget.rows) || []).forEach(function(b){
+    if (used[String(b.k)]) out.push({ k: String(b.k), n: b.n });
+  });
+  Object.keys(used).forEach(function(c){
+    if (!c) return;
+    var found = out.some(function(x){ return x.k === c; });
+    if (!found) out.push({ k: c, n: 'حساب ' + c });
+  });
+  return out;
+}
+function expPlaces(){
+  var i = expIdx(), seen = {}, out = [];
+  var rows = (RAW && RAW.trans && RAW.trans.rows) || [];
+  for (var j = 0; j < rows.length; j++){
+    var w = String(rows[j][i.where] || '0').trim();
+    if (!seen[w]){ seen[w] = 1; out.push(w); }
+  }
+  out.sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+  return out;
+}
+function expPlaceLabel(w){ return (!w || w === '0') ? 'بدون مكان' : w; }
+function expRows(){
+  var i = expIdx(), rows = (RAW && RAW.trans && RAW.trans.rows) || [], out = [];
+  for (var j = 0; j < rows.length; j++){
+    var r = rows[j];
+    var d = str(r[i.date]).slice(0, 10);
+    if (EXP.from && d && d < EXP.from) continue;
+    if (EXP.to && d && d > EXP.to) continue;
+    var code = str(r[i.acc_code]);
+    if (EXP.acc && code !== EXP.acc) continue;
+    var w = str(r[i.where] || '0');
+    if (EXP.where && w !== EXP.where) continue;
+    out.push({ d: d, no: str(r[i.tr_no]), amt: num(r[i.amount]), w: w, desc: str(r[i.descr]),
+               code: code, name: expAccountName(code), side: expSide(code) });
+  }
+  out.sort(function(a, b){
+    if (a.d !== b.d) return a.d < b.d ? 1 : -1;
+    return (Number(b.no) || 0) - (Number(a.no) || 0);
+  });
+  return out;
+}
+function expSet(k, v){ EXP[k] = v; renderPane(); }
+function expGroups(rows, keyFn){
+  var map = {}, order = [];
+  rows.forEach(function(r){
+    var k = keyFn(r);
+    if (!map[k]){ map[k] = { k: k, n: 0, sum: 0 }; order.push(k); }
+    map[k].n++; map[k].sum += r.amt;
+  });
+  var out = order.map(function(k){ return map[k]; });
+  out.sort(function(a, b){ return b.sum - a.sum; });
+  return out;
+}
+function expTotalsHtml(rows){
+  var gPlace = expGroups(rows, function(r){ return expPlaceLabel(r.w); });
+  var gAcc = expGroups(rows, function(r){ return r.name; });
+  var gBoth = expGroups(rows, function(r){ return expPlaceLabel(r.w) + ' \u2190 ' + r.name; });
+  var tot = 0; rows.forEach(function(r){ tot += r.amt; });
+  function block(title, list){
+    var h = '<div class="rtot" style="margin-top:12px"><div class="ln" style="font-weight:900"><span>' + title + '</span><b class="money">' + moneyH(tot) + '</b></div>';
+    list.forEach(function(g){
+      h += '<div class="ln"><span>' + esc(g.k) + ' <small style="opacity:.75">(' + g.n + ' حركة)</small></span><b class="money">' + moneyH(g.sum) + '</b></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+  var h = '';
+  h += block('مجموع حسب مكان الصرف — ' + rows.length + ' حركة', gPlace);
+  h += block('مجموع حسب حساب الصرف — ' + rows.length + ' حركة', gAcc);
+  h += block('مجموع حسب المكان والحساب — ' + rows.length + ' حركة', gBoth);
+  return h;
+}
+function paneExp(){
+  if (!RAW || !RAW.trans || !RAW.trans.rows || !RAW.trans.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
+  var h = '<div class="card bcard">';
+  h += '<div class="bhead">حركة المصروفات حسب مكان الصرف</div>';
+  var accs = expAccounts(), places = expPlaces();
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 4px">';
+  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div><input class="inp" type="date" value="' + esc(EXP.from) + '" onchange="expSet(\'from\',this.value)"></label>';
+  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div><input class="inp" type="date" value="' + esc(EXP.to) + '" onchange="expSet(\'to\',this.value)"></label>';
+  h += '<label style="flex:1 1 180px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">اسم الحساب</div><select class="inp" onchange="expSet(\'acc\',this.value)"><option value="">كل الحسابات</option>';
+  accs.forEach(function(a){ h += '<option value="' + esc(a.k) + '"' + (EXP.acc === a.k ? ' selected' : '') + '>' + esc(a.n) + '</option>'; });
+  h += '</select></label>';
+  h += '<label style="flex:1 1 160px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">مكان الصرف</div><select class="inp" onchange="expSet(\'where\',this.value)"><option value="">كل الأماكن</option>';
+  places.forEach(function(w){ h += '<option value="' + esc(w) + '"' + (EXP.where === w ? ' selected' : '') + '>' + esc(expPlaceLabel(w)) + '</option>'; });
+  h += '</select></label>';
+  h += '<button class="btn2" onclick="expPrint()">تصدير PDF</button>';
+  h += '</div>';
+  var rows = expRows();
+  if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
+  else {
+    h += '<div class="rnarrow" style="display:block;border:1px solid rgba(37,50,77,.6);border-radius:10px;overflow:hidden;margin-top:6px">';
+    rows.forEach(function(r){
+      var col = r.side === 'c' ? '#86efac' : '#f87171';
+      h += '<div class="rp"><div class="l1">'
+         + '<span class="n">' + esc(r.desc || 'بدون بيان') + '</span>'
+         + '<span class="a" style="color:' + col + '">' + (r.side === 'c' ? 'دائن ' : 'مدين ') + moneyH(r.amt) + '</span>'
+         + '</div><div class="l2">' + esc(r.name) + ' · ' + esc(expPlaceLabel(r.w))
+         + (r.d ? (' · ' + esc(r.d.split('-').reverse().join('/'))) : '')
+         + (r.no ? (' · قيد ' + esc(r.no)) : '') + '</div></div>';
+    });
+    h += '</div>';
+    h += expTotalsHtml(rows);
+  }
+  h += '</div>';
+  return h;
+}
+function expSheetHTML(){
+  var rows = expRows();
+  var tot = 0; rows.forEach(function(r){ tot += r.amt; });
+  var th = 'border:1px solid #000;padding:3px 4px;font-size:10px;background:#fff59d;text-align:center;white-space:nowrap';
+  var td = 'border:1px solid #000;padding:3px 4px;font-size:10px;white-space:nowrap';
+  var h = '<div id="expSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;font-family:Tahoma,Arial,sans-serif">';
+  h += '<div style="position:relative;padding:0 95px">';
+  h += '<div style="text-align:center;line-height:1.45">';
+  h += '<div style="font-weight:900;font-size:18px">' + esc(SITE.school) + '</div>';
+  h += '<div style="font-size:12px">' + esc(SITE.l1) + '</div>';
+  h += '<div style="font-size:12px">' + esc(SITE.l2) + '</div>';
+  h += '</div>';
+  h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
+  h += '</div>';
+  h += '<div style="text-align:center;margin:8px 0 6px"><span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">حركة المصروفات حسب مكان الصرف</span></div>';
+  var fl = [];
+  fl.push('من تاريخ: ' + (EXP.from ? cashDMY(EXP.from) : 'كل المدة'));
+  fl.push('إلى تاريخ: ' + (EXP.to ? cashDMY(EXP.to) : 'كل المدة'));
+  fl.push('اسم الحساب: ' + (EXP.acc ? expAccountName(EXP.acc) : 'كل الحسابات'));
+  fl.push('مكان الصرف: ' + (EXP.where ? expPlaceLabel(EXP.where) : 'كل الأماكن'));
+  h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin:4px 0 6px"><div>' + esc(fl.join('  ·  ')) + '</div><div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div></div>';
+  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:74px"><col style="width:52px"><col style="width:150px"><col><col style="width:110px"><col style="width:86px"><col style="width:86px"></colgroup><thead><tr>';
+  ['التاريخ', 'رقم القيد', 'اسم الحساب', 'البيان', 'مكان الصرف', 'مدين', 'دائن'].forEach(function(c){ h += '<th style="' + th + '">' + c + '</th>'; });
+  h += '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    h += '<tr>'
+       + '<td style="' + td + 'text-align:center">' + (r.d ? esc(r.d.split('-').reverse().join('/')) : '') + '</td>'
+       + '<td style="' + td + 'text-align:center">' + esc(r.no) + '</td>'
+       + '<td style="' + td + '">' + esc(r.name) + '</td>'
+       + '<td style="' + td + 'white-space:normal">' + esc(r.desc) + '</td>'
+       + '<td style="' + td + '">' + esc(expPlaceLabel(r.w)) + '</td>'
+       + '<td style="' + td + 'text-align:center">' + (r.side === 'd' ? moneyH(r.amt) : '') + '</td>'
+       + '<td style="' + td + 'text-align:center">' + (r.side === 'c' ? moneyH(r.amt) : '') + '</td>'
+       + '</tr>';
+  });
+  h += '<tr><td colspan="5" style="' + td + 'text-align:right;font-weight:900">الإجمالي (' + rows.length + ' حركة)</td><td colspan="2" style="' + td + 'text-align:center;font-weight:900">' + moneyH(tot) + '</td></tr>';
+  h += '</tbody></table>';
+  function tbl(title, list){
+    var x = '<div style="margin-top:10px;font-weight:900;font-size:11.5px">' + title + '</div>';
+    x += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col><col style="width:70px"><col style="width:110px"></colgroup><tbody>';
+    list.forEach(function(g){
+      x += '<tr><td style="' + td + '">' + esc(g.k) + '</td><td style="' + td + 'text-align:center">' + g.n + '</td><td style="' + td + 'text-align:center">' + moneyH(g.sum) + '</td></tr>';
+    });
+    x += '</tbody></table>';
+    return x;
+  }
+  h += tbl('مجموع حسب مكان الصرف', expGroups(rows, function(r){ return expPlaceLabel(r.w); }));
+  h += tbl('مجموع حسب حساب الصرف', expGroups(rows, function(r){ return r.name; }));
+  h += tbl('مجموع حسب المكان والحساب', expGroups(rows, function(r){ return expPlaceLabel(r.w) + ' \u2190 ' + r.name; }));
+  h += '</div>';
+  return h;
+}
+function expPrint(){
+  if (!EXP_CODE_READY()) return;
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
+  var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl;overflow-x:hidden}'
+    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
+    + '@page{size:A4 landscape;margin:5mm} thead{display:table-header-group} tr{page-break-inside:avoid}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>حركة المصروفات حسب مكان الصرف</title><style>' + css + '</style></head><body>' + expSheetHTML() + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
+}
+function EXP_CODE_READY(){ return true; }
 function paneReports(){
   var h = '<div class="tabs">'
         + '<div class="tab ' + (RTAB === 'fees' ? 'on' : '') + '" onclick="setRTab(\'fees\')">الرسوم</div>'
