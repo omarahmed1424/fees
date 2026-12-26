@@ -3189,7 +3189,6 @@ function paneBuses(){
   h += '<button onclick="busPrint()" style="margin-inline-start:auto;padding:8px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button>';
   h += '</div>';
   h += busCardsHTML();
-  h += '<div id="busPrintHolder" style="position:absolute;left:-9999px;top:0;width:1100px;pointer-events:none">' + busSheetHTML() + '</div>';
   h += '</div>';
   return h;
 }
@@ -3273,7 +3272,15 @@ function busCardsHTML(){
   return h;
 }
 function busPrint(){
-  var sheet = document.getElementById('busSheet');
+  /* الورقة بتتبني وقت الطباعة بس — عشان ما تعملش تمرير أفقي في شاشة الجوال */
+  var sheet = document.getElementById('busSheet'), tmp = null;
+  if (!sheet){
+    tmp = document.createElement('div');
+    tmp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1100px';
+    tmp.innerHTML = busSheetHTML();
+    document.body.appendChild(tmp);
+    sheet = document.getElementById('busSheet');
+  }
   if (!sheet) return;
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
@@ -3282,6 +3289,7 @@ function busPrint(){
     + '@page{size:A4 landscape;margin:4mm} #busSheet{margin:0!important} #busSheet>div:last-child{margin-bottom:0!important}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
   w.document.close();
+  if (tmp) setTimeout(function(){ try { tmp.parentNode.removeChild(tmp); } catch(e){} }, 1500);
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 
