@@ -3175,9 +3175,10 @@ function paneBuses(){
   h += '<label style="font-size:12px">الباص: <select onchange="busSet(\'code\',this.value)" style="padding:6px 8px;border-radius:8px">';
   codes.forEach(function(c){ h += '<option value="' + c + '"' + (String(BUS.code) === String(c) ? ' selected' : '') + '>باص ' + c + '</option>'; });
   h += '</select></label>';
-  h += '<label style="font-size:12px">من: <input type="date" dir="ltr" value="' + BUS.from + '" onchange="busSet(\'from\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
-  h += '<label style="font-size:12px">إلى: <input type="date" dir="ltr" value="' + BUS.to + '" onchange="busSet(\'to\',this.value)" style="padding:5px 6px;border-radius:8px"></label>';
+  h += dfField('bus', 'from', 'من تاريخ');
+  h += dfField('bus', 'to', 'إلى تاريخ');
   h += '</div>';
+  h += '<div id="dfmsg" class="dmsg"></div>';
   h += '<div style="margin:0 0 10px"><button onclick="busPrint()" style="width:100%;max-width:260px;padding:10px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button></div>';
   h += busCardsHTML();
   h += '</div>';
@@ -3349,11 +3350,10 @@ function paneCash(){
     h += '<option value="' + esc(list[i].c) + '"' + (String(CASH.code) === String(list[i].c) ? ' selected' : '') + '>' + esc(list[i].n) + '</option>';
   }
   h += '</select></label>';
-  h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div>'
-    + '<input id="cashFrom" class="inp" type="date" dir="ltr" value="' + esc(CASH.from) + '" onchange="cashSetDate()"></label>';
-  h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div>'
-    + '<input id="cashTo" class="inp" type="date" dir="ltr" value="' + esc(CASH.to) + '" onchange="cashSetDate()"></label>';
+  h += dfField('cash', 'from', 'من تاريخ');
+  h += dfField('cash', 'to', 'إلى تاريخ');
   h += '</div>';
+  h += '<div id="dfmsg" class="dmsg"></div>';
   h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="cashPrint()">تصدير PDF</button></div>';
   if (!CASH.code) h += '<div class="phint" style="margin-top:8px">اختر مستلم النقدية أولًا لعرض حركاته.</div>';
   else h += cashCardsHTML();
@@ -5011,6 +5011,43 @@ function saveSiteSettings(){
     }
   });
 }
+/* ===== خانة تاريخ موحّدة: كتابة بقناع DD/MM/YYYY + تقويم ===== */
+function dfState(t){ return t === 'cash' ? CASH : (t === 'exp' ? EXP : BUS); }
+function dfType(t, key, v){
+  var st = dfState(t);
+  var txt = dateMask(v);
+  var el = document.activeElement;
+  if (el && el.value !== txt) el.value = txt;
+  st[key + 'Txt'] = txt;
+  var m = document.getElementById('dfmsg');
+  if (txt.length < 10){ if (m) m.textContent = ''; return; }
+  var iso = recParse(txt);
+  if (!iso){
+    if (m) m.textContent = 'تاريخ غير صحيح — اكتبه بالشكل يوم/شهر/سنة، مثل 19/12/2026.';
+    return;
+  }
+  st[key] = iso;
+  if (m) m.textContent = '';
+  renderPane();
+}
+function dfPick(t, key, v){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  var st = dfState(t);
+  st[key] = v;
+  st[key + 'Txt'] = v.split('-').reverse().join('/');
+  var m = document.getElementById('dfmsg');
+  if (m) m.textContent = '';
+  renderPane();
+}
+function dfField(t, key, label){
+  var st = dfState(t);
+  if (!st[key + 'Txt']) st[key + 'Txt'] = st[key] ? String(st[key]).split('-').reverse().join('/') : '';
+  return '<label style="flex:1 1 140px;min-width:120px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">' + label + '</div>'
+    + '<div style="display:flex;gap:6px;align-items:center">'
+    + '<input class="inp" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" style="flex:1 1 auto;min-width:0;text-align:center" value="' + esc(st[key + 'Txt']) + '" oninput="dfType(\'' + t + '\',\'' + key + '\',this.value)">'
+    + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" dir="ltr" value="' + esc(st[key] || '') + '" onchange="dfPick(\'' + t + '\',\'' + key + '\',this.value)"></label>'
+    + '</div></label>';
+}
 /* ===== كشف حركة المصروفات حسب مكان الصرف ===== */
 var EXP = { from: '', to: '', acc: '', where: '' };
 function expIdx(){
@@ -5123,8 +5160,8 @@ function paneExp(){
   h += '<div class="bhead">حركة المصروفات حسب مكان الصرف</div>';
   var accs = expAccounts(), places = expPlaces();
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 4px">';
-  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div><input class="inp" type="date" dir="ltr" value="' + esc(EXP.from) + '" onchange="expSet(\'from\',this.value)"></label>';
-  h += '<label style="flex:1 1 140px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div><input class="inp" type="date" dir="ltr" value="' + esc(EXP.to) + '" onchange="expSet(\'to\',this.value)"></label>';
+  h += dfField('exp', 'from', 'من تاريخ');
+  h += dfField('exp', 'to', 'إلى تاريخ');
   h += '<label style="flex:1 1 180px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">اسم الحساب</div><select class="inp" onchange="expSet(\'acc\',this.value)"><option value="">كل الحسابات</option>';
   accs.forEach(function(a){ h += '<option value="' + esc(a.k) + '"' + (EXP.acc === a.k ? ' selected' : '') + '>' + esc(a.n) + '</option>'; });
   h += '</select></label>';
@@ -5132,6 +5169,7 @@ function paneExp(){
   places.forEach(function(w){ h += '<option value="' + esc(w) + '"' + (EXP.where === w ? ' selected' : '') + '>' + esc(expPlaceLabel(w)) + '</option>'; });
   h += '</select></label>';
   h += '</div>';
+  h += '<div id="dfmsg" class="dmsg"></div>';
   h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="expPrint()">تصدير PDF</button></div>';
   var rows = expRows();
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
