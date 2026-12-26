@@ -5069,6 +5069,13 @@ function expPlaces(){
   return out;
 }
 function expPlaceLabel(w){ return (!w || w === '0') ? 'بدون مكان' : w; }
+function expDefaultRange(){
+  if (EXP.from || EXP.to) return;
+  var d = new Date();
+  var y = d.getFullYear(), m = ('0' + (d.getMonth() + 1)).slice(-2);
+  EXP.from = y + '-' + m + '-01';
+  EXP.to = y + '-' + m + '-' + ('0' + d.getDate()).slice(-2);
+}
 function expRows(){
   var i = expIdx(), rows = (RAW && RAW.trans && RAW.trans.rows) || [], out = [];
   for (var j = 0; j < rows.length; j++){
@@ -5122,6 +5129,7 @@ function expTotalsHtml(rows){
 }
 function paneExp(){
   if (!RAW || !RAW.trans || !RAW.trans.rows || !RAW.trans.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
+  expDefaultRange();
   var h = '<div class="card bcard">';
   h += '<div class="bhead">حركة المصروفات حسب مكان الصرف</div>';
   var accs = expAccounts(), places = expPlaces();
@@ -5139,8 +5147,10 @@ function paneExp(){
   var rows = expRows();
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
   else {
+    var CAP = 400, shown = rows.slice(0, CAP);
+    if (rows.length > CAP) h += '<div class="phint" style="margin:4px 0 6px">يظهر أول ' + CAP + ' حركة من ' + rows.length + ' — ضيّق الفلترة، والـPDF فيه الكل.</div>';
     h += '<div class="rnarrow" style="display:block;border:1px solid rgba(37,50,77,.6);border-radius:10px;overflow:hidden;margin-top:6px">';
-    rows.forEach(function(r){
+    shown.forEach(function(r){
       var col = r.side === 'c' ? '#86efac' : '#f87171';
       h += '<div class="rp"><div class="l1">'
          + '<span class="n">' + esc(r.desc || 'بدون بيان') + '</span>'
