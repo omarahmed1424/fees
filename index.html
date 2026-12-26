@@ -3329,7 +3329,7 @@ function cashSheetHTML(){
   h += '<div>صفحة 1 من ' + pages + '</div>';
   h += '<div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div>';
   h += '</div>';
-  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed">';
+  h += '<table style="width:100%;min-width:1080px;border-collapse:collapse;table-layout:fixed">';
   h += '<colgroup><col style="width:48px"><col style="width:64px"><col style="width:96px"><col style="width:104px"><col style="width:104px"><col style="width:210px"><col></colgroup>';
   h += '<thead><tr>';
   h += '<th style="' + sth + '">م</th><th style="' + sth + '">قيد</th><th style="' + sth + '">تاريخ القيد</th>'
@@ -3347,7 +3347,7 @@ function cashSheetHTML(){
     h += '<td style="' + st + 'text-align:center">' + cashNum(r.deb) + '</td>';
     h += '<td style="' + st + 'text-align:center">' + cashNum(r.cre) + '</td>';
     h += '<td style="' + st + '">' + esc(r.acc) + '</td>';
-    h += '<td style="' + st + 'white-space:normal">' + esc(r.desc) + '</td>';
+    h += '<td style="' + st + '">' + esc(r.desc) + '</td>';
     h += '</tr>';
   }
   h += '<tr><td colspan="3" style="' + sth + '">اجمالي مدين . دائن</td>'
