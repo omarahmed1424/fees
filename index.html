@@ -3402,7 +3402,7 @@ function cashSheetHTML(mode){
     }
     h += '</div>';
   }
-  h = '<div id="cashSheet" style="overflow-x:auto">' + h + '</div>';
+  h = '<div id="cashSheet"' + (pr ? '' : ' style="overflow-x:auto"') + '>' + h + '</div>';
   return h;
 }
 
