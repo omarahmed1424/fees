@@ -3261,7 +3261,7 @@ function cashRows(){
 function cashNum(v){
   var n = Number(v);
   if (!isFinite(n) || n === 0) return '0';
-  return money(n);
+  return money(Math.round(n * 100) / 100);
 }
 function paneCash(){
   var list = cashMostalemList();
