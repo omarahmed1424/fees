@@ -1051,7 +1051,7 @@ function toast(msg, el){
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],
-  ['users','شاشة المستخدمين']];
+  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي']];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
 
 function openMyAcc(){
@@ -1316,16 +1316,16 @@ function hasPerm(k){
   if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
-var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', emp:'employees',
+var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', emp:'employees',
                   budget:'budget', recent:'payments', reports:'print', acad:'academy' };
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); return !k || hasPerm(k); }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids'];
+  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids','salaries'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
 function firstAllowedTab(){
-  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex','empk'];
+  var order = ['schools','top','emp','budget','recent','reports','acad','sup','nocont','ex','empk','sal'];
   for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
   return '';
 }
@@ -2724,7 +2724,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div class="mt" style="margin:6px 2px 0;font-size:11px;line-height:1.6">مدفوعة مقدمًا للعام القادم (' + ep.n + ' طلاب) وتحتسب ضمن إجمالي المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal');
   if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
@@ -2738,6 +2738,7 @@ function renderDash(){
   if (hasPerm('nocontact')) h += '<div class="tab ' + (TAB==='nocont'?'on':'') + '" onclick="setTab(\'nocont\')"><img class="tbic" src="school-logo.png" alt="">غير المسموح بالاتصال بهم</div>';
   if (hasPerm('exempt')) h += '<div class="tab ' + (TAB==='ex'?'on':'') + '" onclick="setTab(\'ex\')"><img class="tbic" src="school-logo.png" alt="">المعفيون من سداد الرسوم</div>';
   if (hasPerm('empkids')) h += '<div class="tab ' + (TAB==='empk'?'on':'') + '" onclick="setTab(\'empk\')"><img class="tbic" src="school-logo.png" alt="">أبناء الموظفين</div>';
+  if (hasPerm('salaries')) h += '<div class="tab ' + (TAB==='sal'?'on':'') + '" onclick="setTab(\'sal\')"><img class="tbic" src="school-logo.png" alt="">رواتب العام الدراسي الحالي</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
@@ -2767,6 +2768,10 @@ function renderPane(){
     p.innerHTML = paneEmpKids();
     if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'empk') renderPane(); });
   }
+  else if (TAB === 'sal'){
+    p.innerHTML = paneSal();
+    if (!SAL_LOADED && !SAL_FAIL) loadSal(function(){ if (TAB === 'sal') renderPane(); });
+  }
   else if (TAB === 'top'){ p.innerHTML = paneTop(); if (TOP_SUB === 'a') renderAmtList(); }
   else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
@@ -2777,6 +2782,65 @@ function renderPane(){
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
   else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
   else p.innerHTML = '';
+}
+
+
+/* ===== رواتب العام الدراسي الحالي: سطر لكل شهر، وملف PDF لكل شهر يفتح بعد الدخول والصلاحية ===== */
+var SAL_ROWS = [];
+(function(){
+  var m;
+  for (m = 8; m <= 12; m++) SAL_ROWS.push({ k: '2026-' + (m < 10 ? '0' + m : m), m: m, y: 2026 });
+  for (m = 1; m <= 7; m++) SAL_ROWS.push({ k: '2027-' + (m < 10 ? '0' + m : m), m: m, y: 2027 });
+})();
+var SAL_MAP = {}, SAL_LOADED = false, SAL_FAIL = false, SAL_BUSY = false, SAL_OPEN = {}, SAL_B64 = {};
+function loadSal(cb){
+  if (cb) SAL_WAIT.push(cb);
+  if (SAL_LOADED || SAL_FAIL) { var w = SAL_WAIT; SAL_WAIT = []; w.forEach(function(f){ try { f(); } catch(e) {} }); return; }
+  if (SAL_BUSY) return;
+  SAL_BUSY = true;
+  apiJsonp('&api=sallist&t=' + encodeURIComponent(TOK), function(o){
+    SAL_BUSY = false;
+    if (o && o.ok && o.map){ SAL_MAP = o.map || {}; SAL_LOADED = true; }
+    else { SAL_FAIL = true; SAL_MAP = SAL_MAP || {}; }
+    var w = SAL_WAIT; SAL_WAIT = [];
+    w.forEach(function(f){ try { f(); } catch(e) {} });
+  });
+}
+var SAL_WAIT = [];
+function salPaid(k){ var m = SAL_MAP[k]; return !!(m && m.id); }
+function paneSal(){
+  var h = '<div class="card ncard">';
+  h += '<div class="row1"><div class="nm">رواتب العام الدراسي 2026/2027</div></div>';
+  h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 10px">اثنا عشر شهرًا: من شهر 8 سنة 2026 إلى شهر 7 سنة 2027. ملف الرواتب يفتح بعد الدخول والصلاحية فقط.</div>';
+  for (var i = 0; i < SAL_ROWS.length; i++){
+    var r = SAL_ROWS[i], paid = salPaid(r.k), open = !!SAL_OPEN[r.k];
+    var bg = paid ? '' : (open ? 'background:#fef3c7;border-color:#f59e0b' : '');
+    h += '<div class="top-row" style="' + bg + '" onclick="salTap(\'' + r.k + '\')">';
+    h += '<div class="nm">راتب شهر ' + r.m + ' لسنة ' + r.y + '</div>';
+    if (paid) h += '<div class="amt" style="color:var(--green,#15803d);font-weight:800">مصروف</div>';
+    else h += '<div style="margin-inline-start:auto;font-size:11.5px;font-weight:800;background:#fde68a;color:#7c2d12;border:1px solid #f59e0b;border-radius:99px;padding:3px 10px">لم يتم الصرف</div>';
+    h += '</div>';
+    if (!paid && open) h += '<div style="background:#fef3c7;border:1px solid #f59e0b;border-top:0;border-radius:0 0 12px 12px;padding:12px 10px;color:#1d4ed8;font-weight:800;text-align:center;font-size:13.5px">لم يتم صرف الرواتب حتى الآن</div>';
+  }
+  if (SAL_FAIL) h += '<div class="mt" style="color:#b91c1c;margin-top:8px">تعذّر تحميل حالة الرواتب — أعد فتح الصفحة.</div>';
+  h += '</div>';
+  return h;
+}
+function salTap(k){
+  if (!salPaid(k)){ SAL_OPEN[k] = !SAL_OPEN[k]; renderPane(); return; }
+  var m = SAL_MAP[k];
+  if (SAL_B64[k]){ salShow(SAL_B64[k]); return; }
+  apiJsonp('&api=salfile&t=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(m.id), function(o){
+    if (o && o.ok && o.b64){
+      var u = 'data:' + (o.mime || 'application/pdf') + ';base64,' + o.b64;
+      SAL_B64[k] = u; salShow(u);
+    } else { toast('تعذّر فتح ملف الرواتب'); }
+  });
+}
+function salShow(u){
+  var w = window.open('', '_blank');
+  if (w){ w.location.href = u; return; }
+  var a = document.createElement('a'); a.href = u; a.download = 'salary.pdf'; a.target = '_blank'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
 function fmtB(v){
