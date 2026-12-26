@@ -5097,13 +5097,6 @@ function expPlaces(){
   return out;
 }
 function expPlaceLabel(w){ return (!w || w === '0') ? 'بدون مكان' : w; }
-function expDefaultRange(){
-  if (EXP.from || EXP.to) return;
-  var d = new Date();
-  var y = d.getFullYear(), m = ('0' + (d.getMonth() + 1)).slice(-2);
-  EXP.from = y + '-' + m + '-01';
-  EXP.to = y + '-' + m + '-' + ('0' + d.getDate()).slice(-2);
-}
 function expRows(){
   var i = expIdx(), rows = (RAW && RAW.trans && RAW.trans.rows) || [], out = [];
   for (var j = 0; j < rows.length; j++){
@@ -5157,7 +5150,6 @@ function expTotalsHtml(rows){
 }
 function paneExp(){
   if (!RAW || !RAW.trans || !RAW.trans.rows || !RAW.trans.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
-  expDefaultRange();
   var h = '<div class="card bcard">';
   h += '<div class="bhead">حركة المصروفات حسب مكان الصرف</div>';
   var accs = expAccounts(), places = expPlaces();
