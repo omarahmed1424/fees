@@ -1266,6 +1266,7 @@ function apiLogin(u, h, cb){
       PERMS = r.perms || [];
       saveAuth();
       loadInvPhotos();
+      loadSiteSettings();
       cb(true, '');
     } else cb(false, (r && r.error) || 'net');
   });
@@ -1274,7 +1275,7 @@ function serverLogin(h, cb){ apiLogin(USR, h, cb); }
 function fetchData(cb){
   apiCall('&api=data&t=' + encodeURIComponent(TOK) + secParam(), function(r){
     if (r && r.ok){ if (r.user) USR = r.user; if (r.role) ROLE = r.role; if (r.perms) PERMS = r.perms; saveAuth(); }
-    if (r && r.ok && ((r.student && r.student.rows) || (r.perms && r.perms.length))) { cb('ok', r); return; }
+    if (r && r.ok && ((r.student && r.student.rows) || (r.perms && r.perms.length))) { if (!SITE_LOADED) loadSiteSettings(); cb('ok', r); return; }
     if (r && r.error === 'auth') { cb('auth', null); return; }
     cb('err', null);
   });
@@ -1319,10 +1320,25 @@ function hasPerm(k){
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', reports:'print', acad:'academy', cash:'cash' };
+                  budget:'budget', recent:'payments', reports:'print', acad:'academy', cash:'cash', set:'users' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
+/* إعدادات الموقع: نصوص الرأس والعام — بتتخزن على السيرفر وتتحمّل مع الدخول */
+var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: 'ابتدائي - متوسط - ثانوي', l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق' };
+var SITE_LOADED = false;
+function applySiteText(){
+  try { var h1 = document.querySelector('header .hd h1'); if (h1) h1.textContent = 'بوابة حسابات ' + SITE.school; } catch(e){}
+}
+function loadSiteSettings(cb){
+  if (!TOK){ if (cb) cb(); return; }
+  apiCall('&api=settings&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok && r.s){ for (var k in SITE) if (r.s[k] != null && String(r.s[k]).trim() !== '') SITE[k] = String(r.s[k]); SITE_LOADED = true; }
+    applySiteText();
+    if (M && typeof renderDash === 'function') { try { renderDash(); } catch(e){} }
+    if (cb) cb();
+  });
+}
 function hasAnySection(){
   var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
@@ -2727,7 +2743,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>تسجيل مبكر <b class="money">' + money(ep.tot) + '</b> (' + ep.n + ') للعام القادم — في المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set');
   if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
@@ -2749,6 +2765,7 @@ function renderDash(){
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
   if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
   if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
+  if (isOwner()) h += '<div class="tab ' + (TAB==='set'?'on':'') + '" onclick="setTab(\'set\')"><img class="tbic" src="school-logo.png" alt="">إعدادات الموقع</div>';
   if (anyTab) h += '</div>';
   h += '<div id="pane"></div>';
   var dEl = document.getElementById('dash');
@@ -2810,6 +2827,7 @@ function renderPane(){
   else if (TAB === 'recent') p.innerHTML = paneRecent();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
   else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
+  else if (TAB === 'set') p.innerHTML = paneSettings();
   else p.innerHTML = '';
 }
 
@@ -3171,9 +3189,9 @@ function busSheetHTML(){
   var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 6px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
   h += '<div style="position:relative;padding:0 95px">';
   h += '<div id="busHeadText" style="text-align:center;line-height:1.45">';
-  h += '<div style="font-weight:900;font-size:20px">مدارس أجيال الخفجي الأهلية</div>';
-  h += '<div style="font-size:14px">ابتدائي - متوسط - ثانوي</div>';
-  h += '<div style="font-size:14px">تحت إشراف وزارة التعليم</div>';
+  h += '<div style="font-weight:900;font-size:20px">' + esc(SITE.school) + '</div>';
+  h += '<div style="font-size:14px">' + esc(SITE.l1) + '</div>';
+  h += '<div style="font-size:14px">' + esc(SITE.l2) + '</div>';
   h += '</div>';
   h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:80px;height:80px;object-fit:contain">';
   h += '</div>';
@@ -3374,9 +3392,9 @@ function cashSheetHTML(mode){
     if (pg === 0){
       h += '<div style="position:relative;padding:0 95px">';
       h += '<div style="text-align:center;line-height:1.45">';
-      h += '<div style="font-weight:900;font-size:18px">مدارس أجيال الخفجي الأهلية</div>';
-      h += '<div style="font-size:12px">ابتدائي - متوسط - ثانوي</div>';
-      h += '<div style="font-size:12px">تحت إشراف وزارة التعليم</div>';
+      h += '<div style="font-weight:900;font-size:18px">' + esc(SITE.school) + '</div>';
+      h += '<div style="font-size:12px">' + esc(SITE.l1) + '</div>';
+      h += '<div style="font-size:12px">' + esc(SITE.l2) + '</div>';
       h += '</div>';
       h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
       h += '</div>';
@@ -3394,7 +3412,7 @@ function cashSheetHTML(mode){
     } else {
       h += '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #000;padding-bottom:3px;margin-bottom:4px;font-size:11px">';
       h += '<div>صفحة ' + (pg + 1) + ' من ' + pages + '</div>';
-      h += '<div style="font-weight:800">مدارس أجيال الخفجي الأهلية — كشف حساب السيد / ' + nm + ' — من ' + dFrom + ' إلى ' + dTo + '</div>';
+      h += '<div style="font-weight:800">' + esc(SITE.school) + ' — كشف حساب السيد / ' + nm + ' — من ' + dFrom + ' إلى ' + dTo + '</div>';
       h += '</div>';
     }
     h += tblHead();
@@ -4861,8 +4879,8 @@ function cardPrint(key){
     + '.hdr .n{font-weight:900;font-size:16px} .hdr .s{font-size:11px}'
     + '.ttl{text-align:center;font-weight:900;font-size:13px;border:1px solid #000;padding:4px 0;margin:6px 0}'
     + '.dt{font-size:10.5px;text-align:left;margin-bottom:4px}';
-  var head = '<div class="hdr"><div class="n">مدارس أجيال الخفجي الأهلية</div>'
-    + '<div class="s">ابتدائي - متوسط - ثانوي</div><div class="s">تحت إشراف وزارة التعليم</div></div>'
+  var head = '<div class="hdr"><div class="n">' + esc(SITE.school) + '</div>'
+    + '<div class="s">' + esc(SITE.l1) + '</div><div class="s">' + esc(SITE.l2) + '</div></div>'
     + '<div class="ttl">' + esc(title) + '</div>'
     + '<div class="dt">تاريخ طباعة: ' + today + '</div>';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + head + box.innerHTML + '</body></html>');
@@ -4889,6 +4907,47 @@ function reportNoGuardian(){
   return h;
 }
 
+function paneSettings(){
+  var h = '<div class="pane">';
+  h += '<div class="phead">إعدادات الموقع</div>';
+  h += '<div class="phint">النصوص اللي تظهر في رأس كشف الحساب وكشوف الباصات والتقارير وفي الشاشة الرئيسية. الحفظ بيظهر على طول في كل الكشوف.</div>';
+  var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق']];
+  for (var i = 0; i < f.length; i++){
+    h += '<label style="display:block;margin:10px 0"><div style="font-size:12px;opacity:.8;margin-bottom:4px">' + f[i][1] + '</div>'
+      + '<input id="st_' + f[i][0] + '" class="inp" style="width:100%;max-width:520px" value="' + esc(SITE[f[i][0]] || '') + '"></label>';
+  }
+  h += '<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+    + '<button class="btn2" onclick="saveSiteSettings()">حفظ الإعدادات</button>'
+    + '<button class="btn2" onclick="loadSiteSettings(function(){ renderPane(); })">استرجاع المحفوظ</button>'
+    + '<span id="setMsg" style="font-size:12.5px"></span></div>';
+  h += '<div style="margin-top:16px;border:1px dashed #999;border-radius:8px;padding:10px;text-align:center;line-height:1.5">'
+    + '<div style="font-weight:900;font-size:16px">' + esc(SITE.school) + '</div>'
+    + '<div style="font-size:12px">' + esc(SITE.l1) + '</div><div style="font-size:12px">' + esc(SITE.l2) + '</div></div>';
+  h += '</div>';
+  return h;
+}
+function saveSiteSettings(){
+  if (!isOwner()) return;
+  var m = document.getElementById('setMsg');
+  if (m) m.textContent = 'جارٍ الحفظ…';
+  var q = '&api=setsettings&t=' + encodeURIComponent(TOK);
+  ['school','l1','l2','cur','prev'].forEach(function(k){
+    var el = document.getElementById('st_' + k);
+    q += '&' + k + '=' + encodeURIComponent(el ? el.value : (SITE[k] || ''));
+  });
+  apiCall(q, function(r){
+    if (r && r.ok && r.s){
+      for (var k in SITE) if (r.s[k] != null && String(r.s[k]).trim() !== '') SITE[k] = String(r.s[k]);
+      applySiteText();
+      renderPane();
+      var m2 = document.getElementById('setMsg');
+      if (m2) m2.textContent = 'تم حفظ الإعدادات.';
+    } else {
+      var m3 = document.getElementById('setMsg');
+      if (m3) m3.textContent = (r && r.error === 'perm') ? 'الحفظ للمالك فقط.' : 'تعذّر الحفظ، حاول تاني.';
+    }
+  });
+}
 function paneReports(){
   var h = '<div class="tabs">'
         + '<div class="tab ' + (RTAB === 'fees' ? 'on' : '') + '" onclick="setRTab(\'fees\')">الرسوم</div>'
