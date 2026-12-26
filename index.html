@@ -3131,7 +3131,7 @@ function busSheetHTML(){
   var rows = busStudents(code);
   var days = busDays();
   var nRows = rows.length + 1;
-  var rowH = Math.max(9, Math.min(30, Math.floor(330 / Math.max(1, nRows))));
+  var rowH = Math.max(8, Math.min(30, Math.floor(300 / Math.max(1, nRows))));
   var fsz = rowH >= 22 ? 12.5 : (rowH >= 18 ? 11.5 : (rowH >= 14 ? 10 : (rowH >= 12 ? 9 : 8.5)));
   var st = 'border:1px solid #000;padding:1px 4px;font-size:' + fsz + 'px;line-height:1.2;white-space:nowrap;';
   var sth = st + 'background:#fff59d;text-align:center;';
@@ -3193,7 +3193,7 @@ function busPrint(){
   if (!sheet) return;
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
-  var css = 'body{margin:0;padding:4mm;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+  var css = 'body{margin:0;padding:0;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + '@page{size:A4 landscape;margin:4mm}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
