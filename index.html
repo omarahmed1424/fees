@@ -3193,9 +3193,9 @@ function busPrint(){
   if (!sheet) return;
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
-  var css = 'body{margin:0;padding:8mm;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+  var css = 'body{margin:0;padding:4mm;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '@page{size:A4 landscape;margin:6mm}';
+    + '@page{size:A4 landscape;margin:4mm}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
