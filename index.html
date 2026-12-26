@@ -3134,7 +3134,7 @@ function busSheetHTML(){
   var big = nRows > 20, huge = nRows > 26;
   var rowH = Math.max(big ? 6 : 8, Math.min(30, Math.floor(268 / Math.max(1, nRows))));
   var fsz = huge ? 7.5 : (rowH >= 22 ? 12.5 : (rowH >= 18 ? 11.5 : (rowH >= 14 ? 10 : (rowH >= 12 ? 9 : 8.5))));
-  var st = 'border:1px solid #000;padding:1px 4px;font-size:' + fsz + 'px;line-height:1.2;white-space:nowrap;';
+  var st = 'border:1px solid #000;padding:' + (huge ? '0 2px' : '1px 4px') + ';font-size:' + fsz + 'px;line-height:' + (huge ? '1.05' : '1.2') + ';white-space:nowrap;';
   var sth = st + 'background:#fff59d;text-align:center;';
   var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 6px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
   h += '<div style="position:relative;padding:0 95px">';
