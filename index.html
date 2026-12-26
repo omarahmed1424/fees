@@ -5066,12 +5066,29 @@ function expIdx(){
   for (var k = 0; k < t.head.length; k++) i[t.head[k]] = k;
   return i;
 }
+function expAccTable(){
+  /* جدول الحسابات الكامل: الكود والاسم والترتيب — مصدر الأسماء الحقيقية */
+  var t = (RAW && RAW.accounts) ? RAW.accounts : { head: [], rows: [] };
+  var i = {};
+  for (var k = 0; k < t.head.length; k++) i[t.head[k]] = k;
+  var map = {}, order = {};
+  for (var j = 0; j < (t.rows || []).length; j++){
+    var r = t.rows[j];
+    var c = str(r[i.acc_code]);
+    if (!c) continue;
+    map[c] = str(r[i.acc_name]);
+    order[c] = Number(str(r[i.order])) || 9999;
+  }
+  return { map: map, order: order };
+}
 function expBudgetMap(){
   var m = {};
   ((RAW && RAW.budget && RAW.budget.rows) || []).forEach(function(b){ m[String(b.k)] = b; });
   return m;
 }
 function expAccountName(code){
+  var t = expAccTable();
+  if (t.map[String(code)]) return t.map[String(code)];
   var b = expBudgetMap()[String(code)];
   return b ? b.n : ('حساب ' + code);
 }
@@ -5081,17 +5098,15 @@ function expSide(code){
   return 'd';
 }
 function expAccounts(){
-  var used = {}, out = [];
+  var used = {};
   var i = expIdx(), rows = (RAW && RAW.trans && RAW.trans.rows) || [];
   for (var j = 0; j < rows.length; j++) used[String(rows[j][i.acc_code] || '')] = 1;
-  ((RAW && RAW.budget && RAW.budget.rows) || []).forEach(function(b){
-    if (used[String(b.k)]) out.push({ k: String(b.k), n: b.n });
-  });
+  var t = expAccTable(), out = [];
   Object.keys(used).forEach(function(c){
     if (!c) return;
-    var found = out.some(function(x){ return x.k === c; });
-    if (!found) out.push({ k: c, n: 'حساب ' + c });
+    out.push({ k: c, n: expAccountName(c), o: t.order[c] || 9999 });
   });
+  out.sort(function(a, b){ return (a.o - b.o) || a.n.localeCompare(b.n, 'ar'); });
   return out;
 }
 function expPlaces(){
@@ -5168,7 +5183,7 @@ function paneExp(){
   h += dfField('exp', 'from', 'من تاريخ');
   h += dfField('exp', 'to', 'إلى تاريخ');
   h += '<label style="flex:1 1 180px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">اسم الحساب</div><select class="inp" onchange="expSet(\'acc\',this.value)"><option value="">كل الحسابات</option>';
-  accs.forEach(function(a){ h += '<option value="' + esc(a.k) + '"' + (EXP.acc === a.k ? ' selected' : '') + '>' + esc(a.n) + '</option>'; });
+  accs.forEach(function(a){ h += '<option value="' + esc(a.k) + '"' + (EXP.acc === a.k ? ' selected' : '') + '>' + esc(a.n) + ' (' + esc(a.k) + ')</option>'; });
   h += '</select></label>';
   h += '<label style="flex:1 1 160px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">مكان الصرف</div><select class="inp" onchange="expSet(\'where\',this.value)"><option value="">كل الأماكن</option>';
   places.forEach(function(w){ h += '<option value="' + esc(w) + '"' + (EXP.where === w ? ' selected' : '') + '>' + esc(expPlaceLabel(w)) + '</option>'; });
