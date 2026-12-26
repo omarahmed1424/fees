@@ -1317,7 +1317,7 @@ function hasPerm(k){
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', reports:'print', acad:'academy' };
+                  budget:'budget', recent:'payments', reports:'print', acad:'academy', cash:'budget' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
@@ -2742,6 +2742,7 @@ function renderDash(){
   if (hasPerm('empkids')) h += '<div class="tab ' + (TAB==='empk'?'on':'') + '" onclick="setTab(\'empk\')"><img class="tbic" src="school-logo.png" alt="">أبناء الموظفين</div>';
   if (hasSalView()) h += '<div class="tab ' + (TAB==='sal'?'on':'') + '" onclick="setTab(\'sal\')"><img class="tbic" src="school-logo.png" alt="">رواتب العام الدراسي الحالي</div>';
   if (hasPerm('buses')) h += '<div class="tab ' + (TAB==='bus'?'on':'') + '" onclick="setTab(\'bus\')"><img class="tbic" src="school-logo.png" alt="">كشوف الباصات</div>';
+  if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='cash'?'on':'') + '" onclick="setTab(\'cash\')"><img class="tbic" src="school-logo.png" alt="">كشف حساب مستلم نقدية</div>';
   if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
@@ -2781,6 +2782,7 @@ function renderPane(){
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
   else if (TAB === 'out') p.innerHTML = paneStatus('out');
   else if (TAB === 'emp') p.innerHTML = paneEmployees();
+  else if (TAB === 'cash') p.innerHTML = paneCash();
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
@@ -3205,6 +3207,166 @@ function busPrint(){
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + '@page{size:A4 landscape;margin:4mm} #busSheet{margin:0!important} #busSheet>div:last-child{margin-bottom:0!important}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
+}
+
+/* ===== كشف حساب مستلم نقدية: نفس تقرير الأكسس بدون رقم السند ومستند وفواتير ===== */
+var CASH = { code: '', from: '', to: '', shown: false };
+
+function cashMostalemList(){
+  var t = (RAW && RAW.mostalem) ? RAW.mostalem : { head: [], rows: [] };
+  var ci = t.head.indexOf('mostalem_code'), ni = t.head.indexOf('mostalem_name');
+  var out = [];
+  for (var i = 0; i < t.rows.length; i++){
+    var c = String(t.rows[i][ci] == null ? '' : t.rows[i][ci]).trim();
+    if (!c || c === '0') continue;
+    out.push({ c: c, n: String(t.rows[i][ni] == null ? '' : t.rows[i][ni]).trim() });
+  }
+  out.sort(function(a, b){ return a.n.localeCompare(b.n, 'ar'); });
+  return out;
+}
+function cashName(code){
+  var l = cashMostalemList();
+  for (var i = 0; i < l.length; i++) if (String(l[i].c) === String(code)) return l[i].n;
+  return '';
+}
+function cashDMY(v){
+  var s = String(v || '').trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return ('0' + m[3]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + m[1];
+  return s;
+}
+function cashRows(){
+  var t = (RAW && RAW.cash) ? RAW.cash : { head: [], rows: [] };
+  var i = {}, j;
+  for (j = 0; j < t.head.length; j++) i[t.head[j]] = j;
+  var from = String(CASH.from || ''), to = String(CASH.to || '');
+  var out = [];
+  for (j = 0; j < t.rows.length; j++){
+    var r = t.rows[j];
+    if (String(r[i.mostalem_code]) !== String(CASH.code)) continue;
+    var d = String(r[i.date] || '').slice(0, 10);
+    if (from && d && d < from) continue;
+    if (to && d && d > to) continue;
+    out.push({ d: d, tr: String(r[i.tr_no] == null ? '' : r[i.tr_no]), deb: Number(r[i.debit] || 0), cre: Number(r[i.credit] || 0),
+      acc: String(r[i.acc_name] == null ? '' : r[i.acc_name]), desc: String(r[i.descr] == null ? '' : r[i.descr]) });
+  }
+  out.sort(function(a, b){
+    if (a.d !== b.d) return a.d < b.d ? -1 : 1;
+    return String(a.tr).localeCompare(String(b.tr), 'ar', { numeric: true });
+  });
+  return out;
+}
+function cashNum(v){
+  var n = Number(v);
+  if (!isFinite(n) || n === 0) return '0';
+  return money(n);
+}
+function paneCash(){
+  var list = cashMostalemList();
+  var h = '<div class="pane">';
+  h += '<div class="phead">كشف حساب مستلم نقدية</div>';
+  h += '<div class="phint">اختار مستلم النقدية وحدّد المدى، وبعدها يظهر الكشف بنفس ترتيب تقرير الأكسس، وتقدر تصدّره PDF.</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0">';
+  h += '<label style="flex:1 1 240px;min-width:200px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">مستلم النقدية</div>'
+    + '<select id="cashSel" class="inp" onchange="cashPick(this.value)">'
+    + '<option value="">— اختار —</option>';
+  for (var i = 0; i < list.length; i++){
+    h += '<option value="' + esc(list[i].c) + '"' + (String(CASH.code) === String(list[i].c) ? ' selected' : '') + '>' + esc(list[i].n) + '</option>';
+  }
+  h += '</select></label>';
+  h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">من تاريخ</div>'
+    + '<input id="cashFrom" class="inp" type="date" value="' + esc(CASH.from) + '" onchange="cashSetDate()"></label>';
+  h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div>'
+    + '<input id="cashTo" class="inp" type="date" value="' + esc(CASH.to) + '" onchange="cashSetDate()"></label>';
+  h += '<button class="btn" onclick="cashShow()">عرض الكشف</button>';
+  h += '<button class="btn2" onclick="cashPrint()">تصدير PDF</button>';
+  h += '</div>';
+  if (CASH.shown && CASH.code) h += cashSheetHTML();
+  else if (CASH.shown) h += '<div class="phint" style="margin-top:8px">اختار مستلم النقدية الأول.</div>';
+  h += '</div>';
+  return h;
+}
+function cashPick(v){ CASH.code = String(v || ''); CASH.shown = !!CASH.code; renderPane(); }
+function cashSetDate(){
+  var f = document.getElementById('cashFrom'), t = document.getElementById('cashTo');
+  CASH.from = f ? String(f.value || '') : ''; CASH.to = t ? String(t.value || '') : '';
+  if (CASH.code) renderPane();
+}
+function cashShow(){ if (!CASH.code){ toast('اختار مستلم النقدية الأول'); return; } CASH.shown = true; renderPane(); }
+
+function cashSheetHTML(){
+  var rows = cashRows();
+  var deb = 0, cre = 0, i;
+  for (i = 0; i < rows.length; i++){ deb += rows[i].deb; cre += rows[i].cre; }
+  var diff = Math.round((deb - cre) * 100) / 100;
+  var st = 'border:1px solid #000;padding:2px 4px;font-size:11px;line-height:1.25;white-space:nowrap;';
+  var sth = st + 'background:#fff59d;text-align:center;font-weight:800;';
+  var h = '<div id="cashSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 8px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
+  h += '<div style="position:relative;padding:0 95px">';
+  h += '<div style="text-align:center;line-height:1.45">';
+  h += '<div style="font-weight:900;font-size:18px">مدارس أجيال الخفجي الأهلية</div>';
+  h += '<div style="font-size:12px">ابتدائي - متوسط - ثانوي</div>';
+  h += '<div style="font-size:12px">تحت إشراف وزارة التعليم</div>';
+  h += '</div>';
+  h += '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:72px;height:72px;object-fit:contain">';
+  h += '</div>';
+  h += '<div style="text-align:center;margin:8px 0 6px">';
+  h += '<span style="background:#fff59d;display:inline-block;padding:4px 22px;font-weight:900;font-size:14px">كشف حساب مستلم نقدية / ' + esc(cashName(CASH.code) || CASH.code) + '</span>';
+  h += '</div>';
+  h += '<div style="display:flex;justify-content:space-between;margin:4px 0 6px;font-size:12px">';
+  h += '<div>من تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + (CASH.from ? cashDMY(CASH.from) : '—') + '</span></div>';
+  h += '<div>إلى تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + (CASH.to ? cashDMY(CASH.to) : '—') + '</span></div>';
+  h += '</div>';
+  h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">';
+  h += '<div>تاريخ طباعة: ' + cashDMY(new Date().toISOString().slice(0, 10)) + '</div>';
+  h += '<div>صفحة 1 من 1</div>';
+  h += '</div>';
+  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed">';
+  h += '<colgroup><col style="width:42px"><col style="width:70px"><col style="width:88px"><col style="width:90px"><col style="width:90px"><col style="width:150px"><col></colgroup>';
+  h += '<thead><tr>';
+  h += '<th style="' + sth + '">م</th><th style="' + sth + '">قيد</th><th style="' + sth + '">تاريخ القيد</th>'
+    + '<th style="' + sth + '">مدين</th><th style="' + sth + '">دائن</th><th style="' + sth + '">اسم الحساب</th><th style="' + sth + '">البيان</th>';
+  h += '</tr></thead><tbody>';
+  if (!rows.length){
+    h += '<tr><td colspan="7" style="' + st + 'text-align:center;font-weight:800">لا توجد حركات في المدى المحدد</td></tr>';
+  }
+  for (i = 0; i < rows.length; i++){
+    var r = rows[i];
+    h += '<tr>';
+    h += '<td style="' + st + 'text-align:center">' + (i + 1) + '</td>';
+    h += '<td style="' + st + 'text-align:center">' + esc(r.tr) + '</td>';
+    h += '<td style="' + st + 'text-align:center">' + cashDMY(r.d) + '</td>';
+    h += '<td style="' + st + 'text-align:center">' + cashNum(r.deb) + '</td>';
+    h += '<td style="' + st + 'text-align:center">' + cashNum(r.cre) + '</td>';
+    h += '<td style="' + st + '">' + esc(r.acc) + '</td>';
+    h += '<td style="' + st + 'white-space:normal">' + esc(r.desc) + '</td>';
+    h += '</tr>';
+  }
+  h += '<tr><td colspan="3" style="' + sth + '">الإجمالي</td>'
+    + '<td style="' + sth + '">' + cashNum(deb) + '</td>'
+    + '<td style="' + sth + '">' + cashNum(cre) + '</td>'
+    + '<td colspan="2" style="' + sth + '"></td></tr>';
+  h += '<tr><td colspan="3" style="' + sth + '">اجمالي مدين - دائن</td>'
+    + '<td colspan="4" style="' + sth + '">' + cashNum(diff) + '</td></tr>';
+  h += '</tbody></table>';
+  h += '<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:12px">';
+  h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">المدير</div><div style="margin-top:14px">................................</div></div>';
+  h += '<div style="text-align:center"><div style="background:#fff59d;display:inline-block;padding:2px 14px;font-weight:800">الحاسب</div><div style="margin-top:14px">................................</div></div>';
+  h += '</div>';
+  h += '</div>';
+  return h;
+}
+function cashPrint(){
+  var sheet = document.getElementById('cashSheet');
+  if (!sheet){ toast('اعرض الكشف الأول'); return; }
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
+  var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
+    + '@page{size:A4 portrait;margin:8mm} #cashSheet{margin:0!important}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
