@@ -3130,9 +3130,10 @@ function busSheetHTML(){
   var code = String(BUS.code || '');
   var rows = busStudents(code);
   var days = busDays();
-  var st = 'border:1px solid #000;padding:2px 5px;font-size:12.5px;line-height:1.25;white-space:nowrap;';
   var nRows = rows.length + 1;
-  var rowH = Math.max(20, Math.min(34, Math.floor(285 / Math.max(1, nRows))));
+  var rowH = Math.max(9, Math.min(30, Math.floor(330 / Math.max(1, nRows))));
+  var fsz = rowH >= 22 ? 12.5 : (rowH >= 18 ? 11.5 : (rowH >= 14 ? 10 : (rowH >= 12 ? 9 : 8.5)));
+  var st = 'border:1px solid #000;padding:1px 4px;font-size:' + fsz + 'px;line-height:1.2;white-space:nowrap;';
   var sth = st + 'background:#fff59d;text-align:center;';
   var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 6px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
   h += '<div style="position:relative;padding:0 95px">';
@@ -3161,7 +3162,7 @@ function busSheetHTML(){
   h += '<th rowspan="2" style="' + sth + '">تليفون</th>';
   days.forEach(function(d){ h += '<th colspan="2" style="' + sth + '">' + d.n + '</th>'; });
   h += '</tr><tr>';
-  days.forEach(function(){ h += '<th style="' + sth + 'font-size:10.5px;white-space:nowrap;padding:1px 1px">حضور</th><th style="' + sth + 'font-size:10.5px;white-space:nowrap;padding:1px 1px">انصراف</th>'; });
+  days.forEach(function(){ h += '<th style="' + sth + 'font-size:' + Math.max(7, fsz - 1.5) + 'px;white-space:nowrap;padding:1px 1px">حضور</th><th style="' + sth + 'font-size:' + Math.max(7, fsz - 1.5) + 'px;white-space:nowrap;padding:1px 1px">انصراف</th>'; });
   h += '</tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++){
     var s = rows[i];
