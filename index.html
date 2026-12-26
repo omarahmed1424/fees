@@ -2722,7 +2722,7 @@ function renderDash(){
   if (t.prevDue > 0.5) h += '<span>متأخرات أعوام سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
   var ep = earlyPaid();
   h += '</div>';
-  if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>رسوم تسجيل مبكر مسدَّدة <b class="money">' + money(ep.tot) + '</b> — مقدَّمة للعام القادم (' + ep.n + ' طلاب) وتحتسب في المسدَّد</div>';
+  if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>تسجيل مبكر <b class="money">' + money(ep.tot) + '</b> (' + ep.n + ') للعام القادم — في المسدَّد</div>';
   h += '</div>';
   }
   var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash');
