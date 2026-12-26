@@ -3130,9 +3130,9 @@ function busSheetHTML(){
   var code = String(BUS.code || '');
   var rows = busStudents(code);
   var days = busDays();
-  var st = 'border:1px solid #000;padding:1px 4px;font-size:10.5px;line-height:1.25;white-space:normal;word-break:break-word;';
+  var st = 'border:1px solid #000;padding:1px 4px;font-size:10.5px;line-height:1.25;white-space:nowrap;';
   var sth = st + 'background:#fff59d;text-align:center;';
-  var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 12px;border-radius:8px;font-family:Tahoma,Arial,sans-serif">';
+  var h = '<div id="busSheet" dir="rtl" style="background:#fff;color:#000;padding:10px 12px;border-radius:8px;font-family:Tahoma,Arial,sans-serif;overflow-x:auto">';
   h += '<div style="position:relative;padding:0 95px">';
   h += '<div id="busHeadText" style="text-align:center;line-height:1.45">';
   h += '<div style="font-weight:900;font-size:17px">مدارس أجيال الخفجي الأهلية</div>';
@@ -3148,9 +3148,9 @@ function busSheetHTML(){
   h += '<div>من تاريخ <span style="background:#fff59d;padding:2px 12px;font-weight:800">' + busDMY(BUS.from) + '</span></div>';
   h += '<div>إلى تاريخ <span style="background:#fff59d;padding:2px 12px;font-weight:800">' + busDMY(BUS.to) + '</span></div>';
   h += '</div>';
-  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed">';
-  h += '<colgroup><col style="width:4%"><col style="width:26%"><col style="width:8%"><col style="width:10%">';
-  for (var cc = 0; cc < 10; cc++) h += '<col style="width:5.2%">';
+  h += '<table style="width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed">';
+  h += '<colgroup><col style="width:4%"><col style="width:26%"><col style="width:9%"><col style="width:11%">';
+  for (var cc = 0; cc < 10; cc++) h += '<col style="width:5%">';
   h += '</colgroup>';
   h += '<thead><tr>';
   h += '<th rowspan="2" style="' + sth + '">م</th>';
@@ -3159,7 +3159,7 @@ function busSheetHTML(){
   h += '<th rowspan="2" style="' + sth + '">تليفون</th>';
   days.forEach(function(d){ h += '<th colspan="2" style="' + sth + '">' + d.n + '</th>'; });
   h += '</tr><tr>';
-  days.forEach(function(){ h += '<th style="' + sth + 'font-size:8px;white-space:nowrap;padding:1px 1px">حضور</th><th style="' + sth + 'font-size:8px;white-space:nowrap;padding:1px 1px">انصراف</th>'; });
+  days.forEach(function(){ h += '<th style="' + sth + 'font-size:10px;white-space:nowrap;padding:1px 2px">حضور</th><th style="' + sth + 'font-size:10px;white-space:nowrap;padding:1px 2px">انصراف</th>'; });
   h += '</tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++){
     var s = rows[i];
