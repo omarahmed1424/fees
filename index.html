@@ -3280,23 +3280,32 @@ function paneCash(){
     + '<input id="cashFrom" class="inp" type="date" value="' + esc(CASH.from) + '" onchange="cashSetDate()"></label>';
   h += '<label style="flex:0 0 150px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">إلى تاريخ</div>'
     + '<input id="cashTo" class="inp" type="date" value="' + esc(CASH.to) + '" onchange="cashSetDate()"></label>';
-  h += '<button class="btn" onclick="cashShow()">عرض الكشف</button>';
   h += '<button class="btn2" onclick="cashPrint()">تصدير PDF</button>';
   h += '</div>';
-  if (CASH.shown && CASH.code) h += cashSheetHTML();
-  else if (CASH.shown) h += '<div class="phint" style="margin-top:8px">اختار مستلم النقدية الأول.</div>';
+  var miss = [];
+  if (!CASH.code) miss.push('مستلم النقدية');
+  if (!CASH.from) miss.push('من تاريخ');
+  if (!CASH.to) miss.push('إلى تاريخ');
+  if (miss.length) h += '<div class="phint" style="margin-top:8px">ناقص: ' + miss.join(' و ') + '. الكشف يظهر أول ما تكتمل.</div>';
+  else h += cashSheetHTML('screen');
   h += '</div>';
   return h;
 }
-function cashPick(v){ CASH.code = String(v || ''); CASH.shown = !!CASH.code; renderPane(); }
+function cashRender(){
+  var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+  renderPane();
+  window.scrollTo(0, y);
+}
+function cashPick(v){ CASH.code = String(v || ''); CASH.shown = !!CASH.code; cashRender(); }
 function cashSetDate(){
   var f = document.getElementById('cashFrom'), t = document.getElementById('cashTo');
   CASH.from = f ? String(f.value || '') : ''; CASH.to = t ? String(t.value || '') : '';
-  if (CASH.code) renderPane();
+  cashRender();
 }
-function cashShow(){ if (!CASH.code){ toast('اختار مستلم النقدية الأول'); return; } CASH.shown = true; renderPane(); }
+function cashShow(){ cashRender(); }
 
-function cashSheetHTML(){
+function cashSheetHTML(mode){
+  var pr = mode === 'print';
   var rows = cashRows();
   var deb = 0, cre = 0, i;
   for (i = 0; i < rows.length; i++){ deb += rows[i].deb; cre += rows[i].cre; }
@@ -3309,16 +3318,19 @@ function cashSheetHTML(){
   if (padY < minPad) padY = minPad;
   var rowH = Math.round(fsz * 1.5) + padY * 2 + 2;
   var perPage = Math.max(6, Math.floor(470 / rowH));
-  var pages = Math.max(1, Math.ceil(Math.max(1, nR) / perPage));
-  var st = 'border:1px solid #000;padding:' + padY + 'px 5px;font-size:' + fsz + 'px;line-height:1.2;white-space:nowrap;';
+  var pages = pr ? Math.max(1, Math.ceil(Math.max(1, nR) / perPage)) : 1;
+  var st = 'border:1px solid #000;padding:' + (pr ? padY : 3) + 'px 5px;font-size:' + (pr ? fsz : 11.5) + 'px;line-height:1.35;white-space:' + (pr ? 'nowrap' : 'normal') + ';';
   var sth = st + 'background:#fff59d;text-align:center;font-weight:800;';
   var nm = esc(cashName(CASH.code) || CASH.code);
   var dFrom = CASH.from ? cashDMY(CASH.from) : '—';
   var dTo = CASH.to ? cashDMY(CASH.to) : '—';
   var dPrint = cashDMY(new Date().toISOString().slice(0, 10));
   function tblHead(){
-    return '<table style="width:100%;min-width:1080px;border-collapse:collapse;table-layout:fixed">'
-      + '<colgroup><col style="width:48px"><col style="width:64px"><col style="width:96px"><col style="width:104px"><col style="width:104px"><col style="width:210px"><col></colgroup>'
+    var cols = pr
+      ? '<colgroup><col style="width:48px"><col style="width:64px"><col style="width:96px"><col style="width:104px"><col style="width:104px"><col style="width:210px"><col></colgroup>'
+      : '<colgroup><col style="width:6%"><col style="width:7%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:22%"><col style="width:31%"></colgroup>';
+    return '<table style="width:100%;' + (pr ? 'min-width:1080px;' : '') + 'border-collapse:collapse;table-layout:fixed">'
+      + cols
       + '<thead><tr>'
       + '<th style="' + sth + '">م</th><th style="' + sth + '">قيد</th><th style="' + sth + '">تاريخ القيد</th>'
       + '<th style="' + sth + '">مدين</th><th style="' + sth + '">دائن</th><th style="' + sth + '">اسم الحساب</th><th style="' + sth + '">البيان</th>'
@@ -3357,7 +3369,7 @@ function cashSheetHTML(){
       h += '<div>إلى تاريخ <span style="background:#fff59d;padding:1px 10px;font-weight:800">' + dTo + '</span></div>';
       h += '</div>';
       h += '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">';
-      h += '<div>صفحة ' + (pg + 1) + ' من ' + pages + '</div>';
+      h += '<div>' + (pr ? ('صفحة ' + (pg + 1) + ' من ' + pages) : '&nbsp;') + '</div>';
       h += '<div>تاريخ طباعة: ' + dPrint + '</div>';
       h += '</div>';
     } else {
@@ -3390,21 +3402,21 @@ function cashSheetHTML(){
     }
     h += '</div>';
   }
-  h = '<div id="cashSheet">' + h + '</div>';
+  h = '<div id="cashSheet" style="overflow-x:auto">' + h + '</div>';
   return h;
 }
 
 function cashPrint(){
-  var sheet = document.getElementById('cashSheet');
-  if (!sheet){ toast('اعرض الكشف الأول'); return; }
+  if (!CASH.code || !CASH.from || !CASH.to){ toast('اختار المستلم والتاريخين الأول'); return; }
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important}'
     + 'thead{display:table-header-group} tr{page-break-inside:avoid}'
+    + '#cashSheet td,#cashSheet th{white-space:nowrap!important}'
     + '.cashPage{page-break-inside:avoid;overflow:visible!important} .cashPage:last-child{page-break-after:auto!important}';
-  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + cashSheetHTML('print') + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
