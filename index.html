@@ -3291,12 +3291,23 @@ function busPrint(){
 var CASH = { code: '', from: '', to: '', shown: false };
 
 function cashMostalemList(){
+  /* تظهر فقط أسماء من لهم حركات فعلية في كشف النقدية */
   var t = (RAW && RAW.mostalem) ? RAW.mostalem : { head: [], rows: [] };
   var ci = t.head.indexOf('mostalem_code'), ni = t.head.indexOf('mostalem_name');
+  var used = {};
+  var cash = (RAW && RAW.cash) ? RAW.cash : { head: [], rows: [] };
+  var mi = cash.head.indexOf('mostalem_code');
+  if (mi >= 0){
+    for (var k = 0; k < (cash.rows || []).length; k++){
+      var cc = String(cash.rows[k][mi] == null ? '' : cash.rows[k][mi]).trim();
+      if (cc) used[cc] = 1;
+    }
+  }
   var out = [];
   for (var i = 0; i < t.rows.length; i++){
     var c = String(t.rows[i][ci] == null ? '' : t.rows[i][ci]).trim();
     if (!c || c === '0') continue;
+    if (!used[c]) continue;
     out.push({ c: c, n: String(t.rows[i][ni] == null ? '' : t.rows[i][ni]).trim() });
   }
   out.sort(function(a, b){ return a.n.localeCompare(b.n, 'ar'); });
