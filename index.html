@@ -3412,7 +3412,7 @@ function cashPrint(){
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important}'
+    + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important} html,body{overflow-x:hidden}'
     + 'thead{display:table-header-group} tr{page-break-inside:avoid}'
     + '#cashSheet td,#cashSheet th{white-space:nowrap!important}'
     + '.cashPage{page-break-inside:avoid;overflow:visible!important} .cashPage:last-child{page-break-after:auto!important}';
