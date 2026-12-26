@@ -2810,15 +2810,41 @@ function loadSal(cb){
 }
 var SAL_WAIT = [];
 function salPaid(k){ var m = SAL_MAP[k]; return !!(m && m.id); }
+function salNum(k){
+  var m = SAL_MAP[k];
+  if (!m) return null;
+  var v = m.total;
+  if (v === null || v === undefined || v === '') return null;
+  var n = Number(v);
+  return isFinite(n) ? n : null;
+}
+function salMoney(n){ return Number(n).toLocaleString('en-US'); }
+function salTotals(){
+  var all = 0, any = false, last = -1, upto = 0, i, v;
+  for (i = 0; i < SAL_ROWS.length; i++){
+    v = salNum(SAL_ROWS[i].k);
+    if (v !== null){ all += v; any = true; }
+    if (salPaid(SAL_ROWS[i].k)) last = i;
+  }
+  if (last >= 0){
+    for (i = 0; i <= last; i++){ v = salNum(SAL_ROWS[i].k); if (v !== null) upto += v; }
+  }
+  return { all: any ? all : null, upto: (last < 0 ? null : upto) };
+}
 function paneSal(){
   var h = '<div class="card ncard">';
   h += '<div class="row1"><div class="nm">رواتب العام الدراسي 2026/2027</div></div>';
   h += '<div class="mt" style="font-size:11.5px;color:var(--muted);margin:6px 0 10px">اثنا عشر شهرًا: من شهر 8 سنة 2026 إلى شهر 7 سنة 2027. ملف الرواتب يفتح بعد الدخول والصلاحية فقط.</div>';
+  var tt = salTotals();
+  h += '<div class="top-row" style="background:rgba(45,212,191,.08)"><div class="nm" style="font-weight:800">رواتب من شهر 8 لشهر 7</div><div class="amt" style="font-weight:800;color:#2dd4bf">' + (tt.all === null ? '—' : salMoney(tt.all)) + '</div></div>';
+  h += '<div class="top-row" style="background:rgba(45,212,191,.08)"><div class="nm" style="font-weight:800">الرواتب حتى الشهر الحالي</div><div class="amt" style="font-weight:800;color:#2dd4bf">' + (tt.upto === null ? '—' : salMoney(tt.upto)) + '</div></div>';
   for (var i = 0; i < SAL_ROWS.length; i++){
     var r = SAL_ROWS[i], paid = salPaid(r.k);
     h += '<div class="top-row" onclick="salTap(\'' + r.k + '\')">';
     h += '<div class="nm" style="' + (paid ? 'color:#ffffff' : 'color:#ef4444') + '">راتب شهر ' + r.m + ' لسنة ' + r.y + '</div>';
+    var v = salNum(r.k);
     if (paid) h += '<div class="amt" style="color:#15803d;font-weight:800">مصروف</div>';
+    h += '<div class="amt" style="color:' + (paid ? '#e5e7eb' : '#ef4444') + '">' + (v === null ? '—' : salMoney(v)) + '</div>';
     h += '</div>';
   }
   if (SAL_FAIL) h += '<div class="mt" style="color:#b91c1c;margin-top:8px">تعذّر تحميل حالة الرواتب — أعد فتح الصفحة.</div>';
