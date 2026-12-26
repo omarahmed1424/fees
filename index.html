@@ -3304,8 +3304,8 @@ function cashSheetHTML(){
   var nR = rows.length;
   var fsz = nR <= 14 ? 12 : (nR <= 20 ? 10.5 : (nR <= 26 ? 9.5 : (nR <= 34 ? 8.5 : 7.5)));
   var minPad = nR <= 20 ? 2 : (nR <= 34 ? 1 : 0);
-  var padY = Math.round((470 / (nR + 3) - fsz * 1.2 - 2) / 2);
-  if (padY > 9) padY = 9;
+  var padY = Math.round((600 / (nR + 3) - fsz * 1.2 - 2) / 2);
+  if (padY > 19) padY = 19;
   if (padY < minPad) padY = minPad;
   var rowH = Math.round(fsz * 1.5) + padY * 2 + 2;
   var perPage = Math.max(6, Math.floor(560 / rowH));
