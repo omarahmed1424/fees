@@ -3780,7 +3780,7 @@ function accPaint(){
   var hit = rows.filter(function(r){ return accMatch(r, q); });
   var list = document.getElementById('acclist');
   var cnt = document.getElementById('acccnt');
-  if (cnt) cnt.textContent = hit.length + (q ? (' من ' + rows.length) : '') + ' حركة';
+  if (cnt) cnt.textContent = hurWord(hit.length) + (q ? (' من ' + hurWord(rows.length)) : '');
   if (!list) return;
   if (!hit.length){
     list.innerHTML = '<div class="empty">' + (q ? 'لا توجد حركة مطابقة للبحث.' : 'لا توجد حركات مسجّلة على هذا الحساب.') + '</div>';
@@ -3821,7 +3821,7 @@ function openAccount(code){
     window.scrollTo(0, 0);
     return;
   }
-  h += '<div class="chips"><span class="chip" id="acccnt">' + rows.length + ' حركة</span>';
+  h += '<div class="chips"><span class="chip" id="acccnt">' + hurWord(rows.length) + '</span>';
   h += '<span class="chip money">' + moneyH(total) + '</span></div>';
   h += '<div class="search accsearch"><input id="aqacc" type="search" autocomplete="off" inputmode="search" '
      + 'placeholder="ابحث في البيان أو المبلغ أو التاريخ أو رقم القيد أو مكان الصرف" oninput="accQuery(this.value)">'
@@ -5013,6 +5013,14 @@ function saveSiteSettings(){
     }
   });
 }
+/* عدّ عربي صحيح: حركة واحدة / حركتان / 3 حركات / 11 حركة */
+function hurWord(n){
+  n = Number(n) || 0;
+  if (n === 1) return 'حركة واحدة';
+  if (n === 2) return 'حركتان';
+  if (n >= 3 && n <= 10) return n + ' حركات';
+  return n + ' حركة';
+}
 /* ===== خانة تاريخ موحّدة: كتابة بقناع DD/MM/YYYY + تقويم ===== */
 function dfState(t){ return t === 'cash' ? CASH : (t === 'exp' ? EXP : BUS); }
 function dfType(t, key, v){
@@ -5130,23 +5138,26 @@ function expGroups(rows, keyFn){
   return out;
 }
 function expTotalsHtml(rows){
-  var gPlace = expGroups(rows, function(r){ return expPlaceLabel(r.w); });
-  var gAcc = expGroups(rows, function(r){ return r.name; });
-  var gBoth = expGroups(rows, function(r){ return expPlaceLabel(r.w) + ' \u2190 ' + r.name; });
   var tot = 0; rows.forEach(function(r){ tot += r.amt; });
-  function block(title, list){
-    var h = '<div class="rtot" style="margin-top:12px"><div class="ln" style="font-weight:900"><span>' + title + '</span><b class="money">' + moneyH(tot) + '</b></div>';
-    list.forEach(function(g){
-      h += '<div class="ln"><span>' + esc(g.k) + ' <small style="opacity:.75">(' + g.n + ' حركة)</small></span><b class="money">' + moneyH(g.sum) + '</b></div>';
-    });
-    h += '</div>';
-    return h;
+  var title, sub;
+  if (EXP.acc && EXP.where){
+    title = 'مجموع ' + expAccountName(EXP.acc) + ' في ' + expPlaceLabel(EXP.where);
+    sub = expAccountName(EXP.acc) + ' · ' + expPlaceLabel(EXP.where);
+  } else if (EXP.where){
+    title = 'مجموع مكان الصرف: ' + expPlaceLabel(EXP.where);
+    sub = expPlaceLabel(EXP.where);
+  } else if (EXP.acc){
+    title = 'مجموع حساب الصرف: ' + expAccountName(EXP.acc);
+    sub = expAccountName(EXP.acc);
+  } else {
+    title = 'إجمالي الحركات';
+    sub = 'كل الأماكن والحسابات';
   }
-  var h = '';
-  h += block('مجموع حسب مكان الصرف — ' + rows.length + ' حركة', gPlace);
-  h += block('مجموع حسب حساب الصرف — ' + rows.length + ' حركة', gAcc);
-  h += block('مجموع حسب المكان والحساب — ' + rows.length + ' حركة', gBoth);
-  return h;
+  return '<div class="rtot" style="margin-top:12px">'
+    + '<div style="font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(title) + '</div>'
+    + '<div class="money" style="font-size:17px;font-weight:900;margin-top:4px;white-space:nowrap">' + moneyH(tot) + '</div>'
+    + '<div style="font-size:11px;opacity:.8;margin-top:2px;white-space:nowrap">' + hurWord(rows.length) + ' · ' + esc(sub) + '</div>'
+    + '</div>';
 }
 function paneExp(){
   if (!RAW || !RAW.trans || !RAW.trans.rows || !RAW.trans.rows.length) return '<div class="empty">لا توجد بيانات للتقرير بعد.</div>';
@@ -5169,7 +5180,7 @@ function paneExp(){
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
   else {
     var CAP = 400, shown = rows.slice(0, CAP);
-    if (rows.length > CAP) h += '<div class="phint" style="margin:4px 0 6px">يظهر أول ' + CAP + ' حركة من ' + rows.length + ' — ضيّق الفلترة؛ وملف PDF يشمل الكل.</div>';
+    if (rows.length > CAP) h += '<div class="phint" style="margin:4px 0 6px">يظهر أول ' + CAP + ' من ' + hurWord(rows.length) + ' — ضيّق الفلترة؛ وملف PDF يشمل الكل.</div>';
     h += '<div class="rnarrow" style="display:block;border:1px solid rgba(37,50,77,.6);border-radius:10px;overflow:hidden;margin-top:6px">';
     shown.forEach(function(r){
       var col = r.side === 'c' ? '#86efac' : '#f87171';
@@ -5202,13 +5213,12 @@ function expSheetHTML(){
   var blocks = [];
   if (!rows.length) blocks.push({ kind: 'empty' });
   for (var i = 0; i < rows.length; i += PER) blocks.push({ kind: 'rows', slice: rows.slice(i, i + PER) });
-  var g1 = expGroups(rows, function(r){ return expPlaceLabel(r.w); });
-  var g2 = expGroups(rows, function(r){ return r.name; });
-  var g3 = expGroups(rows, function(r){ return expPlaceLabel(r.w) + ' \u2190 ' + r.name; });
-  var GP = 16;
-  [['مجموع حسب مكان الصرف', g1], ['مجموع حسب حساب الصرف', g2], ['مجموع حسب المكان والحساب', g3]].forEach(function(pair){
-    for (var k = 0; k < pair[1].length; k += GP) blocks.push({ kind: 'groups', title: pair[0], slice: pair[1].slice(k, k + GP), cont: k > 0 });
-  });
+  var ttl, sub2;
+  if (EXP.acc && EXP.where){ ttl = 'مجموع ' + expAccountName(EXP.acc) + ' في ' + expPlaceLabel(EXP.where); sub2 = expAccountName(EXP.acc) + ' · ' + expPlaceLabel(EXP.where); }
+  else if (EXP.where){ ttl = 'مجموع مكان الصرف: ' + expPlaceLabel(EXP.where); sub2 = expPlaceLabel(EXP.where); }
+  else if (EXP.acc){ ttl = 'مجموع حساب الصرف: ' + expAccountName(EXP.acc); sub2 = expAccountName(EXP.acc); }
+  else { ttl = 'إجمالي الحركات'; sub2 = 'كل الأماكن والحسابات'; }
+  blocks.push({ kind: 'groups', title: ttl, slice: [{ k: sub2, n: rows.length, sum: tot }], cont: false });
   var pages = blocks.length;
   var h = '';
   blocks.forEach(function(b, bi){
