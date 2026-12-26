@@ -3403,7 +3403,7 @@ function cashPrint(){
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important}'
     + 'thead{display:table-header-group} tr{page-break-inside:avoid}'
-    + '.cashPage{page-break-inside:avoid} .cashPage:last-child{page-break-after:auto!important}';
+    + '.cashPage{page-break-inside:avoid;overflow:visible!important} .cashPage:last-child{page-break-after:auto!important}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
