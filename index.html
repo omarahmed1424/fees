@@ -1322,7 +1322,7 @@ function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
+  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
