@@ -2761,7 +2761,10 @@ function renderPane(){
   else if (TAB === 'sup') p.innerHTML = paneSupported();
   else if (TAB === 'nocont') p.innerHTML = paneNoContact();
   else if (TAB === 'ex') p.innerHTML = paneExempt();
-  else if (TAB === 'empk') p.innerHTML = paneEmpKids();
+  else if (TAB === 'empk'){
+    p.innerHTML = paneEmpKids();
+    if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'empk') renderPane(); });
+  }
   else if (TAB === 'top'){ p.innerHTML = paneTop(); if (TOP_SUB === 'a') renderAmtList(); }
   else if (TAB === 'gtop'){ TOP_SUB = 'g'; p.innerHTML = paneTop(); }
   else if (TAB === 'in') p.innerHTML = paneStatus('in');
@@ -3865,6 +3868,7 @@ function paneEmpKids(){
   list.forEach(function(x){
     var s = x.s, e = x.e;
     b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += avatarHtml(e, false, true);
     b += '<div><div class="nm">' + esc(s.name) + '</div>';
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
