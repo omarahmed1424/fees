@@ -4380,7 +4380,7 @@ function reportTable(which){
   order.forEach(function(s){ tot.fees += map[s].fees; tot.paid += map[s].paid; tot.rest += map[s].rest; });
   var pct = function(a, b){ return b > 0 ? (a / b * 100) : 0; };
 
-  var rTitle = isBoth ? 'جملة المسدد من رسوم جميع الطلاب — العام الحالي والعام السابق'
+  var rTitle = isBoth ? 'جملة المسدد من رسوم جميع الطلاب عام حالي وعام سابق'
              : (isCur ? 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط' : 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط');
   var h = '<div class="card"><div class="fh">' + rTitle + '</div>';
   h += '<div class="rlist">';
@@ -4593,7 +4593,7 @@ function paneReports(){
   return h
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
-    + accItem('both', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي والعام السابق', reportTable('both'))
+    + accItem('both', 'جملة المسدد من رسوم جميع الطلاب عام حالي وعام سابق', reportTable('both'))
     + accItem('nog', 'طلاب بدون رقم ولي أمر', reportNoGuardian())
     + accItem('cmp', 'مقارنة بالشهر الماضي', reportCompare())
     + accItem('pay', 'أنواع السداد', reportPayTypes())
