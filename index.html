@@ -360,9 +360,6 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .load{text-align:center;color:var(--muted);padding:30px 0;font-size:13px}
   .err{background:#2a1414;border:1px solid #5b2020;color:#fca5a5;border-radius:12px;padding:12px;font-size:13px}
   footer{text-align:center;color:#5b6b88;font-size:11px;margin-top:22px}
-  .fnav{display:flex;gap:8px;justify-content:center;margin:0 0 10px}
-  .fnav button{flex:0 1 150px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);
-    background:#16233a;color:#cbd5e1;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .hidden{display:none!important}
   .money{direction:ltr;unicode-bidi:isolate}
   .chip.tel{color:#93c5fd;border-color:#1e3a5f;background:#12243a;text-decoration:none}
@@ -469,17 +466,19 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .fhead .ft small{display:block;font-weight:700;font-size:11px;color:var(--muted);margin-top:2px}
   .fbody{margin-top:8px}
   /* سهمين للتنقل: فوق وتحت بعض، ثابتين مع السكرول، وبعيدين عن أزرار الواتساب */
-  /* سهمان صغيران على جنب الشاشة، وبيختفوا بعد ثانية من وقوف التمرير عشان ما يغطوش أي نص */
-  .fab{position:fixed;inset-inline-start:6px;width:34px;height:34px;border-radius:50%;
+  .fab{position:fixed;inset-inline-start:12px;width:44px;height:44px;border-radius:50%;
     display:none;align-items:center;justify-content:center;z-index:60;cursor:pointer;
-    background:rgba(37,99,235,.78);border:1px solid rgba(59,130,246,.8);color:#fff;
-    box-shadow:0 6px 14px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;
-    transition:opacity .25s ease;-webkit-transition:opacity .25s ease}
+    background:rgba(37,99,235,.95);border:1px solid #3b82f6;color:#fff;
+    box-shadow:0 8px 20px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
   .fab.on{display:flex}
-  .fab.idle{opacity:0;pointer-events:none}
-  .fab svg{width:17px;height:17px;fill:#fff;display:block}
-  /* اتشالوا خلاص: أي عنصر عائم بيغطي خانة أو نص على الموبايل — بدالهم زرّان جوه الفوتر */
-  #toTop,#toBot{display:none !important}
+  .fab svg{width:22px;height:22px;fill:#fff;display:block}
+  /* الاتنين على اليمين، فوق بعض: اللي فوق فوق واللي تحت تحته */
+  #toTop{bottom:88px}
+  #toBot{bottom:34px}
+  /* مساحة محجوزة على جنب المحتوى بمقدار عمود السهمين، عشان يعدّوا فوق فراغ مش فوق نص أو خانة */
+  @media (max-width: 520px){
+    #dash{padding-inline-start:60px}
+  }
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
   /* الهيدر على شاشة الموبايل: العنوان في سطر، والأزرار في سطر تحته بعرض متساوي */
@@ -683,10 +682,6 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   </div>
 
   <footer>
-    <div class="fnav">
-      <button type="button" onclick="scrollTopNow()">\u2191 أعلى الصفحة</button>
-      <button type="button" onclick="scrollBotNow()">\u2193 أسفل الصفحة</button>
-    </div>
     بيانات من قاعدة رسوم المدرسة · تُحدَّث تلقائيًا<br>
     <span style="opacity:.6">بوابة حسابات خاصة — مدارس أجيال الخفجي</span>
   </footer>
@@ -6699,14 +6694,6 @@ function initNavBtns(){
     }
     if (y > 200) up.classList.add('on'); else up.classList.remove('on');
     if (y + vh < docH - 200) dn.classList.add('on'); else dn.classList.remove('on');
-    fade();
-  };
-  /* السهمان يظهروا وقت التمرير ويختفوا بعد 1.2 ثانية سكون — عشان ما يغطوش أي نص */
-  var idleT = null;
-  var fade = function(){
-    up.classList.remove('idle'); dn.classList.remove('idle');
-    if (idleT) clearTimeout(idleT);
-    idleT = setTimeout(function(){ up.classList.add('idle'); dn.classList.add('idle'); }, 1200);
   };
   window.addEventListener('scroll', upd, { passive: true });
   window.addEventListener('resize', upd);
