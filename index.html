@@ -1515,6 +1515,29 @@ function moneyH(n){
 function lg(dot, label, valHtml){
   return '<span><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '<b class="money">' + valHtml + '</b></span>';
 }
+function stageShort(name){
+  var n = String(name || '');
+  if (n.indexOf('ابتد') >= 0) return 'ابتدائي';
+  if (n.indexOf('متوسط') >= 0) return 'متوسط';
+  if (n.indexOf('ثانو') >= 0) return 'ثانوي';
+  if (n.indexOf('روض') >= 0) return 'روضة';
+  return n.replace(/بنين|بنات/g, '').replace(/\s+/g, ' ').trim();
+}
+/* سطر صغير تحت رقم الرئيسية: توزيع داخل/خارج المدارس على المراحل، ومجموعه = الرقم الكلي */
+function stageSplitLine(dot, label, key){
+  var parts = [], sum = 0;
+  (M && M.schools ? M.schools : []).forEach(function(s){
+    var v = Number(s[key] || 0);
+    if (!v) return;
+    sum += v;
+    parts.push('<i style="font-style:normal;white-space:nowrap">' + esc(stageShort(s.name)) + ' <b>' + v + '</b></i>');
+  });
+  if (!parts.length) return '';
+  return '<div class="mt" style="font-size:10.5px;line-height:1.6;margin-top:2px;display:flex;flex-wrap:wrap;gap:0 8px">'
+       + '<span style="white-space:nowrap"><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '</span>'
+       + parts.join('<span style="color:var(--muted)"> \u00b7 </span>')
+       + '</div>';
+}
 function lgN(dot, label, n){
   return '<span><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '<b>' + n + '</b></span>';
 }
@@ -2766,6 +2789,9 @@ function renderDash(){
   });
   h += '<div class="sbar"><i style="width:' + (inN + outN > 0 ? (inN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (inN + outN > 0 ? (outN / (inN + outN) * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
   h += '<div class="lg">' + lgN('#facc15','داخل المدارس', inN + ' ' + stuWord(inN)) + lgN('#f97316','خارج المدارس', outN + ' ' + stuWord(outN)) + '</div>';
+  /* تقسيم نفس الرقمين على المراحل — نفس مصدر تاب المراحل (schools[].inN / outN) */
+  h += stageSplitLine('#facc15', 'داخل المدارس', 'inN');
+  h += stageSplitLine('#f97316', 'خارج المدارس', 'outN');
   h += '<div class="stamp"><span>' + t.paidOff + ' سدَّد كاملًا</span><span>·</span><span>' + t.due + ' عليه متبقٍّ</span></div>';
   h += '<div class="nums" style="margin-top:10px;gap:16px">';
   h += '<span>رسوم العام الحالي <b class="money">' + money(t.curFees) + '</b></span>';
