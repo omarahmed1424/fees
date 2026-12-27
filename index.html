@@ -2990,12 +2990,38 @@ function ntLoad(){ try { return JSON.parse(localStorage.getItem(ntKey()) || '[]'
 function ntSaveAll(a){ try { localStorage.setItem(ntKey(), JSON.stringify(a.slice(-200))); } catch(e){} }
 function ntSeen(){ return Number(localStorage.getItem(ntSeenKey()) || 0) || 0; }
 function ntSetSeen(v){ try { localStorage.setItem(ntSeenKey(), String(v)); } catch(e){} }
+/* أسماء الحقول بالعربي — أي حقل في سجل الطالب بيتنبه عليه */
+var NT_SKIP = { image: 1, id: 1, student_ser: 1, state_code: 1, rest: 1, tot_pay: 1, tot_rosoom: 1,
+  marfo3_fasl1: 1, marfo3_bus1: 1, ok: 1, fasl1: 1, fasl2: 1, bus1: 1, bus2: 1, tamara: 1 };
+var NT_LBL = {
+  student_name: 'الاسم', grade_code: 'الصف', school_code: 'المدرسة', class_code: 'الفصل',
+  mobil: 'جوال الطالب', father_no: 'الرقم المدني لولي الأمر', father_name: 'اسم ولي الأمر',
+  father_work: 'عمل ولي الأمر', father_where: 'جهة عمل ولي الأمر', father_how: 'طريقة التواصل',
+  father_date: 'تاريخ ولي الأمر', hometel: 'هاتف المنزل', worktel: 'هاتف العمل',
+  address: 'العنوان', rem: 'ملاحظات', rosoom: 'الرسوم', bus: 'الباص', last_year: 'رسوم سابقة',
+  owner: 'الخصم', halat_altasdid: 'حالة السداد', nationality_code: 'الجنسية',
+  driver_code: 'السائق', last_school: 'منقول من', next_school: 'منقول إلى',
+  up_to_gov: 'موقف الرفع للقضاء', etesal: 'مسموح بالاتصال', madeum: 'مدعوم',
+  khsomat: 'الخصومات', tasgiel_date: 'تاريخ التسجيل', sahb_date: 'تاريخ السحب',
+  takhrog_year: 'سنة التخرج', Health_status: 'الحالة الصحية', Hospital: 'المستشفى',
+  file_no: 'رقم الملف', computer_no: 'رقم الحاسب', period_code: 'الفترة', way_code: 'طريقة الوصول',
+  moqef: 'الموقف', moqef_code: 'رمز الموقف', alqima_almodafa: 'ضريبة القيمة المضافة',
+  alqima_almodafa_old: 'ضريبة سابقة', absent_chk: 'متابعة الغياب', mohasel: 'المحصّل', w_m: 'ملاحظة'
+};
+function ntLabel(k){ return NT_LBL[k] || k; }
 function ntBuildSnap(){
   var st = {}, py = {};
   (M.students || []).forEach(function(s){
-    st[String(s.ser)] = [ String(s.name || ''), String(s.state || ''), Number(s.rest || 0),
-      String(s.grade || ''), String((s.raw && s.raw['mobil']) || ''),
-      String((s.raw && s.raw['father_no']) || ''), String((s.raw && s.raw['father_name']) || '') ];
+    var f = {}, raw = s.raw || {};
+    Object.keys(raw).forEach(function(k){
+      if (NT_SKIP[k]) return;
+      var v = raw[k];
+      if (v === null || v === undefined) return;
+      v = String(v);
+      if (!v) return;
+      f[k] = v.length > 60 ? v.slice(0, 60) : v;
+    });
+    st[String(s.ser)] = { n: String(s.name || ''), g: String(s.grade || ''), s: String(s.state || ''), r: Number(s.rest || 0), f: f };
   });
   Object.keys(M.payBySer || {}).forEach(function(k){
     (M.payBySer[k] || []).forEach(function(p){
@@ -3018,17 +3044,23 @@ function ntScan(){
   var list = ntLoad(), now = new Date().toISOString(), added = 0;
   Object.keys(cur.st).forEach(function(ser){
     var b = cur.st[ser], a = oldRaw.st[ser];
-    if (!a){ ntPush(list, { t: 'stu_new', s: ser, n: b[0], g: b[3] }, now); added++; return; }
-    if (String(a[1]) !== String(b[1])){ ntPush(list, { t: 'state', s: ser, n: b[0], g: b[3], v: b[1] }, now); added++; }
-    if (String(a[4]) !== String(b[4]) || String(a[5]) !== String(b[5]) || String(a[6]) !== String(b[6])){
-      ntPush(list, { t: 'data', s: ser, n: b[0], g: b[3] }, now); added++;
+    if (!a){ ntPush(list, { t: 'stu_new', s: ser, n: b.n, g: b.g }, now); added++; return; }
+    if (String(a.s || '') !== String(b.s || '')){ ntPush(list, { t: 'state', s: ser, n: b.n, g: b.g, v: b.s }, now); added++; }
+    var ch = [], keys = {}, kk;
+    Object.keys(a.f || {}).forEach(function(k){ keys[k] = 1; });
+    Object.keys(b.f || {}).forEach(function(k){ keys[k] = 1; });
+    for (kk in keys){
+      var ov = (a.f && a.f[kk] !== undefined) ? String(a.f[kk]) : '';
+      var nv = (b.f && b.f[kk] !== undefined) ? String(b.f[kk]) : '';
+      if (ov !== nv) ch.push({ l: ntLabel(kk), o: ov, n: nv });
     }
-    var ra = Number(a[2]) || 0, rb = Number(b[2]) || 0;
-    if (ra > 0.5 && rb <= 0.5){ ntPush(list, { t: 'paid_off', s: ser, n: b[0], g: b[3] }, now); added++; }
+    if (ch.length){ ntPush(list, { t: 'data', s: ser, n: b.n, g: b.g, ch: ch.slice(0, 6), cn: ch.length }, now); added++; }
+    var ra = Number(a.r) || 0, rb = Number(b.r) || 0;
+    if (ra > 0.5 && rb <= 0.5){ ntPush(list, { t: 'paid_off', s: ser, n: b.n, g: b.g }, now); added++; }
   });
   Object.keys(cur.py).forEach(function(k){
     var amt = Number(cur.py[k]) || 0, ser = k.split('|')[1] || '';
-    var nm = cur.st[ser] ? cur.st[ser][0] : '', gr = cur.st[ser] ? cur.st[ser][3] : '';
+    var nm = cur.st[ser] ? cur.st[ser].n : '', gr = cur.st[ser] ? cur.st[ser].g : '';
     if (!(k in oldRaw.py)){
       if (amt >= NT_MIN){ ntPush(list, { t: 'pay_new', s: ser, n: nm, g: gr, a: amt }, now); added++; }
     } else if (Number(oldRaw.py[k]) !== amt){
@@ -3040,7 +3072,7 @@ function ntScan(){
     if (!(k in cur.py)){
       var was2 = Number(oldRaw.py[k]) || 0, ser2 = k.split('|')[1] || '';
       if (was2 >= NT_MIN){
-        var nm2 = cur.st[ser2] ? cur.st[ser2][0] : '', gr2 = cur.st[ser2] ? cur.st[ser2][3] : '';
+        var nm2 = cur.st[ser2] ? cur.st[ser2].n : '', gr2 = cur.st[ser2] ? cur.st[ser2].g : '';
         ntPush(list, { t: 'pay_del', s: ser2, n: nm2, g: gr2, a: was2 }, now); added++;
       }
     }
@@ -3082,7 +3114,14 @@ function ntText(e){
   if (e.t === 'paid_off') return 'سدَّد الطالب ' + nm + gr + ' كامل رسومه';
   if (e.t === 'stu_new') return 'أُضيف طالب جديد: ' + nm + gr;
   if (e.t === 'state') return 'تغيَّرت حالة الطالب ' + nm + gr + ' إلى: ' + esc(e.v || '—');
-  if (e.t === 'data') return 'عُدِّلت بيانات الطالب ' + nm + gr + ' (جوال أو ولي أمر)';
+  if (e.t === 'data'){
+    var parts = (e.ch || []).map(function(c){
+      var ov = c.o ? c.o : 'فارغ', nv = c.n ? c.n : 'فارغ';
+      return c.l + ': من ' + ov + ' إلى ' + nv;
+    });
+    var more = (e.cn && e.cn > parts.length) ? (' و' + (e.cn - parts.length) + ' حقول أخرى') : '';
+    return 'عُدِّلت بيانات الطالب ' + nm + gr + (parts.length ? ' — ' + parts.join(' · ') + more : '');
+  }
   if (e.t === 'login') return 'دخول مستخدم';
   if (e.t === 'user') return 'تغيير في المستخدمين';
   return '';
