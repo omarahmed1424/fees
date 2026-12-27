@@ -4852,6 +4852,12 @@ function gdWord(n){
   return (n === 2) ? 'ولي أمران' : 'ولي أمر';
 }
 
+/* كلام شيب المعيار الحالي: بيتبع المعيار المختار والاتجاه */
+function dirWord(sortKey, dir){
+  if (sortKey === 'amt') return dir === 1 ? 'الأكبر أولاً' : 'الأصغر أولاً';
+  if (sortKey === 'cnt') return dir === 1 ? 'الأكثر أولاً' : 'الأقل أولاً';
+  return dir === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً';
+}
 function stChip(s){ var k = stuState(s); return k ? '<span class="chip' + (isOutStu(s) ? ' st' : '') + '">' + esc(k) + '</span>' : ''; }
 
 /* ===== موقف الرفع إلى القضاء =====
@@ -4954,7 +4960,7 @@ function paneTopStudents(){
       return b.rest - a.rest;
     });
   } else {
-    list.sort(function(a, b){ return b.rest - a.rest; });
+    list.sort(function(a, b){ return ST_DIR === 1 ? (b.rest - a.rest) : (a.rest - b.rest); });
   }
   if (!list.length) return '<div class="empty">لا يوجد متأخرات.</div>';
   var tot = 0;
@@ -4962,11 +4968,11 @@ function paneTopStudents(){
   var chips = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
     + stSortChip('date', 'الأقدم سدادًا') + stSortChip('amt', 'الأكبر مبلغًا')
     + '<span class="chip" style="cursor:pointer;border-color:#2f6fd0;color:#9dc1f5" onclick="toggleSTDir()">عكس الترتيب</span>'
-    + '<span class="chip dirstate">' + (ST_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
+    + '<span class="chip dirstate">' + dirWord(ST_SORT, ST_DIR) + '</span></div>';
   /* الكارت مقفول في الأول: العدد والإجمالي في الرأس، والتفاصيل بتتفتح بالضغط */
   var h = '<div class="card">';
   /* العنوان جوّه التاب بيوصّف التجميع (بالطلاب) — التاب نفسه على الصفحة الرئيسية فضل زي ما هو */
-  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' ' + stuWord(list.length) + ' · ' + (ST_SORT === 'date' ? (ST_DIR === 1 ? 'الأقدم سدادًا أولاً' : 'الأحدث سدادًا أولاً') : 'الأكبر مبلغًا أولاً') + ' · ' + moneyH(tot) + '</small>');
+  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' ' + stuWord(list.length) + ' · ' + dirWord(ST_SORT, ST_DIR) + ' · ' + moneyH(tot) + '</small>');
   /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
   var b = '';
   list.forEach(function(s, i){
@@ -5031,9 +5037,12 @@ function gtRows(){
       if (ad !== bd) return (ad < bd ? -1 : 1) * GT_DIR;
       return b.tot - a.tot;
     }
-    if (GT_SORT === 'cnt'){ if (b.late !== a.late) return b.late - a.late; return b.tot - a.tot; }
-    if (b.tot !== a.tot) return b.tot - a.tot;
-    return b.late - a.late;
+    if (GT_SORT === 'cnt'){
+      if (b.late !== a.late) return (b.late - a.late) * GT_DIR;
+      return (b.tot - a.tot) * GT_DIR;
+    }
+    if (b.tot !== a.tot) return (b.tot - a.tot) * GT_DIR;
+    return (b.late - a.late) * GT_DIR;
   });
   return out;
 }
@@ -5075,9 +5084,9 @@ function paneTopGuardian(){
   var h = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
         + gtSortChip('date', 'الأقدم سدادًا') + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا')
         + '<span class="chip" style="cursor:pointer;border-color:#2f6fd0;color:#9dc1f5" onclick="toggleGTDir()">عكس الترتيب</span>'
-        + '<span class="chip dirstate">' + (GT_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
+        + '<span class="chip dirstate">' + dirWord(GT_SORT, GT_DIR) + '</span></div>';
   h += '<div class="card">';
-  h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ' + gdWord(rows.length) + ' · ' + lateN + ' ' + stuWord(lateN) + ' · ' + moneyH(tot) + '</small>');
+  h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ' + gdWord(rows.length) + ' · ' + lateN + ' ' + stuWord(lateN) + ' · ' + dirWord(GT_SORT, GT_DIR) + ' · ' + moneyH(tot) + '</small>');
   /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
   var b = '';
   rows.forEach(function(r, i){
