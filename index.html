@@ -4244,6 +4244,10 @@ function paneCharts(){
   var ledger = chSumAmt(all);
   var homePaid = (M.totals || {}).paid || 0;
   var TT = M.totals || {};
+  /* كارت الملخص بيتبع الاختيار كمان: مرحلة مختارة = أرقامها هي، «كل المراحل» = إجمالي الموقع */
+  if (showStage){
+    (M.schools || []).forEach(function(sc){ if (sc.name === stage) TT = { req: sc.req, paid: sc.paid, rest: sc.rest, ratio: sc.ratio }; });
+  }
   h += '<div class="chsum">'
      + '<div><span>المطلوب</span><b class="money">' + moneyH(TT.req || 0) + '</b></div>'
      + '<div><span>المسدَّد</span><b class="money">' + moneyH(TT.paid || 0) + '</b><i class="chpct">' + (TT.ratio || 0) + '%</i></div>'
