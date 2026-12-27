@@ -4206,11 +4206,14 @@ function chBars(items, color, total){
 }
 function chTotal(items){ var t = 0; items.forEach(function(x){ t += x.value; }); return t; }
 function chSumAmt(list){ var t = 0; list.forEach(function(x){ t += (Number(x.amt) || 0); }); return t; }
-function chBlock(title, items, color, extra, split){
+function chBlock(title, items, color, extra, split, skipped){
   var t = chTotal(items);
   var sp = '';
   if (split){
     sp = '<div class="chsplit">منها <b>' + moneyH(split.cur) + '</b> لرسوم السنة الحالية، و<b>' + moneyH(split.prev) + '</b> لسنين سابقة</div>';
+  }
+  if (skipped && skipped.length){
+    sp += '<div class="chsplit">شهور بدون سداد (لم تُعرض): ' + esc(skipped.join(' \u00b7 ')) + '</div>';
   }
   return '<div class="card"><div class="chhead">' + esc(title) + '</div>'
        + chBars(items, color, t)
@@ -4234,10 +4237,14 @@ function chMonthItems(list){
     map[m] += x.amt;
   });
   order.sort();
-  return order.map(function(m){
+  var items = [], skipped = [];
+  order.forEach(function(m){
     var y = m.slice(0, 4), mo = parseInt(m.slice(5, 7), 10);
-    return { label: (AR_MONTHS[mo - 1] || m) + ' ' + y, value: map[m] };
+    var label = (AR_MONTHS[mo - 1] || m) + ' ' + y;
+    if (!map[m]){ skipped.push(label); return; }
+    items.push({ label: label, value: map[m] });
   });
+  return { items: items, skipped: skipped };
 }
 function chGradeItems(list){
   var map = {}, seen = {};
@@ -4298,17 +4305,21 @@ function paneCharts(){
 
   /* أ) الشهور — بيتبع الاختيار: مرحلة واحدة مختارة = رسم شهور لها · «كل المراحل» = رسم شهور لكل مرحلة لوحدها */
   if (showStage){
-    h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + esc(stage), chMonthItems(inStage), '#2f6fd0', '', chSplit(inStage));
+    var mi1 = chMonthItems(inStage);
+    h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + esc(stage), mi1.items, '#2f6fd0', '', chSplit(inStage), mi1.skipped);
   } else {
     (M.schools || []).forEach(function(sc){
       var stg = all.filter(function(x){ return x.stage === sc.name; });
-      h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + sc.name, chMonthItems(stg), '#2f6fd0', '', chSplit(stg));
+      var mi2 = chMonthItems(stg);
+      h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + sc.name, mi2.items, '#2f6fd0', '', chSplit(stg), mi2.skipped);
     });
   }
 
   /* ب) المسدَّد مقابل المتبقي — كل صف/مرحلة بمقارنته الخاصة، والنسبة من إجمالي الصف نفسه */
-  h += chCompare('المسدَّد مقابل المتبقي — العام الحالي' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), chCmpRows('cur'));
-  h += chCompare('المسدَّد مقابل المتبقي — العام السابق' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), chCmpRows('prev'));
+  var cmp1 = chCmpRows('cur');
+  h += chCompare('المسدَّد مقابل المتبقي — العام الحالي' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), cmp1.rows, cmp1.skipped);
+  var cmp2 = chCmpRows('prev');
+  h += chCompare('المسدَّد مقابل المتبقي — العام السابق' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), cmp2.rows, cmp2.skipped);
   return h;
 }
 
@@ -4328,10 +4339,13 @@ function chCmpRows(which){
       rest: isCur ? rm.cur : rm.prev
     };
   };
+  var skipped = [];
   if (showStage){
     (M.grades || []).forEach(function(g){
       if (String(g.school || '').trim() !== String(stage).trim()) return;
       var v = pick(g);
+      /* صف بدون أي رقم (رسوم ومسدَّد ومتبقي = صفر) مايتعرضش في الرسم */
+      if (!v.fees && !v.paid && !v.rest){ skipped.push(g.name); return; }
       v.label = g.name;
       out.push(v);
     });
@@ -4344,12 +4358,13 @@ function chCmpRows(which){
         if (v.fees || v.paid || v.rest) any = true;
         f += v.fees; p += v.paid; r += v.rest;
       });
+      if (!f && !p && !r){ skipped.push(sc.name); return; }
       if (any) out.push({ label: sc.name, fees: f, paid: p, rest: r });
     });
   }
-  return out;
+  return { rows: out, skipped: skipped };
 }
-function chCompare(title, rows){
+function chCompare(title, rows, skipped){
   if (!rows.length) return '<div class="card"><div class="chhead">' + esc(title) + '</div><div class="empty">لا توجد بيانات.</div></div>';
   var totF = 0, totP = 0, totR = 0;
   rows.forEach(function(x){ totF += x.fees; totP += x.paid; totR += x.rest; });
@@ -4368,7 +4383,11 @@ function chCompare(title, rows){
        + '<span class="r">متبقي ' + moneyH(x.rest) + '</span></div></div>';
   });
   h += '<div class="chtot">المطلوب <b>' + moneyH(totF) + '</b> \u00b7 المسدَّد <b>' + moneyH(totP) + '</b> \u00b7 المتبقي <b>' + moneyH(totR) + '</b>'
-     + ' \u00b7 نسبة السداد <b>' + (totF > 0 ? (totP / totF * 100).toFixed(1) : '0.0') + '%</b></div></div>';
+     + ' \u00b7 نسبة السداد <b>' + (totF > 0 ? (totP / totF * 100).toFixed(1) : '0.0') + '%</b></div>';
+  if (skipped && skipped.length){
+    h += '<div class="chsplit">صفوف بدون رسوم (لم تُعرض): ' + esc(skipped.join(' \u00b7 ')) + '</div>';
+  }
+  h += '</div>';
   return h;
 }
 
