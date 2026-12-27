@@ -1063,6 +1063,7 @@ var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','الم�
   ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات']];
+var SRV_PERMS = [];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
 
 function openMyAcc(){
@@ -1087,6 +1088,7 @@ function loadMyUsers(){
 function myAccBoxes(list, fn){
   var h = '<div class="apl">';
   PERM_LIST.forEach(function(p){
+    if (SRV_PERMS.length && SRV_PERMS.indexOf(p[0]) < 0) return;   /* السيرفر لسه مش عارفها — مش بنعرضها */
     h += '<label><input type="checkbox"' + (list.indexOf(p[0]) >= 0 ? ' checked' : '') +
          ' onchange="' + fn + '(\'' + p[0] + '\', this.checked)"> ' + p[1] + '</label>';
   });
@@ -1273,6 +1275,8 @@ function apiLogin(u, h, cb){
       if (r.user) USR = r.user;
       ROLE = r.role || '';
       PERMS = r.perms || [];
+      /* قائمة الصلاحيات المعروفة على السيرفر — بنعرض في شاشة المستخدمين اللي السيرفر بيقبله بس */
+      if (r.p && r.p.length) SRV_PERMS = r.p;
       saveAuth();
       loadInvPhotos();
       loadSiteSettings();
