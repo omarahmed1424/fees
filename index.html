@@ -4989,9 +4989,9 @@ function paneSupported(){
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب عليهم علامة «مدعوم».</div></div>';
   var b = '<div class="rlist">';
   list.forEach(function(s){
-    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += '<div><div class="nm">' + esc(s.name) + '</div>';
-    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
+    b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
   b += '</div>';
@@ -5013,9 +5013,9 @@ function paneNoContact(){
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب متشالة منهم علامة «مسموح بالاتصال به».</div></div>';
   var b = '<div class="rlist">';
   list.forEach(function(s){
-    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += '<div><div class="nm">' + esc(s.name) + '</div>';
-    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + '</div></div>';
+    b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
   b += '</div>';
@@ -5036,9 +5036,9 @@ function paneExempt(){
   if (!list.length) return h + '<div class="empty">لا يوجد طلاب عليهم علامة «معفي» في حالة السداد.</div></div>';
   var b = '<div class="rlist">';
   list.forEach(function(s){
-    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += '<div><div class="nm">' + esc(s.name) + '</div>';
-    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + '</div></div>';
+    b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
   b += '</div>';
@@ -5074,10 +5074,10 @@ function paneEmpKids(){
   var b = '<div class="rlist">';
   list.forEach(function(x){
     var s = x.s, e = x.e;
-    b += '<div class="top-row" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += avatarDef(e);
-    b += '<div><div class="nm">' + esc(s.name) + '</div>';
-    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</div></div>';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
   b += '</div>';
@@ -5130,9 +5130,9 @@ function paneStatus(grp){
     h += '<button class="back" onclick="pickStatus(\'\')">إلغاء الفلتر</button></div>';
     /* كل طلاب الحالة، والعدد في الرأس لازم يطابق الصفوف — وزر واتساب بتحية بس على كل صف */
     rows.forEach(function(s2){
-      h += '<div class="top-row" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
-      h += '<div><div class="nm">' + esc(s2.name) + '</div>';
-      h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + '</div></div>';
+      h += '<div class="top-row' + (isOutStu(s2) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
+      h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name) + '</div>';
+      h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + (isOutStu(s2) ? ' · ' + stChip(s2) : '') + '</div></div>';
       h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
       h += waBtnGreet(s2);
       h += '</div>';
