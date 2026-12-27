@@ -4255,9 +4255,8 @@ function paneCharts(){
      + '<div><span>المسدَّد</span><b class="money">' + moneyH(TT.paid || 0) + '</b><i class="chpct">' + (TT.ratio || 0) + '%</i></div>'
      + '<div><span>المتبقي</span><b class="money">' + moneyH(TT.rest || 0) + '</b></div>'
      + '</div>';
-  h += '<div class="mt" style="margin-top:8px;line-height:1.7">إجمالي السندات في السجل <b class="money">' + moneyH(ledger) + '</b> \u00b7 المسدَّد في الرئيسية <b class="money">' + moneyH(homePaid) + '</b>'
-     + (Math.abs(homePaid - ledger) > 0.5 ? ' \u00b7 الفرق <b class="money">' + moneyH(Math.abs(homePaid - ledger)) + '</b> لثلاثة طلاب عندهم فرق بين سجل السندات وقيمة المسدَّد المحفوظة (أكوادهم 2561 و3165 و2998)' : '')
-     + '</div>';
+  /* تحقق داخلي فقط — مفيش سطر مطابقة في الواجهة (قرار المستخدم 27/12): لو حصل فرق يظهر في الكونسول */
+  try { if (Math.abs(homePaid - ledger) > 0.5) console.warn('فرق بين سجل السندات والمسدَّد المحفوظ', ledger, homePaid); } catch(e) {}
   h += '</div>';
 
   /* أ) الشهور — بيتبع الاختيار: مرحلة واحدة مختارة = رسم شهور لها · «كل المراحل» = رسم شهور لكل مرحلة لوحدها */
