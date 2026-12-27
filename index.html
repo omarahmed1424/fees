@@ -466,15 +466,17 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .fhead .ft small{display:block;font-weight:700;font-size:11px;color:var(--muted);margin-top:2px}
   .fbody{margin-top:8px}
   /* سهمين للتنقل: فوق وتحت بعض، ثابتين مع السكرول، وبعيدين عن أزرار الواتساب */
-  .fab{position:fixed;inset-inline-start:12px;width:44px;height:44px;border-radius:50%;
+  /* سهمان صغيران على جنب الشاشة، وبيختفوا بعد ثانية من وقوف التمرير عشان ما يغطوش أي نص */
+  .fab{position:fixed;inset-inline-start:6px;width:34px;height:34px;border-radius:50%;
     display:none;align-items:center;justify-content:center;z-index:60;cursor:pointer;
-    background:rgba(37,99,235,.95);border:1px solid #3b82f6;color:#fff;
-    box-shadow:0 8px 20px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
+    background:rgba(37,99,235,.78);border:1px solid rgba(59,130,246,.8);color:#fff;
+    box-shadow:0 6px 14px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;
+    transition:opacity .25s ease;-webkit-transition:opacity .25s ease}
   .fab.on{display:flex}
-  .fab svg{width:22px;height:22px;fill:#fff;display:block}
-  /* الاتنين على اليمين، فوق بعض: اللي فوق فوق واللي تحت تحته */
-  #toTop{bottom:88px}
-  #toBot{bottom:34px}
+  .fab.idle{opacity:0;pointer-events:none}
+  .fab svg{width:17px;height:17px;fill:#fff;display:block}
+  #toTop{bottom:70px}
+  #toBot{bottom:26px}
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
   /* الهيدر على شاشة الموبايل: العنوان في سطر، والأزرار في سطر تحته بعرض متساوي */
@@ -488,6 +490,18 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     .hd .iconbtn{flex:1 1 0;padding:8px 4px;font-size:11.5px;min-height:34px;white-space:nowrap}
   }
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
+  /* صف المقارنة على ثلاث سطور: الاسم والمبلغ · البار بعرض كامل · النسب تحته */
+  .chrow2{padding:10px 0 12px;border-bottom:1px solid rgba(148,163,184,.16)}
+  .chrow2:last-child{border-bottom:0}
+  .ch2top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .ch2top .nm{font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+  .ch2top .am{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .chbar2{display:flex;height:15px;border-radius:99px;overflow:hidden;background:#22304b;margin:8px 0 7px}
+  .chbar2 i{display:block;height:100%}
+  .ch2sub{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:11.5px;font-weight:700;line-height:1.6}
+  .ch2sub .g{color:#34d399}
+  .ch2sub .r{color:#f87171}
+  .ch2sub .n{color:var(--muted)}
   .chrow{display:flex;align-items:center;gap:8px;padding:4px 0}
   .chrow .chnm{flex:0 0 36%;font-size:11px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
   .chrow .chbar{flex:1 1 auto;height:10px;background:#22304b;border-radius:99px;overflow:hidden;min-width:40px}
@@ -4174,9 +4188,10 @@ function chBars(items, color, total){
   items.forEach(function(x, i){
     var w = Math.max(1, Math.round(x.value / max * 100));
     var pct = pcts[i] || 0;
-    h += '<div class="chrow"><div class="chnm">' + esc(x.label) + '</div>'
-       + '<div class="chbar"><i style="width:' + w + '%;background:' + color + '"></i></div>'
-       + '<div class="chval">' + moneyH(x.value) + ' <span class="chpct">' + pct.toFixed(1) + '%</span></div></div>';
+    h += '<div class="chrow2"><div class="ch2top"><span class="nm">' + esc(x.label) + '</span>'
+       + '<b class="am">' + moneyH(x.value) + '</b></div>'
+       + '<div class="chbar2"><i style="width:' + w + '%;background:' + color + '"></i></div>'
+       + '<div class="ch2sub"><span class="n">' + pct.toFixed(1) + '% من إجمالي الشهور</span></div></div>';
   });
   return h;
 }
@@ -4323,10 +4338,12 @@ function chCompare(title, rows){
     var base = (x.paid + x.rest) > 0 ? (x.paid + x.rest) : 1;
     var wP = Math.max(0, Math.min(100, Math.round(x.paid / base * 100)));
     var wR = 100 - wP;
-    h += '<div class="chrow"><div class="chnm">' + esc(x.label) + '</div>'
-       + '<div class="chbar" style="display:flex;overflow:hidden"><i style="width:' + wP + '%;background:#22c55e"></i>'
+    h += '<div class="chrow2"><div class="ch2top"><span class="nm">' + esc(x.label) + '</span>'
+       + '<b class="am">' + moneyH(x.fees) + '</b></div>'
+       + '<div class="chbar2"><i style="width:' + wP + '%;background:#22c55e"></i>'
        + '<i style="width:' + wR + '%;background:#ef4444"></i></div>'
-       + '<div class="chval"><b class="money">' + moneyH(x.fees) + '</b> <span class="chpct">مسدَّد ' + paidPct.toFixed(1) + '% · متبقي ' + restPct.toFixed(1) + '%</span></div></div>';
+       + '<div class="ch2sub"><span class="g">مسدَّد ' + moneyH(x.paid) + ' (' + paidPct.toFixed(1) + '%)</span>'
+       + '<span class="r">متبقي ' + moneyH(x.rest) + ' (' + restPct.toFixed(1) + '%)</span></div></div>';
   });
   h += '<div class="chtot">المطلوب <b>' + moneyH(totF) + '</b> \u00b7 المسدَّد <b>' + moneyH(totP) + '</b> \u00b7 المتبقي <b>' + moneyH(totR) + '</b>'
      + ' \u00b7 نسبة السداد <b>' + (totF > 0 ? (totP / totF * 100).toFixed(1) : '0.0') + '%</b></div></div>';
@@ -6641,6 +6658,14 @@ function initNavBtns(){
     }
     if (y > 200) up.classList.add('on'); else up.classList.remove('on');
     if (y + vh < docH - 200) dn.classList.add('on'); else dn.classList.remove('on');
+    fade();
+  };
+  /* السهمان يظهروا وقت التمرير ويختفوا بعد 1.2 ثانية سكون — عشان ما يغطوش أي نص */
+  var idleT = null;
+  var fade = function(){
+    up.classList.remove('idle'); dn.classList.remove('idle');
+    if (idleT) clearTimeout(idleT);
+    idleT = setTimeout(function(){ up.classList.add('idle'); dn.classList.add('idle'); }, 1200);
   };
   window.addEventListener('scroll', upd, { passive: true });
   window.addEventListener('resize', upd);
