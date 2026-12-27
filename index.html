@@ -2050,7 +2050,7 @@ function openStatement(ser){
   var h = '';
   h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(ser) + '\')">\u2039 رجوع</button>';
   h += '<div><div class="sname">كشف حساب</div>';
-  h += '<div class="smeta">' + esc(s.name) + '</div></div></div>';
+  h += '<div class="smeta' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div></div></div>';
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   h += '<span class="chip">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</span>';
   if (s.state) h += stChip(s);
@@ -6595,7 +6595,7 @@ function openStudent(ser){
   var sum = pays.reduce(function(a,p){ return a + p.amount; }, 0);
   var h = '';
   h += '<div class="shead"><button class="back" onclick="backHome()">‹ رجوع</button>';
-  h += '<div><div class="sname">' + esc(s.name) + '</div>';
+  h += '<div><div class="sname' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
   h += '<div class="smeta">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</div></div></div>';
   /* طلاب ولي الأمر: فوق خالص جنب اسم الطالب. طالب لوحده تحت ولي أمره = مفيش زر */
   var gsib = (s.gno && M && M.guardians && M.guardians[s.gno]) ? M.guardians[s.gno] : [];
