@@ -2810,7 +2810,7 @@ function dataStaleBanner(ts){
   var mins = dataStaleMinutes();
   if (mins <= 120){ if (old) old.remove(); return; }
   var hrs = Math.floor(mins / 60), rem = mins % 60;
-  var txt = 'البيانات قديمة — آخر تحديث ' + stamp(M.updated) + ' (منذ ' + hrs + ' ساعة' + (rem ? ' و' + rem + ' دقيقة' : '') + '). راجع جهاز المكتب (تصدير ورفع القاعدة).';
+  var txt = 'لا يوجد تغيير جديد في البيانات منذ ' + stamp(M.updated) + ' (منذ ' + hrs + ' ساعة' + (rem ? ' و' + rem + ' دقيقة' : '') + '). إن كنت عدّلت في الأكسس اليوم ولم يظهر التعديل، راجع جهاز المكتب.';
   if (old){ old.textContent = txt; return; }
   var el = document.createElement('div');
   el.id = 'stalewarn';
