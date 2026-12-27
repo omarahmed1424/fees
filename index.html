@@ -5206,7 +5206,7 @@ function paneSupported(){
   var b = '<div class="rlist">';
   list.forEach(function(s){
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
@@ -5230,7 +5230,7 @@ function paneNoContact(){
   var b = '<div class="rlist">';
   list.forEach(function(s){
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
