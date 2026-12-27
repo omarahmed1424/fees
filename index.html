@@ -6733,8 +6733,12 @@ load(false);
 .rbstd:last-child{border-bottom:0}
 .rbstd input{width:18px;height:18px;flex:0 0 auto}
 .rbstd span{min-width:0;overflow-wrap:anywhere}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance:none;margin:0}
 .rbnum{display:flex;gap:8px;align-items:center}
 .rbnum .rbin{flex:1 1 auto;min-width:0;text-align:center;font-size:17px;font-weight:800}
+.rbnumin{text-align:center;font-size:17px;font-weight:800}
 .rbm{flex:0 0 48px;height:44px;border-radius:10px;border:1px solid #24344d;background:#16233a;
   color:#e5eefb;font:inherit;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
 .rbcol{display:flex;gap:6px;align-items:center;margin:6px 0}
@@ -6744,7 +6748,7 @@ load(false);
 .rbprev{background:#fff;border-radius:8px;overflow:hidden;margin:8px 0}
 .rbprev canvas{width:100%;display:block}
 .rbmsg{font-size:12.5px;line-height:1.75;border-radius:10px;padding:9px 11px;margin:9px 0}
-.rbmsg.err{background:#3b1414;color:#fecaca;border:1px solid #7f1d1d}
+.rbmsg.err{background:#2a2114;color:#f3dfae;border:1px solid #5b4a25}
 .rbmsg.ok{background:#0d2a1a;color:#bbf7d0;border:1px solid #14532d}
 .rbmsg.info{background:#0b1f33;color:#bae6fd;border:1px solid #0c4a6e}
 .rbbtns{display:flex;gap:8px;margin:10px 0}
@@ -7187,7 +7191,7 @@ function paneRbld(){
      + '<button class="' + (cfg.orient === 'l' ? 'on' : '') + '" onclick="rbSetUI(\'orient\',\'l\')">أفقي</button>'
      + '</div></div>';
   h += '<div class="rbrow"><div class="rblbl">عدد الصفوف (0 = حسب سعة الصفحة)</div>'
-     + '<input class="rbin" type="number" inputmode="numeric" min="0" max="400" value="' + Number(cfg.rows || 0) + '" oninput="rbSetRows(this.value)"></div>';
+     + '<input class="rbin rbnumin" type="number" inputmode="numeric" min="0" max="400" step="1" value="' + Number(cfg.rows || 0) + '" oninput="rbSetRows(this.value)"></div>';
   h += '<div class="rbrow"><label style="display:flex;gap:8px;align-items:center;font-size:13.5px">'
      + '<input type="checkbox"' + (cfg.fill ? ' checked' : '') + ' onchange="rbSetUI(\'fill\',this.checked)"> تعبئة أسماء الطلاب تلقائيًا (الافتراضي: الشيت فاضي)</label></div>';
   /* التذييل */
