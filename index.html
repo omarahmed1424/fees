@@ -6762,6 +6762,7 @@ var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
                s1r: '', s1n: '', s1p: 'right', s2r: '', s2n: '', s2p: 'left',
+               s3r: '', s3n: '', s3p: 'center', sigN: 2,
                logo: true, date: true, page: true };
 var RB = null, RB_LOGO = null, RB_TPL_NAME = '', RB_TMR = null, RB_STAGE_AUTO = true;
 
@@ -6850,7 +6851,7 @@ function rbCols(n){
 }
 function rbSig(i, k, v){
   rbInit();
-  var key = (i === 1 ? 's1' : 's2') + k;
+  var key = 's' + i + k;
   RB[key] = v; rbSave(); rbRefresh();
 }
 function rbMeas(){
@@ -6865,6 +6866,27 @@ function rbNames(cfg){
   var out = [];
   rbStudents().forEach(function(x){ if (rbPicked(x.ser)) out.push(x.name); });
   return out;
+}
+function rbSigPlan(cfg){
+  var n = Math.max(1, Math.min(3, Number(cfg.sigN) || 2));
+  var list = [
+    { r: cfg.s1r, n: cfg.s1n, p: cfg.s1p || 'right' },
+    { r: cfg.s2r, n: cfg.s2n, p: cfg.s2p || 'left' },
+    { r: cfg.s3r, n: cfg.s3n, p: cfg.s3p || 'center' }
+  ].slice(0, n);
+  var order = ['right', 'center', 'left'], used = {}, adjusted = false;
+  list.forEach(function(x){ used[x.p] = (used[x.p] || 0) + 1; });
+  Object.keys(used).forEach(function(k){ if (used[k] > 1) adjusted = true; });
+  if (adjusted){
+    used = {};
+    list.forEach(function(x){
+      if (!used[x.p]){ used[x.p] = 1; return; }
+      for (var i = 0; i < order.length; i++){
+        if (!used[order[i]]){ x.p = order[i]; used[order[i]] = 1; return; }
+      }
+    });
+  }
+  return { list: list, adjusted: adjusted };
 }
 function rbCalc(cfg){
   var land = (cfg.orient === 'l');
@@ -6918,6 +6940,9 @@ function rbCalc(cfg){
   var rows = Number(cfg.rows) > 0 ? Number(cfg.rows) : (names.length ? names.length : out.perPage);
   out.rows = Math.max(1, rows);
   out.pages = Math.max(1, Math.ceil(out.rows / out.perPage));
+  var spl = rbSigPlan(cfg);
+  out.sigs = spl.list;
+  if (spl.adjusted) out.msgs.push({ t: 'info', s: 'توقيعان على نفس الموضع — وُزّعا تلقائيًا (يمين / وسط / يسار).' });
   if (cfg.fill && !names.length)
     out.msgs.push({ t: 'info', s: 'لا توجد أسماء مختارة في قائمة الطلاب — الشيت سيخرج بصفوف فاضية بدون أسماء.' });
   if (out.pages > 1)
@@ -6987,14 +7012,14 @@ function rbDrawPage(cfg, calc, pi, scale){
 
   /* التذييل: توقيعان + التاريخ + رقم الصفحة */
   var fy = H - calc.mb - 24 * RB_MM;
-  var half = (W - 2 * calc.mx) / 2;
-  [{ r: cfg.s1r, n: cfg.s1n, p: cfg.s1p }, { r: cfg.s2r, n: cfg.s2n, p: cfg.s2p }].forEach(function(s){
+  var colW = (W - 2 * calc.mx) / 3;
+  (calc.sigs || []).forEach(function(s){
     if (!String(s.r || '').trim() && !String(s.n || '').trim()) return;
-    var cx = (s.p === 'right') ? (W - calc.mx - half / 2) : (calc.mx + half / 2);
+    var cx = (s.p === 'right') ? (W - calc.mx - colW / 2) : (s.p === 'left' ? (calc.mx + colW / 2) : (W / 2));
     c.textAlign = 'center';
     c.font = '13px ' + RB_FONT;
     if (s.r) c.fillText(s.r, cx, fy);
-    c.beginPath(); c.moveTo(cx - half * 0.34, fy + 9 * RB_MM); c.lineTo(cx + half * 0.34, fy + 9 * RB_MM); c.stroke();
+    c.beginPath(); c.moveTo(cx - colW * 0.36, fy + 9 * RB_MM); c.lineTo(cx + colW * 0.36, fy + 9 * RB_MM); c.stroke();
     if (s.n) c.fillText(s.n, cx, fy + 13.5 * RB_MM);
   });
   var by = H - calc.mb - 3.5 * RB_MM;
@@ -7194,19 +7219,25 @@ function paneRbld(){
      + '<input class="rbin rbnumin" type="number" inputmode="numeric" min="0" max="400" step="1" value="' + Number(cfg.rows || 0) + '" oninput="rbSetRows(this.value)"></div>';
   h += '<div class="rbrow"><label style="display:flex;gap:8px;align-items:center;font-size:13.5px">'
      + '<input type="checkbox"' + (cfg.fill ? ' checked' : '') + ' onchange="rbSetUI(\'fill\',this.checked)"> تعبئة أسماء الطلاب تلقائيًا (الافتراضي: الشيت فاضي)</label></div>';
-  /* التذييل */
-  h += '<div class="rbrow"><div class="rblbl">التوقيع الأول</div><div class="rbcol">'
-     + '<input class="rbin n" type="text" value="' + esc(cfg.s1r) + '" placeholder="الصفة" oninput="rbSig(1,\'r\',this.value)">'
-     + '<input class="rbin n" type="text" value="' + esc(cfg.s1n) + '" placeholder="الاسم" oninput="rbSig(1,\'n\',this.value)">'
-     + '<select class="rbin" style="width:92px" onchange="rbSig(1,\'p\',this.value)">'
-     + '<option value="right"' + (cfg.s1p === 'right' ? ' selected' : '') + '>يمين</option>'
-     + '<option value="left"' + (cfg.s1p === 'left' ? ' selected' : '') + '>يسار</option></select></div></div>';
-  h += '<div class="rbrow"><div class="rblbl">التوقيع الثاني</div><div class="rbcol">'
-     + '<input class="rbin n" type="text" value="' + esc(cfg.s2r) + '" placeholder="الصفة" oninput="rbSig(2,\'r\',this.value)">'
-     + '<input class="rbin n" type="text" value="' + esc(cfg.s2n) + '" placeholder="الاسم" oninput="rbSig(2,\'n\',this.value)">'
-     + '<select class="rbin" style="width:92px" onchange="rbSig(2,\'p\',this.value)">'
-     + '<option value="right"' + (cfg.s2p === 'right' ? ' selected' : '') + '>يمين</option>'
-     + '<option value="left"' + (cfg.s2p === 'left' ? ' selected' : '') + '>يسار</option></select></div></div>';
+  /* التذييل: من 1 إلى 3 توقيعات، ولكل واحد صفة واسم وموضع */
+  var sgn = Math.max(1, Math.min(3, Number(cfg.sigN) || 2));
+  h += '<div class="rbrow"><div class="rblbl">عدد التوقيعات أسفل الورقة</div><div class="rbseg">';
+  [1, 2, 3].forEach(function(n){
+    h += '<button class="' + (sgn === n ? 'on' : '') + '" onclick="rbSetUI(\'sigN\',' + n + ')">' + n + '</button>';
+  });
+  h += '</div></div>';
+  var sigNames = ['الأول', 'الثاني', 'الثالث'];
+  for (var si = 1; si <= sgn; si++){
+    var pr = 's' + si + 'r', pn = 's' + si + 'n', pp = 's' + si + 'p';
+    var pos = cfg[pp] || (si === 1 ? 'right' : (si === 2 ? 'left' : 'center'));
+    h += '<div class="rbrow"><div class="rblbl">التوقيع ' + sigNames[si - 1] + '</div><div class="rbcol">'
+       + '<input class="rbin n" type="text" value="' + esc(cfg[pr] || '') + '" placeholder="الصفة" oninput="rbSig(' + si + ',\'r\',this.value)">'
+       + '<input class="rbin n" type="text" value="' + esc(cfg[pn] || '') + '" placeholder="الاسم" oninput="rbSig(' + si + ',\'n\',this.value)">'
+       + '<select class="rbin" style="width:92px" onchange="rbSig(' + si + ',\'p\',this.value)">'
+       + '<option value="right"' + (pos === 'right' ? ' selected' : '') + '>يمين</option>'
+       + '<option value="center"' + (pos === 'center' ? ' selected' : '') + '>وسط</option>'
+       + '<option value="left"' + (pos === 'left' ? ' selected' : '') + '>يسار</option></select></div></div>';
+  }
   h += '<div class="rbrow"><div class="rblbl">في الهيدر والتذييل</div><div class="rbseg">'
      + '<button class="' + (cfg.logo ? 'on' : '') + '" onclick="rbSetUI(\'logo\',!' + cfg.logo + ')">شعار المدرسة</button>'
      + '<button class="' + (cfg.date ? 'on' : '') + '" onclick="rbSetUI(\'date\',!' + cfg.date + ')">التاريخ</button>'
