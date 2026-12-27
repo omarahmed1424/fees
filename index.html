@@ -367,17 +367,17 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chip.st{color:#fde68a;border-color:#7a5a10;background:rgba(250,204,21,.14);font-weight:800}
   /* شيب معيار الترتيب الحالي: مؤشر حالة (أصفر + كتابة زرقاء) ومش زرار */
   .chip.dirstate{background:#facc15;color:#1d4ed8;border-color:#facc15;font-weight:800;cursor:default;pointer-events:none}
-  /* موقف الرفع إلى القضاء: أحمر = مرفوع · رمادي = غير مرفوع · برتقالي = مؤجل */
+  /* موقف الرفع إلى القضاء: أحمر = مرفوع · رمادي = غير مرفوع · أصفر بكتابة زرقاء = مؤجل */
   .chip.gv{font-weight:800;color:#fff;border:1px solid rgba(255,255,255,.35);margin-inline-start:5px;white-space:nowrap;
     box-shadow:0 1px 0 rgba(0,0,0,.35)}
   .chip.gv-up{background:#dc2626;border-color:#991b1b}
   .chip.gv-no{background:#475569;border-color:#334155}
-  .chip.gv-dl{background:#ea580c;border-color:#9a3412}
+  .chip.gv-dl{background:#facc15;border-color:#ca8a04;color:#1d4ed8}
   .chip.gv-none{background:#334155;border-color:#1e293b;color:#e2e8f0}
   .gvline{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px}
   .gvsons{margin:6px 0 3px}
-  .gvsons .gvson{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:7px 0;padding-inline-start:2px}
-  .gvsons .gvname{font-size:11.5px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;width:100%}
+  .gvsons .gvson{display:flex;flex-direction:column;align-items:flex-start;gap:9px;margin:9px 0;padding-inline-start:2px}
+  .gvsons .gvname{font-size:11.5px;color:var(--muted);line-height:1.75;overflow-wrap:anywhere;width:100%}
   .gvsons .gvline{margin:0;display:block;align-self:flex-start}
   .gvsons .chip.gv{margin-inline-start:0}
   .subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 2px 4px;
@@ -6865,8 +6865,8 @@ var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
                s1r: '', s1n: '', s1p: 'right', s2r: '', s2n: '', s2p: 'left',
                s3r: '', s3n: '', s3p: 'center', sigN: 2,
-               logo: true, date: true, page: true };
-var RB = null, RB_LOGO = null, RB_TPL_NAME = '', RB_TMR = null, RB_STAGE_AUTO = true;
+               logo: true, date: true, page: true, logoPos: 'r', logo2: '', logo2Pos: 'l' };
+var RB = null, RB_LOGO = null, RB_LOGO2 = null, RB_TPL_NAME = '', RB_TMR = null, RB_STAGE_AUTO = true;
 
 function rbInit(){
   if (RB) return RB;
@@ -6882,8 +6882,41 @@ function rbInit(){
     RB_LOGO.onload = function(){ rbRefresh(); };
     RB_LOGO.src = 'school-logo.png';
   }
+  if (RB.logo2 && !RB_LOGO2) rbLoadLogo2(RB.logo2);
   return RB;
 }
+function rbLoadLogo2(src){
+  if (!src){ RB_LOGO2 = null; return; }
+  RB_LOGO2 = new Image();
+  RB_LOGO2.onload = function(){ rbRefresh(); };
+  RB_LOGO2.src = src;
+}
+/* الشعار الإضافي: يُصغَّر ويُخزَّن كـ data URL في إعدادات التقرير وفي القوالب */
+function rbPickLogo2(inp){
+  rbInit();
+  var f = inp && inp.files && inp.files[0];
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var im = new Image();
+    im.onload = function(){
+      var maxH = 200, maxW = 520, k = Math.min(1, maxH / (im.height || 1), maxW / (im.width || 1));
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(im.width * k));
+      cv.height = Math.max(1, Math.round(im.height * k));
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      var url = cv.toDataURL('image/png');
+      if (url.length > 110000) url = cv.toDataURL('image/jpeg', 0.85);
+      rbInit(); RB.logo2 = url; rbSave(); rbLoadLogo2(url); setTab('rbld');
+      toast('تم إضافة الشعار');
+    };
+    im.onerror = function(){ toast('تعذّر قراءة الصورة'); };
+    im.src = String(rd.result || '');
+  };
+  rd.onerror = function(){ toast('تعذّر قراءة الملف'); };
+  rd.readAsDataURL(f);
+}
+function rbClearLogo2(){ rbInit(); RB.logo2 = ''; rbSave(); RB_LOGO2 = null; setTab('rbld'); }
 function rbSave(){
   try { localStorage.setItem('fees_rbld_cfg', JSON.stringify(RB)); } catch(e) {}
 }
@@ -6999,7 +7032,17 @@ function rbCalc(cfg){
   var out = { pg: pg, mx: mx, mt: mt, mb: mb, avail: avail, msgs: [], fits: true, cols: [] };
   c.font = 'bold 13px ' + RB_FONT;
   var idxW = Math.max(11 * RB_MM, c.measureText('م').width + 6 * RB_MM);
-  var nameW = Math.max(34 * RB_MM, c.measureText('الاسم').width + 7 * RB_MM);
+  var names = cfg.fill ? rbNames(cfg) : [];
+  out.names = names;
+  /* عمود الاسم يتوسّع تلقائيًا حسب أطول اسم فعلي في الشيت (بحد أدنى 34 مم) */
+  var nameTxtW = c.measureText('الاسم').width;
+  c.font = '13px ' + RB_FONT;
+  names.forEach(function(nm0){
+    var w0 = c.measureText(String(nm0 || '')).width;
+    if (w0 > nameTxtW) nameTxtW = w0;
+  });
+  c.font = 'bold 13px ' + RB_FONT;
+  var nameW = Math.max(34 * RB_MM, nameTxtW + 7 * RB_MM);
   var mins = (cfg.cols || []).map(function(x){
     var t = String(x.n || '').trim() || '—';
     return Math.max(18 * RB_MM, c.measureText(t).width + 7 * RB_MM);
@@ -7008,6 +7051,14 @@ function rbCalc(cfg){
   mins.forEach(function(m){ need += m; });
   var sumMin = 0; mins.forEach(function(m){ sumMin += m; });
   var left = avail - idxW - nameW;
+  if (mins.length && sumMin > left + 0.5){
+    /* لو النقص سببه عمود الاسم، نصغّره قبل ما نرفض بناء الشيت */
+    var room = avail - idxW - sumMin;
+    if (room >= 26 * RB_MM){
+      nameW = room; left = avail - idxW - nameW;
+      out.msgs.push({ t: 'info', s: 'عمود الاسم تم تصغيره ليلائم بقية الأعمدة، وأسماء الطلاب تُصغَّر تلقائيًا لتدخل جوّه العمود بدون قص.' });
+    }
+  }
   if (mins.length && sumMin > left + 0.5){
     out.fits = false;
     var def = (need - avail) / RB_MM;
@@ -7033,12 +7084,13 @@ function rbCalc(cfg){
   if (cfg.stage && c.measureText(cfg.stage).width > avail - 4 * RB_MM)
     out.msgs.push({ t: 'err', s: 'سطر المرحلة أطول من عرض الورقة. قصّره أو اختر اتجاه أفقي.' });
   /* الصفوف */
-  var headH = 28 * RB_MM, thH = 10 * RB_MM, footH = 26 * RB_MM, rowH = 9.5 * RB_MM;
+  var spl0 = rbSigPlan(cfg);
+  var hasSig = (spl0.list || []).some(function(x){ return String(x.r || '').trim() || String(x.n || '').trim(); });
+  var footH = (hasSig ? 36 : 18) * RB_MM;
+  var headH = 28 * RB_MM, thH = 10 * RB_MM, rowH = 9.5 * RB_MM;
   var usableH = pg.h - mt - mb - headH - thH - footH;
   out.rowH = rowH; out.thH = thH; out.headH = headH;
   out.perPage = Math.max(1, Math.floor(usableH / rowH));
-  var names = cfg.fill ? rbNames(cfg) : [];
-  out.names = names;
   var rows = Number(cfg.rows) > 0 ? Number(cfg.rows) : (names.length ? names.length : out.perPage);
   out.rows = Math.max(1, rows);
   out.pages = Math.max(1, Math.ceil(out.rows / out.perPage));
@@ -7063,10 +7115,17 @@ function rbDrawPage(cfg, calc, pi, scale){
   c.textAlign = 'center';
   if ('direction' in c) c.direction = 'rtl';
   var top = calc.mt;
-  if (cfg.logo && RB_LOGO && RB_LOGO.complete && RB_LOGO.naturalWidth){
-    var lh = 16 * RB_MM, lw = lh * (RB_LOGO.naturalWidth / RB_LOGO.naturalHeight);
-    c.drawImage(RB_LOGO, W - calc.mx - lw, top, lw, lh);
-  }
+  /* الشعارات: شعار المدرسة + شعار إضافي اختياري، ولكل واحد موضع يمين/يسار */
+  var lh0 = 16 * RB_MM, lgap = 3 * RB_MM, lMax = Math.min(46 * RB_MM, calc.avail * 0.34);
+  var offR = 0, offL = 0;
+  var drawLogo = function(img, pos){
+    var iw = lh0 * (img.naturalWidth / img.naturalHeight), ih = lh0;
+    if (iw > lMax){ ih = lh0 * (lMax / iw); iw = lMax; }
+    if (pos === 'r'){ c.drawImage(img, W - calc.mx - offR - iw, top, iw, ih); offR += iw + lgap; }
+    else { c.drawImage(img, calc.mx + offL, top, iw, ih); offL += iw + lgap; }
+  };
+  if (cfg.logo && RB_LOGO && RB_LOGO.complete && RB_LOGO.naturalWidth) drawLogo(RB_LOGO, cfg.logoPos === 'l' ? 'l' : 'r');
+  if (cfg.logo2 && RB_LOGO2 && RB_LOGO2.complete && RB_LOGO2.naturalWidth) drawLogo(RB_LOGO2, cfg.logo2Pos === 'r' ? 'r' : 'l');
   c.font = 'bold 21px ' + RB_FONT;
   c.fillText((SITE && SITE.school) || 'مدارس أجيال الخفجي الأهلية', W / 2, top + 7 * RB_MM);
   if (cfg.title){ c.font = 'bold 17px ' + RB_FONT; c.fillText(cfg.title, W / 2, top + 14 * RB_MM); }
@@ -7100,7 +7159,20 @@ function rbDrawPage(cfg, calc, pi, scale){
       var t = '';
       if (i === 0) t = String(gi + 1);
       else if (i === 1) t = calc.names[gi] || '';
-      if (t) c.fillText(t, (x.l + x.r) / 2, y + calc.rowH / 2 + 4.6);
+      if (!t) return;
+      if (i === 1){
+        /* اسم الطالب: يصغّر الخط تلقائيًا لحد ما يدخل جوّه العمود، بدون قص أو خروج */
+        var maxW = x.w - 3 * RB_MM, px = 13;
+        c.font = px + 'px ' + RB_FONT;
+        while (px > 8 && c.measureText(t).width > maxW){ px -= 0.5; c.font = px + 'px ' + RB_FONT; }
+        c.save();
+        c.beginPath(); c.rect(x.l + 0.6, y + 0.6, x.w - 1.2, calc.rowH - 1.2); c.clip();
+        c.fillText(t, (x.l + x.r) / 2, y + calc.rowH / 2 + px * 0.36);
+        c.restore();
+        c.font = '13px ' + RB_FONT;
+        return;
+      }
+      c.fillText(t, (x.l + x.r) / 2, y + calc.rowH / 2 + 4.6);
     });
     y += calc.rowH;
   }
@@ -7112,18 +7184,20 @@ function rbDrawPage(cfg, calc, pi, scale){
   }
   c.strokeRect(calc.mx, ty, W - 2 * calc.mx, y - ty);
 
-  /* التذييل: توقيعان + التاريخ + رقم الصفحة */
-  var fy = H - calc.mb - 24 * RB_MM;
-  var colW = (W - 2 * calc.mx) / 3;
-  (calc.sigs || []).forEach(function(s){
-    if (!String(s.r || '').trim() && !String(s.n || '').trim()) return;
-    var cx = (s.p === 'right') ? (W - calc.mx - colW / 2) : (s.p === 'left' ? (calc.mx + colW / 2) : (W / 2));
-    c.textAlign = 'center';
-    c.font = '13px ' + RB_FONT;
-    if (s.r) c.fillText(s.r, cx, fy);
-    c.beginPath(); c.moveTo(cx - colW * 0.36, fy + 9 * RB_MM); c.lineTo(cx + colW * 0.36, fy + 9 * RB_MM); c.stroke();
-    if (s.n) c.fillText(s.n, cx, fy + 13.5 * RB_MM);
-  });
+  /* التوقيعات: تحت الجدول مباشرة بدون فراغ — والتاريخ ورقم الصفحة في آخر الورقة */
+  var sigsOn = (calc.sigs || []).filter(function(s){ return String(s.r || '').trim() || String(s.n || '').trim(); });
+  if (sigsOn.length){
+    var fy = y + 7 * RB_MM;
+    var colW = (W - 2 * calc.mx) / 3;
+    sigsOn.forEach(function(s){
+      var cx = (s.p === 'right') ? (W - calc.mx - colW / 2) : (s.p === 'left' ? (calc.mx + colW / 2) : (W / 2));
+      c.textAlign = 'center';
+      c.font = '13px ' + RB_FONT;
+      if (s.r) c.fillText(s.r, cx, fy);
+      c.beginPath(); c.moveTo(cx - colW * 0.34, fy + 7 * RB_MM); c.lineTo(cx + colW * 0.34, fy + 7 * RB_MM); c.stroke();
+      if (s.n) c.fillText(s.n, cx, fy + 11 * RB_MM);
+    });
+  }
   var by = H - calc.mb - 3.5 * RB_MM;
   c.font = '12px ' + RB_FONT;
   if (cfg.date){ c.textAlign = 'right'; c.fillText('التاريخ: ...... / ...... / ...... هـ', W - calc.mx, by); }
@@ -7237,6 +7311,7 @@ function rbTplLoad(n){
   if (!o[n]) return;
   RB = JSON.parse(JSON.stringify(o[n]));
   Object.keys(RB_DEF).forEach(function(k){ if (RB[k] === undefined) RB[k] = RB_DEF[k]; });
+  rbLoadLogo2(RB.logo2 || '');
   rbSave(); setTab('rbld');
 }
 function rbTplDel(n){
@@ -7323,7 +7398,7 @@ function paneRbld(){
      + '<input type="checkbox"' + (cfg.fill ? ' checked' : '') + ' onchange="rbSetUI(\'fill\',this.checked)"> تعبئة أسماء الطلاب تلقائيًا (الافتراضي: الشيت فاضي)</label></div>';
   /* التذييل: من 1 إلى 3 توقيعات، ولكل واحد صفة واسم وموضع */
   var sgn = Math.max(1, Math.min(3, Number(cfg.sigN) || 2));
-  h += '<div class="rbrow"><div class="rblbl">عدد التوقيعات أسفل الورقة</div><div class="rbseg">';
+  h += '<div class="rbrow"><div class="rblbl">عدد التوقيعات تحت الجدول</div><div class="rbseg">';
   [1, 2, 3].forEach(function(n){
     h += '<button class="' + (sgn === n ? 'on' : '') + '" onclick="rbSetUI(\'sigN\',' + n + ')">' + n + '</button>';
   });
@@ -7345,6 +7420,22 @@ function paneRbld(){
      + '<button class="' + (cfg.date ? 'on' : '') + '" onclick="rbSetUI(\'date\',!' + cfg.date + ')">التاريخ</button>'
      + '<button class="' + (cfg.page ? 'on' : '') + '" onclick="rbSetUI(\'page\',!' + cfg.page + ')">رقم الصفحة</button>'
      + '</div></div>';
+  /* موضع شعار المدرسة */
+  h += '<div class="rbrow"><div class="rblbl">موضع شعار المدرسة</div><div class="rbseg">'
+     + '<button class="' + (cfg.logoPos !== 'l' ? 'on' : '') + '" onclick="rbSetUI(\'logoPos\',\'r\')">يمين</button>'
+     + '<button class="' + (cfg.logoPos === 'l' ? 'on' : '') + '" onclick="rbSetUI(\'logoPos\',\'l\')">يسار</button>'
+     + '</div></div>';
+  /* شعار إضافي اختياري */
+  h += '<div class="rbrow"><div class="rblbl">شعار إضافي (اختياري)</div><div class="rbcol">'
+     + '<input class="rbin" type="file" accept="image/*" onchange="rbPickLogo2(this)">'
+     + (cfg.logo2 ? '<button class="rbwide" onclick="rbClearLogo2()">حذف الشعار الإضافي</button>' : '')
+     + '</div></div>';
+  if (cfg.logo2){
+    h += '<div class="rbrow"><div class="rblbl">موضع الشعار الإضافي</div><div class="rbseg">'
+       + '<button class="' + (cfg.logo2Pos !== 'l' ? 'on' : '') + '" onclick="rbSetUI(\'logo2Pos\',\'r\')">يمين</button>'
+       + '<button class="' + (cfg.logo2Pos === 'l' ? 'on' : '') + '" onclick="rbSetUI(\'logo2Pos\',\'l\')">يسار</button>'
+       + '</div></div>';
+  }
   h += '</div>';
   /* المعاينة */
   h += '<div class="card"><div class="btitle">معاينة الورقة (مقاس A4)</div><div id="rbmsg"></div><div class="rbprev" id="rbprev"></div>';
