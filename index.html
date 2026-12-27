@@ -4861,8 +4861,9 @@ var GOV_MAP = {
   '2': { k:'dl', t:'مرفوع للقضاء مؤجل' }
 };
 var GOV_ORDER = ['up', 'no', 'dl'];
-/* المسميات لسه مش متأكدة من جدول up_to_gov: التاب والشيب مخفيين لحد ما تتأكد */
-var GOV_READY = false;
+/* المسميات متأكدة من جدول up_to_gov في قاعدة البيانات:
+   UP_TO_GOV_code 0 = غير مرفوع للقضاء · 1 = مرفوع للقضاء · 2 = مرفوع للقضاء مؤجل */
+var GOV_READY = true;
 function govCode(s){ return String((s && s.raw && s.raw['up_to_gov'] != null) ? s.raw['up_to_gov'] : '').trim(); }
 function govInfo(s){ var v = govCode(s); return GOV_MAP[v] || null; }
 function govChip(s){
@@ -4873,7 +4874,8 @@ function govChip(s){
   return '<span class="chip gv gv-' + g.k + '">' + esc(g.t) + '</span>';
 }
 function govRows(){
-  return (M.students || []).filter(isOutStu);
+  /* قرار المستخدم 27/12: التاب يعرض طلاب خارج المدارس اللي عليهم متبقي بس */
+  return (M.students || []).filter(function(s){ return isOutStu(s) && s.rest > 0.5; });
 }
 function paneGov(){
   var all = govRows();
@@ -4885,9 +4887,9 @@ function paneGov(){
   var h = '<div class="card">';
   h += '<div class="fh">موقف الرفع إلى القضاء</div>';
   h += '<div class="mt" style="font-size:11.5px;line-height:1.7;margin:0 2px 10px">'
-     + 'يعرض طلاب «خارج المدارس» بس، وموقف كل طالب من عمود <b>up_to_gov</b> في شيت الطلاب. '
+     + 'يعرض طلاب «خارج المدارس» اللي عليهم متبقي، وموقف كل طالب من عمود <b>up_to_gov</b> في شيت الطلاب. '
      + 'الإجمالي ' + all.length + ' ' + stuWord(all.length) + '.</div>';
-  var order = [['up','مرفوع للقضاء'], ['no','غير مرفوع للقضاء'], ['dl','مرفوع للقضاء مؤجل'], ['none','بدون موقف مسجّل']];
+  var order = [['up','مرفوع للقضاء'], ['no','غير مرفوع للقضاء'], ['dl','مرفوع للقضاء مؤجل']];
   order.forEach(function(pair){
     var k = pair[0], lbl = pair[1], list = groups[k];
     var tot = 0;
@@ -4909,6 +4911,14 @@ function paneGov(){
     h += foldHead('gov_' + k, lbl + '<small>' + list.length + ' ' + stuWord(list.length) + ' \u00b7 ' + moneyH(tot) + '</small>');
     h += foldBody('gov_' + k, b);
   });
+  var nn = groups.none;
+  if (nn.length){
+    var ntot = 0;
+    nn.forEach(function(s){ ntot += (s.rest > 0.5 ? s.rest : 0); });
+    h += '<div class="mt" style="margin:10px 2px 2px;font-size:11.5px;line-height:1.7;color:#fde68a">'
+       + 'بدون موقف مسجّل (الخانة فاضية): ' + nn.length + ' ' + stuWord(nn.length) + ' \u00b7 ' + moneyH(ntot)
+       + ' — مش داخلين في الأقسام التلاتة فوق.</div>';
+  }
   h += '</div>';
   return h;
 }
