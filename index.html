@@ -4769,7 +4769,7 @@ function paneTopZero(kind){
     b2 += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '\u2014') + '</div>';
     b2 += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' \u00b7 جوال ' + esc(ph) : '') + '</div>';
     b2 += '<div class="mt">' + r.n + ' ' + stuWord(r.n) + ' \u00b7 المسدَّد ' + moneyH(r.allPaid) + '</div>';
-    b2 += '<div class="gvsons">' + (r.sons || []).map(function(x){ return '<div class="gvson"><div class="gvname">' + esc(x.name) + '</div>' + gvLine(x) + '</div>'; }).join('') + '</div>';
+    b2 += '<div class="gvsons">' + (r.sons || []).map(function(x){ return '<div class="gvson"><div class="gvname' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + stGovLine(x) + '</div>'; }).join('') + '</div>';
     b2 += '</div>';
     b2 += '<div class="amt money">' + moneyH(r.tot) + '</div>';
     var gNoCall = (r.sons || []).some(function(x){ return !allowedContact(x); });
@@ -4895,6 +4895,11 @@ function govChip(s){
 function gvLine(s){
   var c = govChip(s);
   return c ? ('<div class="gvline">' + c + '</div>') : '';
+}
+/* سطر الشيبين مع بعض: موقف الرفع + حالة القيد (للطالب الخارج المدارس) */
+function stGovLine(s){
+  var g = govChip(s) || '', st = isOutStu(s) ? stChip(s) : '';
+  return (g || st) ? ('<div class="gvline">' + g + st + '</div>') : '';
 }
 function govRows(){
   /* قرار المستخدم 27/12: التاب يعرض طلاب خارج المدارس اللي عليهم متبقي بس */
@@ -5112,7 +5117,7 @@ function paneTopGuardian(){
     b += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
     b += '<div class="mt">' + (r.occ ? 'وظيفته: ' + esc(r.occ) + ' · ' : '') + r.n + ' ' + stuWord(r.n) + ' · ' + r.late + ' متأخر</div>';
     var gs = (r.lateList || []).filter(isOutStu);
-    if (gs.length) b += '<div class="gvsons">' + gs.map(function(x){ return '<div class="gvson"><div class="gvname">' + esc(x.name) + '</div>' + gvLine(x) + '</div>'; }).join('') + '</div>';
+    if (gs.length) b += '<div class="gvsons">' + gs.map(function(x){ return '<div class="gvson"><div class="gvname' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + stGovLine(x) + '</div>'; }).join('') + '</div>';
     b += '<div class="nums" style="margin:5px 0 0;gap:12px">';
     b += '<span>إجمالي المستحق <b class="money">' + moneyH(r.req) + '</b></span>';
     b += '<span>إجمالي المسددة <b class="money" style="color:var(--green)">' + moneyH(r.paid) + '</b></span>';
@@ -5248,7 +5253,7 @@ function paneExempt(){
   var b = '<div class="rlist">';
   list.forEach(function(s){
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
@@ -5287,7 +5292,7 @@ function paneEmpKids(){
     var s = x.s, e = x.e;
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += avatarDef(e);
-    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+    b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
   });
@@ -5342,7 +5347,7 @@ function paneStatus(grp){
     /* كل طلاب الحالة، والعدد في الرأس لازم يطابق الصفوف — وزر واتساب بتحية بس على كل صف */
     rows.forEach(function(s2){
       h += '<div class="top-row' + (isOutStu(s2) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
-      h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name) + '</div>';
+      h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name) + '</div>' + gvLine(s2);
       h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + (isOutStu(s2) ? ' · ' + stChip(s2) : '') + '</div></div>';
       h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
       h += waBtnGreet(s2);
@@ -6307,8 +6312,8 @@ function doSearch(v){
   out.forEach(function(it){
     var s = it.s;
     h += '<div class="res" onclick="openStudent(\'' + esc(s.ser) + '\')">';
-    h += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
-    h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (s.state ? ' · ' + (isOutStu(s) ? '<span class="stu-out">' + esc(s.state) + '</span>' : esc(s.state)) : '') + '</div></div>';
+    h += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + stGovLine(s);
+    h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (isOutStu(s) ? '' : (s.state ? ' · ' + esc(s.state) : '')) + '</div></div>';
     h += '<div class="amt money" style="color:' + (s.rest > 0 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</div></div>';
   });
   box.innerHTML = h;
@@ -6669,8 +6674,8 @@ function openClass(school, grade){
   } else {
     h += '<div class="card">';
     list.forEach(function(x){
-      h += '<div class="arow" onclick="openStudent(\'' + esc(x.ser) + '\')">';
-      h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(x.name) + '</div>';
+      h += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
+      h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + stGovLine(x);
       h += '<div class="mt">' + esc(x.klass) + ' · <span class="' + (x.outF ? 'cout' : 'cin') + '">' +
            (x.outF ? 'خارج المدارس' : 'داخل المدارس') + '</span></div></div>';
       h += '<div class="amt money">' + restHtml(x.rest) + '</div>';
