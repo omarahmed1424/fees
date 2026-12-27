@@ -375,8 +375,9 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chip.gv-dl{background:#ea580c;border-color:#9a3412}
   .chip.gv-none{background:#334155;border-color:#1e293b;color:#e2e8f0}
   .gvline{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 1px}
-  .gvsons{margin:4px 0 2px;font-size:11.5px;color:var(--muted);line-height:2.2;overflow-wrap:anywhere}
-  .gvsons .chip.gv{vertical-align:middle}
+  .gvsons{margin:4px 0 2px}
+  .gvsons .gvson{margin:3px 0}
+  .gvsons .gvname{font-size:11.5px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
   .subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 2px 4px;
     padding-top:12px;border-top:1px solid var(--line);font-weight:800;font-size:12.5px;color:var(--ink)}
   .stu-out{color:#facc15 !important}
@@ -4766,7 +4767,7 @@ function paneTopZero(kind){
     b2 += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '\u2014') + '</div>';
     b2 += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' \u00b7 جوال ' + esc(ph) : '') + '</div>';
     b2 += '<div class="mt">' + r.n + ' ' + stuWord(r.n) + ' \u00b7 المسدَّد ' + moneyH(r.allPaid) + '</div>';
-    b2 += '<div class="gvsons">' + (r.sons || []).map(function(x){ return esc(x.name) + ' ' + govChip(x); }).join(' \u00b7 ') + '</div>';
+    b2 += '<div class="gvsons">' + (r.sons || []).map(function(x){ return '<div class="gvson"><div class="gvname">' + esc(x.name) + '</div>' + gvLine(x) + '</div>'; }).join('') + '</div>';
     b2 += '</div>';
     b2 += '<div class="amt money">' + moneyH(r.tot) + '</div>';
     var gNoCall = (r.sons || []).some(function(x){ return !allowedContact(x); });
@@ -5109,7 +5110,7 @@ function paneTopGuardian(){
     b += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
     b += '<div class="mt">' + (r.occ ? 'وظيفته: ' + esc(r.occ) + ' · ' : '') + r.n + ' ' + stuWord(r.n) + ' · ' + r.late + ' متأخر</div>';
     var gs = (r.lateList || []).filter(isOutStu);
-    if (gs.length) b += '<div class="gvsons">' + gs.map(function(x){ return esc(x.name) + ' ' + govChip(x); }).join(' \u00b7 ') + '</div>';
+    if (gs.length) b += '<div class="gvsons">' + gs.map(function(x){ return '<div class="gvson"><div class="gvname">' + esc(x.name) + '</div>' + gvLine(x) + '</div>'; }).join('') + '</div>';
     b += '<div class="nums" style="margin:5px 0 0;gap:12px">';
     b += '<span>إجمالي المستحق <b class="money">' + moneyH(r.req) + '</b></span>';
     b += '<span>إجمالي المسددة <b class="money" style="color:var(--green)">' + moneyH(r.paid) + '</b></span>';
