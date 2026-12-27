@@ -360,6 +360,9 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .load{text-align:center;color:var(--muted);padding:30px 0;font-size:13px}
   .err{background:#2a1414;border:1px solid #5b2020;color:#fca5a5;border-radius:12px;padding:12px;font-size:13px}
   footer{text-align:center;color:#5b6b88;font-size:11px;margin-top:22px}
+  .fnav{display:flex;gap:8px;justify-content:center;margin:0 0 10px}
+  .fnav button{flex:0 1 150px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);
+    background:#16233a;color:#cbd5e1;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .hidden{display:none!important}
   .money{direction:ltr;unicode-bidi:isolate}
   .chip.tel{color:#93c5fd;border-color:#1e3a5f;background:#12243a;text-decoration:none}
@@ -475,8 +478,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .fab.on{display:flex}
   .fab.idle{opacity:0;pointer-events:none}
   .fab svg{width:17px;height:17px;fill:#fff;display:block}
-  #toTop{bottom:70px}
-  #toBot{bottom:26px}
+  /* اتشالوا خلاص: أي عنصر عائم بيغطي خانة أو نص على الموبايل — بدالهم زرّان جوه الفوتر */
+  #toTop,#toBot{display:none !important}
   /* أزرار الهيدر أكبر للمس على الموبايل */
   .hd .iconbtn{padding:9px 12px;min-height:38px;font-size:12.5px}
   /* الهيدر على شاشة الموبايل: العنوان في سطر، والأزرار في سطر تحته بعرض متساوي */
@@ -680,6 +683,10 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   </div>
 
   <footer>
+    <div class="fnav">
+      <button type="button" onclick="scrollTopNow()">\u2191 أعلى الصفحة</button>
+      <button type="button" onclick="scrollBotNow()">\u2193 أسفل الصفحة</button>
+    </div>
     بيانات من قاعدة رسوم المدرسة · تُحدَّث تلقائيًا<br>
     <span style="opacity:.6">بوابة حسابات خاصة — مدارس أجيال الخفجي</span>
   </footer>
@@ -6711,6 +6718,10 @@ load(false);
 .rbseg{display:flex;gap:6px}
 .rbseg button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #24344d;background:#0b1220;color:#cbd5e1;font:inherit;font-size:13px}
 .rbseg button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rbnum{display:flex;gap:8px;align-items:center}
+.rbnum .rbin{flex:1 1 auto;min-width:0;text-align:center;font-size:17px;font-weight:800}
+.rbm{flex:0 0 48px;height:44px;border-radius:10px;border:1px solid #24344d;background:#16233a;
+  color:#e5eefb;font:inherit;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
 .rbcol{display:flex;gap:6px;align-items:center;margin:6px 0}
 .rbcol .n{flex:1;min-width:0}
 .rbwide{padding:8px 10px;border-radius:9px;border:1px solid #24344d;background:#0b1220;color:#cbd5e1;font:inherit;font-size:12px;white-space:nowrap}
@@ -6757,6 +6768,27 @@ function rbSet(k, v){ rbInit(); RB[k] = v; rbSave(); rbRefresh(); }
 function rbSetUI(k, v){ rbInit(); RB[k] = v; rbSave(); setTab('rbld'); }
 function rbSetColW(i, w){ rbInit(); if (RB.cols[i]) RB.cols[i].w = w; rbSave(); setTab('rbld'); }
 function rbSetCol(i, k, v){ rbInit(); if (!RB.cols[i]) return; RB.cols[i][k] = v; rbSave(); rbRefresh(); }
+var RB_COLERR = false;
+function rbColsSoft(v){
+  rbInit();
+  var n = Number(v);
+  if (!isFinite(n)) n = 0;
+  var over = n > 12;
+  n = Math.max(0, Math.min(12, Math.round(n)));
+  RB_COLERR = over;
+  var a = [];
+  for (var i = 0; i < n; i++) a.push(RB.cols[i] || { n: '', w: 1 });
+  RB.cols = a; rbSave(); rbRefresh();
+  var e = document.getElementById('rbcolerr');
+  if (e) e.style.display = over ? '' : 'none';
+  var inp = document.getElementById('rbcolcount');
+  if (inp && over) inp.value = 12;
+}
+function rbColsStep(d){
+  rbInit();
+  rbColsSoft(RB.cols.length + d);
+  setTab('rbld');
+}
 function rbCols(n){
   rbInit();
   n = Math.max(0, Math.min(12, Number(n) || 0));
@@ -7066,12 +7098,14 @@ function paneRbld(){
   h += '<div class="rbrow"><div class="rblbl">سطر المرحلة (يمكن تعديله أو مسحه)</div>'
      + '<input class="rbin" type="text" value="' + esc(cfg.stage) + '" placeholder="مثال: الصف الأول الابتدائي — أو: الإدارة العامة" oninput="rbSetStage(this.value)"></div>';
   /* الأعمدة */
-  h += '<div class="rbrow"><div class="rblbl">عدد الأعمدة بعد «م» و«الاسم»</div>'
-     + '<div class="rbseg">';
-  [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].forEach(function(n){
-    h += '<button class="' + (cfg.cols.length === n ? 'on' : '') + '" onclick="rbCols(' + n + ')">' + n + '</button>';
-  });
-  h += '</div></div>';
+  h += '<div class="rbrow"><div class="rblbl">عدد الأعمدة بعد «م» و«الاسم» (حتى 12)</div>'
+     + '<div class="rbnum">'
+     + '<button type="button" class="rbm" onclick="rbColsStep(-1)" aria-label="أقل">\u2212</button>'
+     + '<input class="rbin" id="rbcolcount" type="number" inputmode="numeric" min="0" max="12" step="1" value="' + cfg.cols.length + '" oninput="rbColsSoft(this.value)" onchange="setTab(\'rbld\')">'
+     + '<button type="button" class="rbm" onclick="rbColsStep(1)" aria-label="أكثر">+</button>'
+     + '</div>'
+     + '<div class="rbmsg err" id="rbcolerr" style="margin-top:6px;' + (RB_COLERR ? '' : 'display:none') + '">الحد الأقصى 12 عمودًا — تم ضبط العدد على 12.</div>'
+     + '</div>';
   if (cfg.cols.length){
     h += '<div class="rbrow"><div class="rblbl">مسمّى كل عمود — و«أوسع» تمنح العمود مساحة أكبر</div>';
     cfg.cols.forEach(function(x, i){
