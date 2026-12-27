@@ -4254,25 +4254,70 @@ function paneCharts(){
      + '</div>';
   h += '</div>';
 
-  /* أ) كل المراحل */
-  h += chBlock('الرسوم المسدَّدة على حسب الشهور', chMonthItems(all), '#2f6fd0');
-  h += chBlock('جملة الرسوم المسدَّدة لجميع المراحل', chStageItems(all), '#22c55e');
-  h += chBlock('جميع الرسوم المسدَّدة على حسب جميع الصفوف', chGradeItems(all), '#38bdf8');
-  h += chBlock('الرسوم المسدَّدة للأعوام السابقة على حسب جميع الصفوف', chGradeItems(prev), '#a16207');
-  h += chBlock('الرسوم المسدَّدة للعام الحالي فقط على حسب جميع الصفوف', chGradeItems(cur), '#2dd4bf');
+  /* أ) الشهور — زي ما هو (قرار المستخدم 27/12: صح) */
+  h += chBlock('الرسوم المسدَّدة على حسب الشهور' + (showStage ? ' — ' + esc(stage) : ''), chMonthItems(showStage ? inStage : all), '#2f6fd0');
 
-  /* ب) المرحلة المحددة */
-  if (!showStage){
-    return h + '<div class="card"><div class="chhead">المرحلة المحددة</div>'
-         + '<div class="mt" style="line-height:1.7">اختر مرحلة من القائمة فوق لعرض رسوماتها الخمسة: الشهور، الجملة، الصفوف، الأعوام السابقة، والعام الحالي.</div></div>';
+  /* ب) المسدَّد مقابل المتبقي — كل صف/مرحلة بمقارنته الخاصة، والنسبة من إجمالي الصف نفسه */
+  h += chCompare('المسدَّد مقابل المتبقي — العام الحالي' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), chCmpRows('cur'));
+  h += chCompare('المسدَّد مقابل المتبقي — العام السابق' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), chCmpRows('prev'));
+  return h;
+}
+
+/* صفوف المقارنة: المرحلة المختارة = صف لكل صف دراسي جواها · «كل المراحل» = صف لكل مرحلة.
+   الأرقام من القاعدة (الرسوم والمسدد المخزّنين) والمتبقي بقاعدة الموقع (مجموع المتبقي الموجب فقط). */
+function chCmpRows(which){
+  var RM = gradeRestMaps();
+  var isCur = (which === 'cur');
+  var stage = chartStageName();
+  var showStage = (CH_STAGE !== 'all');
+  var out = [];
+  var pick = function(g){
+    var rm = RM[String(g.code).trim()] || { cur: 0, prev: 0, both: 0 };
+    return {
+      fees: Number(isCur ? g.curFees : g.prevFees) || 0,
+      paid: Number(isCur ? g.curPaid : g.prevPaid) || 0,
+      rest: isCur ? rm.cur : rm.prev
+    };
+  };
+  if (showStage){
+    (M.grades || []).forEach(function(g){
+      if (String(g.school || '').trim() !== String(stage).trim()) return;
+      var v = pick(g);
+      v.label = g.name;
+      out.push(v);
+    });
+  } else {
+    (M.schools || []).forEach(function(sc){
+      var f = 0, p = 0, r = 0, any = false;
+      (M.grades || []).forEach(function(g){
+        if (String(g.school || '').trim() !== String(sc.name).trim()) return;
+        var v = pick(g);
+        if (v.fees || v.paid || v.rest) any = true;
+        f += v.fees; p += v.paid; r += v.rest;
+      });
+      if (any) out.push({ label: sc.name, fees: f, paid: p, rest: r });
+    });
   }
-  h += '<div class="card"><div class="chhead">المرحلة المحددة: ' + esc(stage || '—') + '</div>'
-     + '<div class="mt" style="line-height:1.7">الرسومات التالية تخص المرحلة المختارة من القائمة فوق.</div></div>';
-  h += chBlock('الرسوم المسدَّدة على حسب الشهر — ' + stage, chMonthItems(inStage), '#2f6fd0');
-  h += chBlock('جميع الرسوم المسدَّدة — ' + stage, [{ label: stage, value: chSumAmt(inStage) }], '#22c55e');
-  h += chBlock('الرسوم المسدَّدة على حسب الصفوف — ' + stage, chGradeItems(inStage), '#38bdf8');
-  h += chBlock('الرسوم المسدَّدة للأعوام السابقة على حسب الصفوف — ' + stage, chGradeItems(prevS), '#a16207');
-  h += chBlock('الرسوم المسدَّدة للعام الحالي فقط على حسب الصفوف — ' + stage, chGradeItems(curS), '#2dd4bf');
+  return out;
+}
+function chCompare(title, rows){
+  if (!rows.length) return '<div class="card"><div class="chhead">' + esc(title) + '</div><div class="empty">لا توجد بيانات.</div></div>';
+  var totF = 0, totP = 0, totR = 0;
+  rows.forEach(function(x){ totF += x.fees; totP += x.paid; totR += x.rest; });
+  var h = '<div class="card"><div class="chhead">' + esc(title) + '</div>';
+  rows.forEach(function(x){
+    var paidPct = x.fees > 0 ? (x.paid / x.fees * 100) : 0;
+    var restPct = x.fees > 0 ? (x.rest / x.fees * 100) : 0;
+    var base = (x.paid + x.rest) > 0 ? (x.paid + x.rest) : 1;
+    var wP = Math.max(0, Math.min(100, Math.round(x.paid / base * 100)));
+    var wR = 100 - wP;
+    h += '<div class="chrow"><div class="chnm">' + esc(x.label) + '</div>'
+       + '<div class="chbar" style="display:flex;overflow:hidden"><i style="width:' + wP + '%;background:#22c55e"></i>'
+       + '<i style="width:' + wR + '%;background:#ef4444"></i></div>'
+       + '<div class="chval"><b class="money">' + moneyH(x.fees) + '</b> <span class="chpct">مسدَّد ' + paidPct.toFixed(1) + '% · متبقي ' + restPct.toFixed(1) + '%</span></div></div>';
+  });
+  h += '<div class="chtot">المطلوب <b>' + moneyH(totF) + '</b> \u00b7 المسدَّد <b>' + moneyH(totP) + '</b> \u00b7 المتبقي <b>' + moneyH(totR) + '</b>'
+     + ' \u00b7 نسبة السداد <b>' + (totF > 0 ? (totP / totF * 100).toFixed(1) : '0.0') + '%</b></div></div>';
   return h;
 }
 
