@@ -497,7 +497,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .ch2top .nm{font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;min-width:0}
   .ch2top .am{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
   .chbar2{display:flex;height:15px;border-radius:99px;overflow:hidden;background:#22304b;margin:8px 0 7px}
-  .chbar2 i{display:block;height:100%}
+  .chbar2 i{display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden}
   .ch2sub{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:11.5px;font-weight:700;line-height:1.6}
   .ch2sub .g{color:#34d399}
   .ch2sub .r{color:#f87171}
@@ -515,6 +515,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chhead{font-weight:800;font-size:12.5px;margin:10px 0 2px}
   .chtot{font-size:11px;color:var(--muted);margin-top:4px}
   .chtot b{color:var(--ink);font-weight:800}
+  .chsplit{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.6}
+  .chsplit b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
   .rcpttbl{display:none;width:100%;border-collapse:collapse;font-size:11px}
   .rcpttbl th,.rcpttbl td{border:1px solid #b9c2d0;padding:5px 6px;text-align:right;white-space:nowrap}
   .rcpttbl th{background:#eef2f8;font-weight:700}
@@ -4197,11 +4199,24 @@ function chBars(items, color, total){
 }
 function chTotal(items){ var t = 0; items.forEach(function(x){ t += x.value; }); return t; }
 function chSumAmt(list){ var t = 0; list.forEach(function(x){ t += (Number(x.amt) || 0); }); return t; }
-function chBlock(title, items, color, extra){
+function chBlock(title, items, color, extra, split){
   var t = chTotal(items);
+  var sp = '';
+  if (split){
+    sp = '<div class="chsplit">منها <b>' + moneyH(split.cur) + '</b> لرسوم السنة الحالية، و<b>' + moneyH(split.prev) + '</b> لسنين سابقة</div>';
+  }
   return '<div class="card"><div class="chhead">' + esc(title) + '</div>'
        + chBars(items, color, t)
-       + '<div class="chtot">الإجمالي <b>' + moneyH(t) + '</b> \u00b7 <span class="chpct">100%</span>' + (extra ? ' \u00b7 ' + extra : '') + '</div></div>';
+       + '<div class="chtot">الإجمالي <b>' + moneyH(t) + '</b> \u00b7 <span class="chpct">100%</span>' + (extra ? ' \u00b7 ' + extra : '') + '</div>' + sp + '</div>';
+}
+/* تفكيك التحصيل: سدادات السنة الحالية مقابل سدادات سنين سابقة — محسوب من نفس صفوف الرسم */
+function chSplit(list){
+  var c = 0, p = 0;
+  (list || []).forEach(function(x){
+    if (PREV_YEARS[String(x.year == null ? '' : x.year).trim()]) p += (Number(x.amt) || 0);
+    else c += (Number(x.amt) || 0);
+  });
+  return { cur: c, prev: p };
 }
 function chMonthItems(list){
   var map = {}, order = [];
@@ -4276,11 +4291,11 @@ function paneCharts(){
 
   /* أ) الشهور — بيتبع الاختيار: مرحلة واحدة مختارة = رسم شهور لها · «كل المراحل» = رسم شهور لكل مرحلة لوحدها */
   if (showStage){
-    h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + esc(stage), chMonthItems(inStage), '#2f6fd0');
+    h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + esc(stage), chMonthItems(inStage), '#2f6fd0', '', chSplit(inStage));
   } else {
     (M.schools || []).forEach(function(sc){
       var stg = all.filter(function(x){ return x.stage === sc.name; });
-      h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + sc.name, chMonthItems(stg), '#2f6fd0');
+      h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + sc.name, chMonthItems(stg), '#2f6fd0', '', chSplit(stg));
     });
   }
 
@@ -4340,10 +4355,10 @@ function chCompare(title, rows){
     var wR = 100 - wP;
     h += '<div class="chrow2"><div class="ch2top"><span class="nm">' + esc(x.label) + '</span>'
        + '<b class="am">' + moneyH(x.fees) + '</b></div>'
-       + '<div class="chbar2"><i style="width:' + wP + '%;background:#22c55e"></i>'
-       + '<i style="width:' + wR + '%;background:#ef4444"></i></div>'
-       + '<div class="ch2sub"><span class="g">مسدَّد ' + moneyH(x.paid) + ' (' + paidPct.toFixed(1) + '%)</span>'
-       + '<span class="r">متبقي ' + moneyH(x.rest) + ' (' + restPct.toFixed(1) + '%)</span></div></div>';
+       + '<div class="chbar2"><i style="width:' + wP + '%;background:#22c55e">' + (wP >= 13 ? paidPct.toFixed(1) + '%' : '') + '</i>'
+       + '<i style="width:' + wR + '%;background:#ef4444">' + (wR >= 13 ? restPct.toFixed(1) + '%' : '') + '</i></div>'
+       + '<div class="ch2sub"><span class="g">مسدَّد ' + moneyH(x.paid) + '</span>'
+       + '<span class="r">متبقي ' + moneyH(x.rest) + '</span></div></div>';
   });
   h += '<div class="chtot">المطلوب <b>' + moneyH(totF) + '</b> \u00b7 المسدَّد <b>' + moneyH(totP) + '</b> \u00b7 المتبقي <b>' + moneyH(totR) + '</b>'
      + ' \u00b7 نسبة السداد <b>' + (totF > 0 ? (totP / totF * 100).toFixed(1) : '0.0') + '%</b></div></div>';
