@@ -170,7 +170,7 @@ function aCountText(rows){
   return nm + ' — ' + rows.length + ' طالب';
 }
 function aList(rows){
-  if (!rows.length) return '<div class="empty">مفيش نتائج.</div>';
+  if (!rows.length) return '<div class="empty">لا توجد نتائج.</div>';
   var h = '<div class="aslist">';
   rows.forEach(function(s){
     var rest = aNum(s.rest);
@@ -203,7 +203,7 @@ function aInner(){
   var m = aModel();
   var h = '';
   if (!m){
-    return '<div class="card"><div class="empty">لسه مفيش بيانات للأكاديمية — بتنزل مع أول رفعة من جهاز المكتب.</div></div>';
+    return '<div class="card"><div class="empty">لا توجد بيانات للأكاديمية بعد — تُحدَّث مع أول رفع من جهاز المكتب.</div></div>';
   }
   var st = m.students;
   var nAll = st.length, nIn = 0, nOut = 0, tRos = 0, tPaid = 0, tRest = 0;
@@ -344,7 +344,7 @@ function aPaneSubs(m){
   var keys = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; });
   var total = 0; keys.forEach(function(k){ total += map[k].amt; });
   var h = '<div class="card"><div class="fh">الاشتراكات — ' + aMoney(total) + ' إجمالي</div>';
-  if (!keys.length) return h + '<div class="empty">مفيش اشتراكات مسجلة.</div></div>';
+  if (!keys.length) return h + '<div class="empty">لا توجد اشتراكات مسجلة.</div></div>';
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(total)) + '</div>';
   keys.forEach(function(k){
     var pc = total > 0 ? (map[k].amt / total * 100).toFixed(1) : '0';
@@ -382,7 +382,7 @@ function aPaneMonths(m){
     if (isFinite(na) && isFinite(nb)) return na - nb;
     return String(a).localeCompare(String(b));
   });
-  if (!keys.length) return '<div class="card"><div class="empty">مفيش شهور مسجلة.</div></div>';
+  if (!keys.length) return '<div class="card"><div class="empty">لا توجد شهور مسجلة.</div></div>';
   var seq = [];
   keys.forEach(function(k){
     var n = parseInt(k, 10);
@@ -422,8 +422,8 @@ function aCompare(seq, byM){
   var d = a - b, dp = b > 0 ? (d / b * 100) : 0;
   var cls = d > 0 ? ' up' : (d < 0 ? ' dn' : '');
   var arrow = d > 0 ? '\u2191' : (d < 0 ? '\u2193' : '\u2194');
-  var h = '<div class="card"><div class="fh">مقارنة بالشهر اللي فات</div><div class="cmp">';
-  h += '<div class="cbox"><div class="ch">' + (prev ? ('شهر ' + prev.m) : 'مفيش شهر قبله') + '</div>' +
+  var h = '<div class="card"><div class="fh">مقارنة بالشهر السابق</div><div class="cmp">';
+  h += '<div class="cbox"><div class="ch">' + (prev ? ('شهر ' + prev.m) : 'لا يوجد شهر سابق') + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + aMoney(b) + '</b></div>' +
        '<div class="cl"><span>عدد العمليات</span><b>' + bn + '</b></div>' +
        '<div class="cl"><span>متوسط العملية</span><b class="money">' + aMoney(bn > 0 ? Math.round(b / bn * 100) / 100 : 0) + '</b></div></div>';
@@ -531,7 +531,7 @@ function aAv(name){
 function aPaneArrears(m){
   var list = (m.students || []).filter(function(s){ return aNum(s.rest) > 0.5; })
     .sort(function(a, b){ return aNum(b.rest) - aNum(a.rest); });
-  if (!list.length) return '<div class="card"><div class="empty">مفيش متأخرات على طلاب الأكاديمية.</div></div>';
+  if (!list.length) return '<div class="card"><div class="empty">لا توجد متأخرات على طلاب الأكاديمية.</div></div>';
   var tot = 0;
   list.forEach(function(s){ tot += aNum(s.rest); });
   var h = '<div class="card"><div class="fh">قائمة المتأخرين — ' + list.length + ' طالب · ' + aMoney(tot) + '</div>';
@@ -593,7 +593,7 @@ function aPaneTrainers(m){
     h += '<div class="card" onclick="aSetTr(\'' + aEsc(c) + '\')" style="cursor:pointer">' +
       '<div class="ashead">' + aAv(nm) +
       '<div class="asnm"><div class="nm">' + aEsc(nm) + '</div>' +
-      '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب · ' + (totT > 0 ? (g.total / totT * 100).toFixed(1) : '0') + '%') : 'مفيش اشتراكات مسجلة') + '</div></div>' +
+      '<div class="meta">' + (g.n ? (g.n + ' عملية · ' + Object.keys(g.who).length + ' طالب · ' + (totT > 0 ? (g.total / totT * 100).toFixed(1) : '0') + '%') : 'لا توجد اشتراكات مسجلة') + '</div></div>' +
       '<div class="asrest ' + (g.total > 0 ? '' : 'g') + '">' + aMoney(g.total) + '</div>' +
       ((typeof waAnchor === 'function') ? waAnchor(aEmpPhone(nm), WA_ACAD) : '') +
       '<span class="pm' + (open ? ' on' : '') + '">' + (open ? '\u2212' : '+') + '</span></div>' +
@@ -602,7 +602,7 @@ function aPaneTrainers(m){
       var lk = Object.keys(g.lines);
       lk.sort(function(a,b){ return g.lines[b].amt - g.lines[a].amt; });
       if (!lk.length){
-        h += '<div class="empty">مفيش اشتراكات مسجلة على المدرب ده.</div>';
+        h += '<div class="empty">لا توجد اشتراكات مسجلة على هذا المدرب.</div>';
       } else {
         h += '<div class="rlist">';
         lk.forEach(function(k){
@@ -653,7 +653,7 @@ function aPanePay(m){
   pay.forEach(function(p){ total += aNum(p.amount); tax += aNum(p.tax); net += aNum(p.net); });
 
   var h = '<div class="card"><div class="fh">أنواع السداد</div>';
-  if (!keys.length) return h + '<div class="empty">مفيش عمليات سداد.</div></div>';
+  if (!keys.length) return h + '<div class="empty">لا توجد عمليات سداد.</div></div>';
   /* نفس شكل المدارس: عمود لكل طريقة سداد + تفصيلة تحته */
   h += '<div class="lg" style="margin:0 0 8px">' + lg('var(--paid)', 'كل عمود = مبلغ مسدَّد', aMoney(total)) + '</div>';
   keys.forEach(function(k){
