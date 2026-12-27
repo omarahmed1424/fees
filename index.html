@@ -4254,8 +4254,15 @@ function paneCharts(){
      + '</div>';
   h += '</div>';
 
-  /* أ) الشهور — زي ما هو (قرار المستخدم 27/12: صح) */
-  h += chBlock('الرسوم المسدَّدة على حسب الشهور' + (showStage ? ' — ' + esc(stage) : ''), chMonthItems(showStage ? inStage : all), '#2f6fd0');
+  /* أ) الشهور — بيتبع الاختيار: مرحلة واحدة مختارة = رسم شهور لها · «كل المراحل» = رسم شهور لكل مرحلة لوحدها */
+  if (showStage){
+    h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + esc(stage), chMonthItems(inStage), '#2f6fd0');
+  } else {
+    (M.schools || []).forEach(function(sc){
+      var stg = all.filter(function(x){ return x.stage === sc.name; });
+      h += chBlock('الرسوم المسدَّدة على حسب الشهور — ' + sc.name, chMonthItems(stg), '#2f6fd0');
+    });
+  }
 
   /* ب) المسدَّد مقابل المتبقي — كل صف/مرحلة بمقارنته الخاصة، والنسبة من إجمالي الصف نفسه */
   h += chCompare('المسدَّد مقابل المتبقي — العام الحالي' + (showStage ? ' — ' + esc(stage) : ' — كل المراحل'), chCmpRows('cur'));
