@@ -493,6 +493,11 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chrow .chbar{flex:1 1 auto;height:10px;background:#22304b;border-radius:99px;overflow:hidden;min-width:40px}
   .chrow .chbar i{display:block;height:100%;border-radius:99px}
   .chrow .chval{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .chpct{font-size:9.5px;font-weight:600;color:var(--muted);margin-inline-start:4px;font-variant-numeric:tabular-nums}
+  .chsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:11px}
+  .chsum > div{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+  .chsum span{color:var(--muted)}
+  .chsum b{font-weight:800;font-variant-numeric:tabular-nums}
   .chhead{font-weight:800;font-size:12.5px;margin:10px 0 2px}
   .chtot{font-size:11px;color:var(--muted);margin-top:4px}
   .chtot b{color:var(--ink);font-weight:800}
@@ -4141,17 +4146,19 @@ function chSum(list, key){
   });
   return order.map(function(k){ return { key: k, value: map[k] }; });
 }
-function chBars(items, color){
+function chBars(items, color, total){
   if (!items.length) return '<div class="empty">لا توجد بيانات.</div>';
   var max = 0;
   items.forEach(function(x){ if (x.value > max) max = x.value; });
   if (max <= 0) max = 1;
+  var tot = (typeof total === 'number' && total > 0) ? total : chTotal(items);
   var h = '';
   items.forEach(function(x){
     var w = Math.max(1, Math.round(x.value / max * 100));
+    var pct = tot > 0 ? (x.value / tot * 100) : 0;
     h += '<div class="chrow"><div class="chnm">' + esc(x.label) + '</div>'
        + '<div class="chbar"><i style="width:' + w + '%;background:' + color + '"></i></div>'
-       + '<div class="chval">' + moneyH(x.value) + '</div></div>';
+       + '<div class="chval">' + moneyH(x.value) + ' <span class="chpct">' + pct.toFixed(1) + '%</span></div></div>';
   });
   return h;
 }
@@ -4160,8 +4167,8 @@ function chSumAmt(list){ var t = 0; list.forEach(function(x){ t += (Number(x.amt
 function chBlock(title, items, color, extra){
   var t = chTotal(items);
   return '<div class="card"><div class="chhead">' + esc(title) + '</div>'
-       + chBars(items, color)
-       + '<div class="chtot">الإجمالي <b>' + moneyH(t) + '</b>' + (extra ? ' \u00b7 ' + extra : '') + '</div></div>';
+       + chBars(items, color, t)
+       + '<div class="chtot">الإجمالي <b>' + moneyH(t) + '</b> \u00b7 <span class="chpct">100%</span>' + (extra ? ' \u00b7 ' + extra : '') + '</div></div>';
 }
 function chMonthItems(list){
   var map = {}, order = [];
@@ -4220,6 +4227,12 @@ function paneCharts(){
   h += '</select>';
   var ledger = chSumAmt(all);
   var homePaid = (M.totals || {}).paid || 0;
+  var TT = M.totals || {};
+  h += '<div class="chsum">'
+     + '<div><span>المطلوب</span><b class="money">' + moneyH(TT.req || 0) + '</b></div>'
+     + '<div><span>المسدَّد</span><b class="money">' + moneyH(TT.paid || 0) + '</b><i class="chpct">' + (TT.ratio || 0) + '%</i></div>'
+     + '<div><span>المتبقي</span><b class="money">' + moneyH(TT.rest || 0) + '</b></div>'
+     + '</div>';
   h += '<div class="mt" style="margin-top:8px;line-height:1.7">إجمالي السندات في السجل <b class="money">' + moneyH(ledger) + '</b> \u00b7 المسدَّد في الرئيسية <b class="money">' + moneyH(homePaid) + '</b>'
      + (Math.abs(homePaid - ledger) > 0.5 ? ' \u00b7 الفرق <b class="money">' + moneyH(Math.abs(homePaid - ledger)) + '</b> لثلاثة طلاب عندهم فرق بين سجل السندات وقيمة المسدَّد المحفوظة (أكوادهم 2561 و3165 و2998)' : '')
      + '</div>';
