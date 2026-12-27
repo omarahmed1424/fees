@@ -2841,7 +2841,8 @@ function todayPaid(){
       if (String(p.date || '').slice(0, 10) === iso){ n++; tot += Number(p.amount) || 0; }
     });
   });
-  return { n: n, tot: tot, iso: iso };
+  var MN = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  return { n: n, tot: tot, iso: iso, human: d.getDate() + ' ' + MN[d.getMonth()] };
 }
 function newStudentsYear(){
   var y = String(new Date().getFullYear());
@@ -2867,7 +2868,7 @@ function ownerBoard(){
      + '<div class="ownkv"><span>نسبة التحصيل</span><b class="money">' + t.ratio + '%</b></div>'
      + '</div>';
   h += '<div class="ownrow"><span class="ownl">تحصيل اليوم</span><b class="money">' + moneyH(tp.tot) + '</b>'
-     + '<span class="ownsub">من ' + tp.n + ' سندًا اليوم</span></div>';
+     + '<span class="ownsub">' + tp.n + ' سندًا · ' + tp.human + '</span></div>';
   if (hasPerm('stages')) h += '<div class="ownrow"><span class="ownl">طلاب جدد هذا العام</span><b>' + ns.n + ' طالبًا</b>'
      + '<span class="ownsub">حسب تاريخ التسجيل ' + ns.y + (ns.none ? ' · ' + ns.none + ' بدون تاريخ تسجيل' : '') + '</span></div>';
   if (hasPerm('late') || hasPerm('guardians')){
