@@ -2810,7 +2810,7 @@ function dataStaleBanner(ts){
   var mins = dataStaleMinutes();
   if (mins <= 120){ if (old) old.remove(); return; }
   var hrs = Math.floor(mins / 60), rem = mins % 60;
-  var txt = 'لا يوجد تغيير جديد في البيانات منذ ' + stamp(M.updated) + ' (منذ ' + hrs + ' ساعة' + (rem ? ' و' + rem + ' دقيقة' : '') + '). إن كنت عدّلت في الأكسس اليوم ولم يظهر التعديل، راجع جهاز المكتب.';
+  var txt = 'الرفع من قاعدة البيانات يعمل، لكن لا توجد بيانات جديدة منذ ' + stamp(M.updated) + ' (منذ ' + hrs + ' ساعة' + (rem ? ' و' + rem + ' دقيقة' : '') + '). إن كنت قد أضفت أو عدّلت في الأكسس ولم يظهر التعديل، راجع جهاز المكتب.';
   if (old){ old.textContent = txt; return; }
   var el = document.createElement('div');
   el.id = 'stalewarn';
@@ -2950,7 +2950,7 @@ function salUpload(){
   var amtRaw = at ? String(at.value || '').trim() : '';
   if (!label){ salMsg('اكتب اسم الشهر أولاً', true); return; }
   var key = salMonthKey(label);
-  if (!key){ salMsg('مش واضح اسم الشهر — اكتب مثل «شهر 9» أو «سبتمبر»', true); return; }
+  if (!key){ salMsg('اسم الشهر غير واضح — اكتب مثل «شهر 9» أو «سبتمبر»', true); return; }
   var amount = Number(amtRaw.replace(/[^0-9.]/g, ''));
   if (!amtRaw || !isFinite(amount) || amount <= 0){ salMsg('اكتب جملة الرواتب كرقم', true); return; }
   if (!SAL_PICK){ salMsg('اختر ملف PDF أولًا', true); return; }
@@ -2992,7 +2992,7 @@ function salUpload(){
 function salNewYear(){
   var a = salAy().split('/');
   var next = a.length === 2 ? (Number(a[0]) + 1) + '/' + (Number(a[1]) + 1) : '';
-  if (!confirm('بدء عام دراسي جديد؟\nالتاب هيبدأ فاضي والإجمالي من صفر، وشهور العام الحالي هتتحول لأرشيف الأعوام السابقة.' + (next ? ('\nالعام الجديد: ' + next) : ''))) return;
+  if (!confirm('بدء عام دراسي جديد؟\nيبدأ التاب فارغًا والإجمالي من صفر، وتُحوَّل شهور العام الحالي إلى أرشيف الأعوام السابقة.' + (next ? ('\nالعام الجديد: ' + next) : ''))) return;
   salPost('k=salnewyear&t=' + encodeURIComponent(TOK), function(o){
     if (o && o.ok) toast('تم بدء العام الدراسي ' + (o.cfg && o.cfg.ay ? o.cfg.ay : ''));
   });
@@ -4931,7 +4931,7 @@ function accItem(key, title, html){
 /* تصدير كارت واحد PDF: نفس بيانات الكارت بس، بترويسة المدرسة واسم التقرير */
 function cardPrint(key){
   var box = document.querySelector('.acc[data-k="' + key + '"] .accb');
-  if (!box){ toast('الكارت مش ظاهر'); return; }
+  if (!box){ toast('الكارت غير ظاهر'); return; }
   var title = ACC_TITLE[key] || '';
   var d = new Date();
   var today = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
