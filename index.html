@@ -6724,6 +6724,15 @@ load(false);
 .rbseg{display:flex;gap:6px}
 .rbseg button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #24344d;background:#0b1220;color:#cbd5e1;font:inherit;font-size:13px}
 .rbseg button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rbacc{border:1px solid #24344d;border-radius:12px;margin:9px 0;overflow:hidden}
+.rbacch{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 12px;background:#16233a;cursor:pointer}
+.rbacch .t{font-size:13.5px;font-weight:800}
+.rbacch .c{font-size:11.5px;color:#93a4bd}
+.rbaccb{padding:8px 12px 12px;background:#0d1526}
+.rbstd{display:flex;gap:9px;align-items:center;padding:8px 2px;border-bottom:1px solid rgba(148,163,184,.12);font-size:13px}
+.rbstd:last-child{border-bottom:0}
+.rbstd input{width:18px;height:18px;flex:0 0 auto}
+.rbstd span{min-width:0;overflow-wrap:anywhere}
 .rbnum{display:flex;gap:8px;align-items:center}
 .rbnum .rbin{flex:1 1 auto;min-width:0;text-align:center;font-size:17px;font-weight:800}
 .rbm{flex:0 0 48px;height:44px;border-radius:10px;border:1px solid #24344d;background:#16233a;
@@ -6747,7 +6756,7 @@ load(false);
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
-var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false,
+var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
                s1r: '', s1n: '', s1p: 'right', s2r: '', s2n: '', s2p: 'left',
                logo: true, date: true, page: true };
 var RB = null, RB_LOGO = null, RB_TPL_NAME = '', RB_TMR = null, RB_STAGE_AUTO = true;
@@ -6760,6 +6769,7 @@ function rbInit(){
   Object.keys(RB_DEF).forEach(function(k){ RB[k] = RB_DEF[k]; });
   if (o) Object.keys(o).forEach(function(k){ if (o[k] !== undefined && o[k] !== null) RB[k] = o[k]; });
   if (!RB.cols || !RB.cols.length) RB.cols = [{ n: '', w: 1 }];
+  RB.unpick = (RB.unpick && typeof RB.unpick === 'object') ? JSON.parse(JSON.stringify(RB.unpick)) : {};
   if (!RB_LOGO){
     RB_LOGO = new Image();
     RB_LOGO.onload = function(){ rbRefresh(); };
@@ -6774,7 +6784,39 @@ function rbSet(k, v){ rbInit(); RB[k] = v; rbSave(); rbRefresh(); }
 function rbSetUI(k, v){ rbInit(); RB[k] = v; rbSave(); setTab('rbld'); }
 function rbSetColW(i, w){ rbInit(); if (RB.cols[i]) RB.cols[i].w = w; rbSave(); setTab('rbld'); }
 function rbSetCol(i, k, v){ rbInit(); if (!RB.cols[i]) return; RB.cols[i][k] = v; rbSave(); rbRefresh(); }
-var RB_COLERR = false;
+var RB_COLERR = false, RB_ACC_OPEN = false;
+/* قائمة طلاب الصف/النطاق المختار — والاختيار بيتخزن كـ «المستبعدين» بس عشان ما يكبرش */
+function rbStudents(){
+  var gs = rbGradeSplit(), out = [], scopeOut = (RB.scope === 'out');
+  (M && M.students ? M.students : []).forEach(function(o){
+    if (gs.school && o.school !== gs.school) return;
+    if (gs.grade && o.grade !== gs.grade) return;
+    if (!!o.outF !== scopeOut) return;
+    out.push({ ser: String(o.ser || o.code || ''), name: String(o.name || '').trim() });
+  });
+  out.sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); });
+  return out;
+}
+function rbPicked(ser){ return !(RB.unpick && RB.unpick[ser]); }
+function rbToggleStudent(ser, on){
+  rbInit();
+  if (!RB.unpick) RB.unpick = {};
+  if (on) delete RB.unpick[ser]; else RB.unpick[ser] = 1;
+  rbSave(); rbCount(); rbRefresh();
+}
+function rbCount(){
+  var list = rbStudents(), n = 0;
+  list.forEach(function(x){ if (rbPicked(x.ser)) n++; });
+  var el = document.getElementById('rbcount');
+  if (el) el.textContent = 'المختار ' + n + ' من ' + list.length;
+}
+function rbPickAll(on){
+  rbInit();
+  if (!RB.unpick) RB.unpick = {};
+  rbStudents().forEach(function(x){ if (on) delete RB.unpick[x.ser]; else RB.unpick[x.ser] = 1; });
+  rbSave(); setTab('rbld');
+}
+function rbAccToggle(){ RB_ACC_OPEN = !RB_ACC_OPEN; setTab('rbld'); }
 function rbColsSoft(v){
   rbInit();
   var n = Number(v);
@@ -6816,15 +6858,8 @@ function rbGradeSplit(){
   return { school: g[0] || '', grade: g[1] || '' };
 }
 function rbNames(cfg){
-  var gs = rbGradeSplit(), out = [];
-  var scopeOut = (cfg.scope === 'out');
-  (M && M.students ? M.students : []).forEach(function(o){
-    if (gs.school && o.school !== gs.school) return;
-    if (gs.grade && o.grade !== gs.grade) return;
-    if (!!o.outF !== scopeOut) return;
-    out.push(String(o.name || '').trim());
-  });
-  out.sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+  var out = [];
+  rbStudents().forEach(function(x){ if (rbPicked(x.ser)) out.push(x.name); });
   return out;
 }
 function rbCalc(cfg){
@@ -6879,6 +6914,8 @@ function rbCalc(cfg){
   var rows = Number(cfg.rows) > 0 ? Number(cfg.rows) : (names.length ? names.length : out.perPage);
   out.rows = Math.max(1, rows);
   out.pages = Math.max(1, Math.ceil(out.rows / out.perPage));
+  if (cfg.fill && !names.length)
+    out.msgs.push({ t: 'info', s: 'لا توجد أسماء مختارة في قائمة الطلاب — الشيت سيخرج بصفوف فاضية بدون أسماء.' });
   if (out.pages > 1)
     out.msgs.push({ t: 'info', s: 'الشيت سيكون في ' + out.pages + ' صفحات، وفي كل صفحة ' + out.perPage + ' صفًا، والعناوين تتكرر في أعلى كل صفحة.' });
   if (!out.fits) out.pages = 0;
@@ -7098,6 +7135,28 @@ function paneRbld(){
      + '<button class="' + (cfg.scope === 'in' ? 'on' : '') + '" onclick="rbSetUI(\'scope\',\'in\')">داخل المدارس</button>'
      + '<button class="' + (cfg.scope === 'out' ? 'on' : '') + '" onclick="rbSetUI(\'scope\',\'out\')">خارج المدارس</button>'
      + '</div></div>';
+  /* تاب الطلاب المقفول: أسماء الصف/النطاق المختار، وكلهم متعلَّمين افتراضيًا */
+  var st = rbStudents(), selN = 0;
+  st.forEach(function(x){ if (rbPicked(x.ser)) selN++; });
+  h += '<div class="rbacc">';
+  h += '<div class="rbacch" onclick="rbAccToggle()"><span class="t">' + (RB_ACC_OPEN ? '\u25be' : '\u25b8') + ' الطلاب</span>'
+     + '<span class="c" id="rbcount">المختار ' + selN + ' من ' + st.length + '</span></div>';
+  if (RB_ACC_OPEN){
+    h += '<div class="rbaccb">';
+    h += '<div class="rbcol"><button type="button" class="rbwide" onclick="rbPickAll(1)">تحديد الكل</button>'
+       + '<button type="button" class="rbwide" onclick="rbPickAll(0)">إلغاء الكل</button></div>';
+    if (!st.length){
+      h += '<div class="mt" style="font-size:12px">لا يوجد طلاب في هذا الصف بهذا النطاق.</div>';
+    } else {
+      st.forEach(function(x){
+        h += '<label class="rbstd"><input type="checkbox"' + (rbPicked(x.ser) ? ' checked' : '')
+           + ' onchange="rbToggleStudent(\'' + esc(x.ser) + '\',this.checked)"><span>' + esc(x.name) + '</span></label>';
+      });
+    }
+    if (!cfg.fill) h += '<div class="mt" style="font-size:11.5px;line-height:1.7">الأسماء تُطبع فقط عند تشغيل «تعبئة أسماء الطلاب تلقائيًا» بالأسفل.</div>';
+    h += '</div>';
+  }
+  h += '</div>';
   /* العنوان وسطر المرحلة */
   h += '<div class="rbrow"><div class="rblbl">عنوان التقرير (يظهر أعلى الشيت)</div>'
      + '<input class="rbin" type="text" value="' + esc(cfg.title) + '" placeholder="مثال: كشف متابعة الطلاب" oninput="rbSetTitle(this.value)"></div>';
