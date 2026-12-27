@@ -4201,7 +4201,8 @@ function chStageItems(list){
 }
 function paneCharts(){
   var all = chartLedger();
-  var stage = chartStageName();
+  var showStage = (CH_STAGE !== 'all');
+  var stage = showStage ? chartStageName() : '';
   var inStage = all.filter(function(x){ return x.stage === stage; });
   var prev = all.filter(function(x){ return PREV_YEARS[String(x.year).trim()]; });
   var cur = all.filter(function(x){ return !PREV_YEARS[String(x.year).trim()]; });
@@ -4212,9 +4213,9 @@ function paneCharts(){
   h += '<div class="btitle">رسومات بيانية</div>';
   h += '<div class="mt" style="margin:6px 0 4px">المرحلة / المدرسة</div>';
   h += '<select id="chstage" onchange="setChartStage(this.value)" style="width:100%;padding:9px 10px;border-radius:10px;background:#16233b;color:#e8eefb;border:1px solid var(--line);font-size:13px">';
-  h += '<option value="all">كل المراحل</option>';
+  h += '<option value="all"' + (!showStage ? ' selected' : '') + '>كل المراحل</option>';
   (M.schools || []).forEach(function(sc){
-    h += '<option value="' + esc(sc.name) + '"' + (sc.name === stage ? ' selected' : '') + '>' + esc(sc.name) + '</option>';
+    h += '<option value="' + esc(sc.name) + '"' + (showStage && sc.name === stage ? ' selected' : '') + '>' + esc(sc.name) + '</option>';
   });
   h += '</select>';
   var ledger = chSumAmt(all);
@@ -4232,6 +4233,10 @@ function paneCharts(){
   h += chBlock('الرسوم المسدَّدة للعام الحالي فقط على حسب جميع الصفوف', chGradeItems(cur), '#2dd4bf');
 
   /* ب) المرحلة المحددة */
+  if (!showStage){
+    return h + '<div class="card"><div class="chhead">المرحلة المحددة</div>'
+         + '<div class="mt" style="line-height:1.7">اختر مرحلة من القائمة فوق لعرض رسوماتها الخمسة: الشهور، الجملة، الصفوف، الأعوام السابقة، والعام الحالي.</div></div>';
+  }
   h += '<div class="card"><div class="chhead">المرحلة المحددة: ' + esc(stage || '—') + '</div>'
      + '<div class="mt" style="line-height:1.7">الرسومات التالية تخص المرحلة المختارة من القائمة فوق.</div></div>';
   h += chBlock('الرسوم المسدَّدة على حسب الشهر — ' + stage, chMonthItems(inStage), '#2f6fd0');
