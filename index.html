@@ -1075,7 +1075,7 @@ function toast(msg, el){
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
-  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات']];
+  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة']];
 var SRV_PERMS = [];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
 
@@ -1348,7 +1348,7 @@ function hasPerm(k){
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget' };
+                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
@@ -2686,7 +2686,7 @@ function tabLabel(){
   }
   var sm = { schools: 'المراحل الدراسية', top: 'قوائم المتأخرين', gtop: 'قوائم المتأخرين', in: 'طلاب داخل المدارس',
              out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
-             recent: 'آخر عمليات سداد الرسوم', rcpt: 'بحث برقم السند', charts: 'الرسومات البيانية', reports: 'التقارير' };
+             recent: 'آخر عمليات سداد الرسوم', rcpt: 'بحث برقم السند', charts: 'الرسومات البيانية', reports: 'التقارير', rbld: 'بناء تقرير/شيت' };
   var base = 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
   if (TAB === 'rcpt' && RCPT_GO && rcptRangeText()) base += ' — ' + rcptRangeText();
   if ((TAB === 'top' || TAB === 'gtop') && TOP_SUB === 'a' && amtVal()){
@@ -2837,6 +2837,7 @@ function renderDash(){
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
   if (hasPerm('receipt')) h += '<div class="tab ' + (TAB==='rcpt'?'on':'') + '" onclick="setTab(\'rcpt\')"><img class="tbic" src="school-logo.png" alt="">بحث برقم السند</div>';
   if (hasPerm('charts')) h += '<div class="tab ' + (TAB==='charts'?'on':'') + '" onclick="setTab(\'charts\')"><img class="tbic" src="school-logo.png" alt="">رسومات بيانية</div>';
+  if (hasPerm('rbld')) h += '<div class="tab ' + (TAB==='rbld'?'on':'') + '" onclick="setTab(\'rbld\')"><img class="tbic" src="school-logo.png" alt="">بناء تقرير/شيت</div>';
   if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
   if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
   if (isOwner()) h += '<div class="tab ' + (TAB==='set'?'on':'') + '" onclick="setTab(\'set\')"><img class="tbic" src="school-logo.png" alt="">إعدادات الموقع</div>';
@@ -2908,6 +2909,7 @@ function renderPane(){
   else if (TAB === 'rcpt') p.innerHTML = paneRcpt();
   else if (TAB === 'charts') p.innerHTML = paneCharts();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
+  else if (TAB === 'rbld' && hasPerm('rbld')) p.innerHTML = paneRbld();
   else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
   else if (TAB === 'set') p.innerHTML = paneSettings();
   else p.innerHTML = '';
@@ -6663,6 +6665,450 @@ load(false);
 <div id="toBot" class="fab" onclick="scrollBotNow()" role="button" aria-label="أسفل الصفحة">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-7-7h4.3V5.4h5.4V13H19z"/></svg>
 </div>
+<style>
+.rbrow{margin:9px 0}
+.rblbl{font-size:12px;color:#93a4bd;margin-bottom:5px}
+.rbin{width:100%;box-sizing:border-box;background:#0b1220;border:1px solid #24344d;color:#e5eefb;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}
+.rbseg{display:flex;gap:6px}
+.rbseg button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #24344d;background:#0b1220;color:#cbd5e1;font:inherit;font-size:13px}
+.rbseg button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rbcol{display:flex;gap:6px;align-items:center;margin:6px 0}
+.rbcol .n{flex:1;min-width:0}
+.rbwide{padding:8px 10px;border-radius:9px;border:1px solid #24344d;background:#0b1220;color:#cbd5e1;font:inherit;font-size:12px;white-space:nowrap}
+.rbwide.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.rbprev{background:#fff;border-radius:8px;overflow:hidden;margin:8px 0}
+.rbprev canvas{width:100%;display:block}
+.rbmsg{font-size:12.5px;line-height:1.75;border-radius:10px;padding:9px 11px;margin:9px 0}
+.rbmsg.err{background:#3b1414;color:#fecaca;border:1px solid #7f1d1d}
+.rbmsg.ok{background:#0d2a1a;color:#bbf7d0;border:1px solid #14532d}
+.rbmsg.info{background:#0b1f33;color:#bae6fd;border:1px solid #0c4a6e}
+.rbbtns{display:flex;gap:8px;margin:10px 0}
+.rbbtns button{flex:1;padding:11px 8px;border-radius:11px;border:0;font:inherit;font-size:14px;font-weight:700;background:#2563eb;color:#fff}
+.rbbtns button.gh{background:#16233a;color:#cbd5e1;border:1px solid #24344d}
+.rbbtns button[disabled]{opacity:.45}
+</style>
+<script>
+/* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
+var RB_MM = 96 / 25.4;
+var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
+var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false,
+               s1r: '', s1n: '', s1p: 'right', s2r: '', s2n: '', s2p: 'left',
+               logo: true, date: true, page: true };
+var RB = null, RB_LOGO = null, RB_TPL_NAME = '', RB_TMR = null, RB_STAGE_AUTO = true;
+
+function rbInit(){
+  if (RB) return RB;
+  var o = null;
+  try { o = JSON.parse(localStorage.getItem('fees_rbld_cfg') || 'null'); } catch(e) { o = null; }
+  RB = {};
+  Object.keys(RB_DEF).forEach(function(k){ RB[k] = RB_DEF[k]; });
+  if (o) Object.keys(o).forEach(function(k){ if (o[k] !== undefined && o[k] !== null) RB[k] = o[k]; });
+  if (!RB.cols || !RB.cols.length) RB.cols = [{ n: '', w: 1 }];
+  if (!RB_LOGO){
+    RB_LOGO = new Image();
+    RB_LOGO.onload = function(){ rbRefresh(); };
+    RB_LOGO.src = 'school-logo.png';
+  }
+  return RB;
+}
+function rbSave(){
+  try { localStorage.setItem('fees_rbld_cfg', JSON.stringify(RB)); } catch(e) {}
+}
+function rbSet(k, v){ rbInit(); RB[k] = v; rbSave(); rbRefresh(); }
+function rbSetUI(k, v){ rbInit(); RB[k] = v; rbSave(); setTab('rbld'); }
+function rbSetColW(i, w){ rbInit(); if (RB.cols[i]) RB.cols[i].w = w; rbSave(); setTab('rbld'); }
+function rbSetCol(i, k, v){ rbInit(); if (!RB.cols[i]) return; RB.cols[i][k] = v; rbSave(); rbRefresh(); }
+function rbCols(n){
+  rbInit();
+  n = Math.max(0, Math.min(12, Number(n) || 0));
+  var a = [];
+  for (var i = 0; i < n; i++) a.push(RB.cols[i] || { n: '', w: 1 });
+  RB.cols = a; rbSave(); rbRefresh();
+}
+function rbSig(i, k, v){
+  rbInit();
+  var key = (i === 1 ? 's1' : 's2') + k;
+  RB[key] = v; rbSave(); rbRefresh();
+}
+function rbMeas(){
+  if (!rbMeas.cv) rbMeas.cv = document.createElement('canvas');
+  return rbMeas.cv.getContext('2d');
+}
+function rbGradeSplit(){
+  var g = String(RB.grade || '').split('|');
+  return { school: g[0] || '', grade: g[1] || '' };
+}
+function rbNames(cfg){
+  var gs = rbGradeSplit(), out = [];
+  var scopeOut = (cfg.scope === 'out');
+  (M && M.students ? M.students : []).forEach(function(o){
+    if (gs.school && o.school !== gs.school) return;
+    if (gs.grade && o.grade !== gs.grade) return;
+    if (!!o.outF !== scopeOut) return;
+    out.push(String(o.name || '').trim());
+  });
+  out.sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+  return out;
+}
+function rbCalc(cfg){
+  var land = (cfg.orient === 'l');
+  var pg = land ? { w: 297 * RB_MM, h: 210 * RB_MM } : { w: 210 * RB_MM, h: 297 * RB_MM };
+  var mx = 12 * RB_MM, mt = 12 * RB_MM, mb = 10 * RB_MM;
+  var avail = pg.w - 2 * mx;
+  var c = rbMeas();
+  var out = { pg: pg, mx: mx, mt: mt, mb: mb, avail: avail, msgs: [], fits: true, cols: [] };
+  c.font = 'bold 13px ' + RB_FONT;
+  var idxW = Math.max(11 * RB_MM, c.measureText('م').width + 6 * RB_MM);
+  var nameW = Math.max(34 * RB_MM, c.measureText('الاسم').width + 7 * RB_MM);
+  var mins = (cfg.cols || []).map(function(x){
+    var t = String(x.n || '').trim() || '—';
+    return Math.max(18 * RB_MM, c.measureText(t).width + 7 * RB_MM);
+  });
+  var need = idxW + nameW;
+  mins.forEach(function(m){ need += m; });
+  var sumMin = 0; mins.forEach(function(m){ sumMin += m; });
+  var left = avail - idxW - nameW;
+  if (mins.length && sumMin > left + 0.5){
+    out.fits = false;
+    var def = (need - avail) / RB_MM;
+    out.msgs.push({ t: 'err', s: 'المساحة الباقية غير كافية لبناء الشيت: الأعمدة المطلوبة تحتاج ' +
+      (need / RB_MM).toFixed(0) + ' مم والعرض المتاح على الورقة ' + (avail / RB_MM).toFixed(0) + ' مم، والناقص ' +
+      def.toFixed(0) + ' مم. الحل: قلّل عدد الأعمدة أو قصّر عناوينها، أو اختر اتجاه الورقة أفقيًا.' });
+    out.widths = mins;
+    out.nameW = nameW; out.idxW = idxW;
+  } else if (!mins.length){
+    out.nameW = avail - idxW; out.idxW = idxW; out.widths = [];
+  } else {
+    var wsum = 0;
+    (cfg.cols || []).forEach(function(x, i){ wsum += mins[i] * (Number(x.w) || 1); });
+    var scale = wsum > 0 ? left / wsum : 1;
+    out.widths = mins.map(function(m, i){ return m * (Number(cfg.cols[i].w) || 1) * scale; });
+    out.nameW = nameW; out.idxW = idxW;
+  }
+  /* تحقق من نصوص الهيدر */
+  c.font = 'bold 17px ' + RB_FONT;
+  if (cfg.title && c.measureText(cfg.title).width > avail - 4 * RB_MM)
+    out.msgs.push({ t: 'err', s: 'عنوان التقرير أطول من عرض الورقة (' + (avail / RB_MM).toFixed(0) + ' مم). قصّر العنوان أو اختر اتجاه أفقي.' });
+  c.font = '14px ' + RB_FONT;
+  if (cfg.stage && c.measureText(cfg.stage).width > avail - 4 * RB_MM)
+    out.msgs.push({ t: 'err', s: 'سطر المرحلة أطول من عرض الورقة. قصّره أو اختر اتجاه أفقي.' });
+  /* الصفوف */
+  var headH = 28 * RB_MM, thH = 10 * RB_MM, footH = 26 * RB_MM, rowH = 9.5 * RB_MM;
+  var usableH = pg.h - mt - mb - headH - thH - footH;
+  out.rowH = rowH; out.thH = thH; out.headH = headH;
+  out.perPage = Math.max(1, Math.floor(usableH / rowH));
+  var names = cfg.fill ? rbNames(cfg) : [];
+  out.names = names;
+  var rows = Number(cfg.rows) > 0 ? Number(cfg.rows) : (names.length ? names.length : out.perPage);
+  out.rows = Math.max(1, rows);
+  out.pages = Math.max(1, Math.ceil(out.rows / out.perPage));
+  if (out.pages > 1)
+    out.msgs.push({ t: 'info', s: 'الشيت سيكون في ' + out.pages + ' صفحات، وفي كل صفحة ' + out.perPage + ' صفًا، والعناوين تتكرر في أعلى كل صفحة.' });
+  if (!out.fits) out.pages = 0;
+  return out;
+}
+function rbDrawPage(cfg, calc, pi, scale){
+  var W = calc.pg.w, H = calc.pg.h;
+  var cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  var c = cv.getContext('2d');
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#111';
+  c.textAlign = 'center';
+  if ('direction' in c) c.direction = 'rtl';
+  var top = calc.mt;
+  if (cfg.logo && RB_LOGO && RB_LOGO.complete && RB_LOGO.naturalWidth){
+    var lh = 16 * RB_MM, lw = lh * (RB_LOGO.naturalWidth / RB_LOGO.naturalHeight);
+    c.drawImage(RB_LOGO, W - calc.mx - lw, top, lw, lh);
+  }
+  c.font = 'bold 21px ' + RB_FONT;
+  c.fillText((SITE && SITE.school) || 'مدارس أجيال الخفجي الأهلية', W / 2, top + 7 * RB_MM);
+  if (cfg.title){ c.font = 'bold 17px ' + RB_FONT; c.fillText(cfg.title, W / 2, top + 14 * RB_MM); }
+  if (cfg.stage){ c.font = '14px ' + RB_FONT; c.fillText(cfg.stage, W / 2, top + 20.5 * RB_MM); }
+  c.strokeStyle = '#111'; c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(calc.mx, top + 24 * RB_MM); c.lineTo(W - calc.mx, top + 24 * RB_MM); c.stroke();
+
+  /* الجدول من اليمين لليسار: م · الاسم · الأعمدة المخصصة */
+  var widths = [calc.idxW, calc.nameW].concat(calc.widths || []);
+  var labels = ['م', 'الاسم'].concat((cfg.cols || []).map(function(x){ return String(x.n || '').trim(); }));
+  var xr = W - calc.mx, xs = [];
+  widths.forEach(function(w){ xs.push({ r: xr, l: xr - w, w: w }); xr -= w; });
+  var ty = top + calc.headH;
+  c.lineWidth = 1;
+  var y = ty;
+  /* رأس الجدول */
+  c.fillStyle = '#f2f4f7'; c.fillRect(calc.mx, ty, W - 2 * calc.mx, calc.thH); c.fillStyle = '#111';
+  c.font = 'bold 13px ' + RB_FONT;
+  xs.forEach(function(x, i){
+    c.strokeRect(x.l, ty, x.w, calc.thH);
+    var t = labels[i] || '';
+    if (t) c.fillText(t, (x.l + x.r) / 2, ty + calc.thH / 2 + 4.6);
+  });
+  y = ty + calc.thH;
+  /* الصفوف */
+  c.font = '13px ' + RB_FONT;
+  var start = pi * calc.perPage, end = Math.min(calc.rows, start + calc.perPage);
+  for (var gi = start; gi < end; gi++){
+    xs.forEach(function(x, i){
+      c.strokeRect(x.l, y, x.w, calc.rowH);
+      var t = '';
+      if (i === 0) t = String(gi + 1);
+      else if (i === 1) t = calc.names[gi] || '';
+      if (t) c.fillText(t, (x.l + x.r) / 2, y + calc.rowH / 2 + 4.6);
+    });
+    y += calc.rowH;
+  }
+  /* إقفال الجدول لو الصفحة الأخيرة أقل من سعة الصفحة */
+  if (end < calc.rows || end === start){
+    /* سطر فاضي واحد على الأقل */
+    xs.forEach(function(x){ c.strokeRect(x.l, y, x.w, calc.rowH); });
+    y += calc.rowH;
+  }
+  c.strokeRect(calc.mx, ty, W - 2 * calc.mx, y - ty);
+
+  /* التذييل: توقيعان + التاريخ + رقم الصفحة */
+  var fy = H - calc.mb - 24 * RB_MM;
+  var half = (W - 2 * calc.mx) / 2;
+  [{ r: cfg.s1r, n: cfg.s1n, p: cfg.s1p }, { r: cfg.s2r, n: cfg.s2n, p: cfg.s2p }].forEach(function(s){
+    if (!String(s.r || '').trim() && !String(s.n || '').trim()) return;
+    var cx = (s.p === 'right') ? (W - calc.mx - half / 2) : (calc.mx + half / 2);
+    c.textAlign = 'center';
+    c.font = '13px ' + RB_FONT;
+    if (s.r) c.fillText(s.r, cx, fy);
+    c.beginPath(); c.moveTo(cx - half * 0.34, fy + 9 * RB_MM); c.lineTo(cx + half * 0.34, fy + 9 * RB_MM); c.stroke();
+    if (s.n) c.fillText(s.n, cx, fy + 13.5 * RB_MM);
+  });
+  var by = H - calc.mb - 3.5 * RB_MM;
+  c.font = '12px ' + RB_FONT;
+  if (cfg.date){ c.textAlign = 'right'; c.fillText('التاريخ: ...... / ...... / ...... هـ', W - calc.mx, by); }
+  if (cfg.page){ c.textAlign = 'left'; c.fillText('صفحة ' + (pi + 1) + ' من ' + calc.pages, calc.mx, by); }
+  c.textAlign = 'center';
+  return cv;
+}
+function rbPages(cfg, scale){
+  var calc = rbCalc(cfg), out = [];
+  if (!calc.fits || !calc.pages) return { calc: calc, pages: [] };
+  for (var i = 0; i < calc.pages; i++) out.push(rbDrawPage(cfg, calc, i, scale));
+  return { calc: calc, pages: out };
+}
+function rbRefresh(){
+  if (RB_TMR) clearTimeout(RB_TMR);
+  RB_TMR = setTimeout(rbPaint, 160);
+}
+function rbPaint(){
+  rbInit();
+  var box = document.getElementById('rbprev'), msg = document.getElementById('rbmsg');
+  if (!box) return;
+  var r = rbPages(RB, 1.35);
+  box.innerHTML = '';
+  r.pages.forEach(function(cv){ box.appendChild(cv); });
+  var m = '';
+  var errs = r.calc.msgs.filter(function(x){ return x.t === 'err'; });
+  if (!String(RB.title || '').trim()) m += '<div class="rbmsg err">اكتب عنوان التقرير أولًا — هو اللي يظهر أعلى الشيت.</div>';
+  errs.forEach(function(x){ m += '<div class="rbmsg err">' + esc(x.s) + '</div>'; });
+  r.calc.msgs.filter(function(x){ return x.t === 'info'; }).forEach(function(x){ m += '<div class="rbmsg info">' + esc(x.s) + '</div>'; });
+  if (!errs.length && String(RB.title || '').trim())
+    m += '<div class="rbmsg ok">الورقة جاهزة: ' + (RB.orient === 'l' ? 'A4 أفقي' : 'A4 عمودي') + ' · ' +
+         (RB.cols || []).length + ' أعمدة إضافية — ' + r.calc.rows + ' صفًا · ' + r.calc.pages + ' صفحة.</div>';
+  if (msg) msg.innerHTML = m;
+  var b = document.getElementById('rbpdfbtn');
+  if (b) b.disabled = !(r.pages.length && String(RB.title || '').trim() && !errs.length);
+}
+function rbPdfFrom(cvs, pw, ph){
+  var enc = [];
+  for (var i = 0; i < cvs.length; i++){
+    var d = cvs[i].toDataURL('image/jpeg', 0.92).split(',')[1];
+    var bin = atob(d), n = bin.length, u = new Uint8Array(n);
+    for (var j = 0; j < n; j++) u[j] = bin.charCodeAt(j);
+    enc.push(u);
+  }
+  var parts = [], len = 0;
+  function push(x){
+    if (typeof x === 'string'){
+      var b = new Uint8Array(x.length);
+      for (var k = 0; k < x.length; k++) b[k] = x.charCodeAt(k) & 255;
+      x = b;
+    }
+    parts.push(x); len += x.length;
+  }
+  var off = {}, kids = [];
+  for (var i = 0; i < cvs.length; i++) kids.push((3 + i * 3) + ' 0 R');
+  push('%PDF-1.4\n');
+  off[1] = len; push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  off[2] = len; push('2 0 obj\n<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + cvs.length + ' >>\nendobj\n');
+  for (var i = 0; i < cvs.length; i++){
+    var po = 3 + i * 3, co = po + 1, io = po + 2;
+    off[po] = len;
+    push(po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 ' + io + ' 0 R >> >> /Contents ' + co + ' 0 R >>\nendobj\n');
+    var cs = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
+    off[co] = len; push(co + ' 0 obj\n<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream\nendobj\n');
+    off[io] = len;
+    push(io + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + cvs[i].width + ' /Height ' + cvs[i].height +
+         ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + enc[i].length + ' >>\nstream\n');
+    push(enc[i]);
+    push('\nendstream\nendobj\n');
+  }
+  var maxObj = 2 + cvs.length * 3, xref = len;
+  var s = 'xref\n0 ' + (maxObj + 1) + '\n0000000000 65535 f \n';
+  for (var i = 1; i <= maxObj; i++) s += ('0000000000' + off[i]).slice(-10) + ' 00000 n \n';
+  push(s);
+  push('trailer\n<< /Size ' + (maxObj + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  var total = 0;
+  parts.forEach(function(p){ total += p.length; });
+  var out = new Uint8Array(total), pos = 0;
+  parts.forEach(function(p){ out.set(p, pos); pos += p.length; });
+  return new Blob([out], { type: 'application/pdf' });
+}
+function rbExport(){
+  rbInit();
+  var r = rbPages(RB, 2.6);
+  var errs = r.calc.msgs.filter(function(x){ return x.t === 'err'; });
+  if (!r.pages.length || errs.length || !String(RB.title || '').trim()){ rbPaint(); return; }
+  var land = (RB.orient === 'l');
+  var blob = rbPdfFrom(r.pages, land ? 841.89 : 595.28, land ? 595.28 : 841.89);
+  var name = String(RB.title || 'شيت').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'شيت';
+  var u = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = u; a.download = name + '.pdf'; a.target = '_blank';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ try { URL.revokeObjectURL(u); } catch(e) {} }, 20000);
+  toast('تم تنزيل ملف PDF');
+}
+function rbTpls(){
+  try { return JSON.parse(localStorage.getItem('fees_rbld_tpls') || '{}') || {}; } catch(e) { return {}; }
+}
+function rbTplSave(){
+  rbInit();
+  var n = String(RB_TPL_NAME || '').trim();
+  if (!n){ toast('اكتب اسم القالب أولًا'); return; }
+  var o = rbTpls(); o[n] = JSON.parse(JSON.stringify(RB));
+  try { localStorage.setItem('fees_rbld_tpls', JSON.stringify(o)); } catch(e) { toast('تعذّر حفظ القالب'); return; }
+  toast('تم حفظ القالب: ' + n);
+  setTab('rbld');
+}
+function rbTplLoad(n){
+  var o = rbTpls();
+  if (!o[n]) return;
+  RB = JSON.parse(JSON.stringify(o[n]));
+  Object.keys(RB_DEF).forEach(function(k){ if (RB[k] === undefined) RB[k] = RB_DEF[k]; });
+  rbSave(); setTab('rbld');
+}
+function rbTplDel(n){
+  var o = rbTpls(); delete o[n];
+  try { localStorage.setItem('fees_rbld_tpls', JSON.stringify(o)); } catch(e) {}
+  setTab('rbld');
+}
+function rbTplName(v){ RB_TPL_NAME = v; }
+function paneRbld(){
+  rbInit();
+  var cfg = RB;
+  var h = '<div class="card">';
+  h += '<div class="btitle">بناء تقرير / شيت للطباعة</div>';
+  /* الصف */
+  var opts = '<option value="">— اختر الصف —</option>';
+  ((M && M.schools) || []).forEach(function(sc){
+    opts += '<optgroup label="' + esc(sc.name) + '">';
+    (sc.grades || []).forEach(function(g){
+      var v = sc.name + '|' + g.name;
+      opts += '<option value="' + esc(v) + '"' + (cfg.grade === v ? ' selected' : '') + '>' + esc(g.name) + '</option>';
+    });
+    opts += '</optgroup>';
+  });
+  h += '<div class="rbrow"><div class="rblbl">الصف</div><select class="rbin" onchange="rbSetGrade(this.value)">' + opts + '</select></div>';
+  /* النطاق */
+  h += '<div class="rbrow"><div class="rblbl">النطاق</div><div class="rbseg">'
+     + '<button class="' + (cfg.scope === 'in' ? 'on' : '') + '" onclick="rbSetUI(\'scope\',\'in\')">داخل المدارس</button>'
+     + '<button class="' + (cfg.scope === 'out' ? 'on' : '') + '" onclick="rbSetUI(\'scope\',\'out\')">خارج المدارس</button>'
+     + '</div></div>';
+  /* العنوان وسطر المرحلة */
+  h += '<div class="rbrow"><div class="rblbl">عنوان التقرير (يظهر أعلى الشيت)</div>'
+     + '<input class="rbin" type="text" value="' + esc(cfg.title) + '" placeholder="مثال: كشف متابعة الطلاب" oninput="rbSetTitle(this.value)"></div>';
+  h += '<div class="rbrow"><div class="rblbl">سطر المرحلة (يمكن تعديله أو مسحه)</div>'
+     + '<input class="rbin" type="text" value="' + esc(cfg.stage) + '" placeholder="مثال: الصف الأول الابتدائي — أو: الإدارة العامة" oninput="rbSetStage(this.value)"></div>';
+  /* الأعمدة */
+  h += '<div class="rbrow"><div class="rblbl">عدد الأعمدة بعد «م» و«الاسم»</div>'
+     + '<div class="rbseg">';
+  [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].forEach(function(n){
+    h += '<button class="' + (cfg.cols.length === n ? 'on' : '') + '" onclick="rbCols(' + n + ')">' + n + '</button>';
+  });
+  h += '</div></div>';
+  if (cfg.cols.length){
+    h += '<div class="rbrow"><div class="rblbl">مسمّى كل عمود — و«أوسع» تمنح العمود مساحة أكبر</div>';
+    cfg.cols.forEach(function(x, i){
+      h += '<div class="rbcol"><span style="width:16px;font-size:12px;color:#93a4bd">' + (i + 1) + '</span>'
+         + '<input class="rbin n" type="text" value="' + esc(x.n) + '" placeholder="مسمّى العمود" oninput="rbSetCol(' + i + ',\'n\',this.value)">'
+         + '<button class="rbwide' + (Number(x.w) > 1 ? ' on' : '') + '" onclick="rbSetColW(' + i + ',' + (Number(x.w) > 1 ? 1 : 2) + ')">أوسع</button>'
+         + '</div>';
+    });
+    h += '</div>';
+  }
+  /* الاتجاه والصفوف */
+  h += '<div class="rbrow"><div class="rblbl">اتجاه الورقة</div><div class="rbseg">'
+     + '<button class="' + (cfg.orient === 'p' ? 'on' : '') + '" onclick="rbSetUI(\'orient\',\'p\')">عمودي</button>'
+     + '<button class="' + (cfg.orient === 'l' ? 'on' : '') + '" onclick="rbSetUI(\'orient\',\'l\')">أفقي</button>'
+     + '</div></div>';
+  h += '<div class="rbrow"><div class="rblbl">عدد الصفوف (0 = حسب سعة الصفحة)</div>'
+     + '<input class="rbin" type="number" inputmode="numeric" min="0" max="400" value="' + Number(cfg.rows || 0) + '" oninput="rbSetRows(this.value)"></div>';
+  h += '<div class="rbrow"><label style="display:flex;gap:8px;align-items:center;font-size:13.5px">'
+     + '<input type="checkbox"' + (cfg.fill ? ' checked' : '') + ' onchange="rbSetUI(\'fill\',this.checked)"> تعبئة أسماء الطلاب تلقائيًا (الافتراضي: الشيت فاضي)</label></div>';
+  /* التذييل */
+  h += '<div class="rbrow"><div class="rblbl">التوقيع الأول</div><div class="rbcol">'
+     + '<input class="rbin n" type="text" value="' + esc(cfg.s1r) + '" placeholder="الصفة" oninput="rbSig(1,\'r\',this.value)">'
+     + '<input class="rbin n" type="text" value="' + esc(cfg.s1n) + '" placeholder="الاسم" oninput="rbSig(1,\'n\',this.value)">'
+     + '<select class="rbin" style="width:92px" onchange="rbSig(1,\'p\',this.value)">'
+     + '<option value="right"' + (cfg.s1p === 'right' ? ' selected' : '') + '>يمين</option>'
+     + '<option value="left"' + (cfg.s1p === 'left' ? ' selected' : '') + '>يسار</option></select></div></div>';
+  h += '<div class="rbrow"><div class="rblbl">التوقيع الثاني</div><div class="rbcol">'
+     + '<input class="rbin n" type="text" value="' + esc(cfg.s2r) + '" placeholder="الصفة" oninput="rbSig(2,\'r\',this.value)">'
+     + '<input class="rbin n" type="text" value="' + esc(cfg.s2n) + '" placeholder="الاسم" oninput="rbSig(2,\'n\',this.value)">'
+     + '<select class="rbin" style="width:92px" onchange="rbSig(2,\'p\',this.value)">'
+     + '<option value="right"' + (cfg.s2p === 'right' ? ' selected' : '') + '>يمين</option>'
+     + '<option value="left"' + (cfg.s2p === 'left' ? ' selected' : '') + '>يسار</option></select></div></div>';
+  h += '<div class="rbrow"><div class="rblbl">في الهيدر والتذييل</div><div class="rbseg">'
+     + '<button class="' + (cfg.logo ? 'on' : '') + '" onclick="rbSetUI(\'logo\',!' + cfg.logo + ')">شعار المدرسة</button>'
+     + '<button class="' + (cfg.date ? 'on' : '') + '" onclick="rbSetUI(\'date\',!' + cfg.date + ')">التاريخ</button>'
+     + '<button class="' + (cfg.page ? 'on' : '') + '" onclick="rbSetUI(\'page\',!' + cfg.page + ')">رقم الصفحة</button>'
+     + '</div></div>';
+  h += '</div>';
+  /* المعاينة */
+  h += '<div class="card"><div class="btitle">معاينة الورقة (مقاس A4)</div><div id="rbmsg"></div><div class="rbprev" id="rbprev"></div>';
+  h += '<div class="rbbtns"><button id="rbpdfbtn" onclick="rbExport()">تنزيل PDF جاهز للطباعة</button></div>';
+  h += '</div>';
+  /* القوالب */
+  var tp = rbTpls(), tn = Object.keys(tp);
+  h += '<div class="card"><div class="btitle">القوالب</div>';
+  h += '<div class="rbrow"><div class="rblbl">اسم القالب</div><div class="rbcol">'
+     + '<input class="rbin n" type="text" id="rbtplname" value="' + esc(RB_TPL_NAME) + '" placeholder="مثال: كشف متابعة أول ابتدائي" oninput="rbTplName(this.value)">'
+     + '<button class="rbwide" onclick="rbTplSave()">حفظ</button></div></div>';
+  if (tn.length){
+    h += '<div class="rbrow"><div class="rblbl">قوالب محفوظة</div>';
+    tn.forEach(function(n){
+      h += '<div class="rbcol"><span class="n" style="font-size:13.5px">' + esc(n) + '</span>'
+         + '<button class="rbwide" onclick="rbTplLoad(\'' + esc(n).replace(/'/g, "\\'") + '\')">تحميل</button>'
+         + '<button class="rbwide" onclick="rbTplDel(\'' + esc(n).replace(/'/g, "\\'") + '\')">حذف</button></div>';
+    });
+    h += '</div>';
+  } else {
+    h += '<div class="mt" style="font-size:12px;line-height:1.7">لا توجد قوالب محفوظة بعد. اضبط الشيت ثم اكتب اسمًا واضغط «حفظ» للرجوع إليه لاحقًا.</div>';
+  }
+  h += '</div>';
+  setTimeout(rbPaint, 30);
+  return h;
+}
+function rbSetGrade(v){
+  rbInit();
+  var prev = rbGradeSplit().grade;
+  RB.grade = v;
+  var gs = rbGradeSplit();
+  if (!String(RB.stage || '').trim() || RB.stage === prev) RB.stage = gs.grade;
+  rbSave(); setTab('rbld');
+}
+function rbSetTitle(v){ rbInit(); RB.title = v; rbSave(); rbRefresh(); }
+function rbSetStage(v){ rbInit(); RB.stage = v; rbSave(); rbRefresh(); }
+function rbSetRows(v){ rbInit(); RB.rows = Math.max(0, Math.min(400, Number(v) || 0)); rbSave(); rbRefresh(); }
+</script>
+
 <script src="acad.js?v=53"></script>
 </body>
 </html>
