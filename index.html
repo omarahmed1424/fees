@@ -89,9 +89,10 @@
   .ntempty{font-size:12.5px;color:var(--muted);padding:14px 2px;text-align:center}
   .ntacts{display:flex;gap:8px;margin-top:10px}
   /* نقل التابات بالضغط المطوّل */
-  .tbg .tab{touch-action:manipulation}
+  .tbg .tab{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   .tbg .tab.lift{transform:scale(1.07) rotate(-1.5deg);box-shadow:0 12px 26px rgba(0,0,0,.5);
-    border-color:#3b82f6;background:var(--card2);position:relative;z-index:9;animation:tbwob .3s ease}
+    border-color:#3b82f6;background:var(--card2);position:relative;z-index:9;animation:tbwob .3s ease;
+    pointer-events:none;touch-action:none}
   @keyframes tbwob{0%{transform:scale(1) rotate(0)}55%{transform:scale(1.1) rotate(1.5deg)}100%{transform:scale(1.07) rotate(-1.5deg)}}
   body.tbdrag .tbg .tab{transition:transform .12s ease}
   body.tbdrag{touch-action:none}
@@ -2882,186 +2883,74 @@ function armTabsDrag(){
       if (TBD.justDragged){ TBD.justDragged = false; ev.stopPropagation(); ev.preventDefault(); }
     }, true);
   }
+  if (!window.__tbGlobal){
+    window.__tbGlobal = 1;
+    var mv = function(ev){
+      if (!TBD.active) return;
+      var p = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+      if (ev.cancelable) ev.preventDefault();
+      tbDragTo(p.clientX, p.clientY);
+    };
+    var up = function(){ if (TBD.active) tbDragEnd(); };
+    document.addEventListener('pointermove', mv, { passive: false });
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
+    document.addEventListener('touchmove', mv, { passive: false });
+    document.addEventListener('touchend', up, true);
+    document.addEventListener('touchcancel', up, true);
+  }
   var tabs = wrap.querySelectorAll('.tbg .tab');
   for (var i = 0; i < tabs.length; i++) (function(el){
-    el.addEventListener('pointerdown', function(ev){
+    var down = function(ev){
       if (ev.button && ev.button !== 0) return;
-      TBD.el = el; TBD.active = false; TBD.x0 = ev.clientX; TBD.y0 = ev.clientY;
+      var p = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+      TBD.el = el; TBD.active = false; TBD.x0 = p.clientX; TBD.y0 = p.clientY;
       clearTimeout(TBD.t);
-      TBD.t = setTimeout(function(){
-        TBD.active = true;
-        el.classList.add('lift');
-        document.body.classList.add('tbdrag');
-        try { if (navigator.vibrate) navigator.vibrate(20); } catch(e){}
-        toast('اسحب الكارت لمكانه الجديد ثم ارفع إيدك');
-      }, 420);
-    });
-    el.addEventListener('pointermove', function(ev){
-      if (!TBD.active){
-        if (Math.abs(ev.clientX - TBD.x0) > 10 || Math.abs(ev.clientY - TBD.y0) > 10) clearTimeout(TBD.t);
-        return;
-      }
-      if (ev.cancelable) ev.preventDefault();
-      var under = document.elementFromPoint(ev.clientX, ev.clientY);
-      if (!under || !under.closest) return;
-      var tgt = under.closest('.tbg .tab');
-      if (tgt && tgt !== el){
-        var r = tgt.getBoundingClientRect();
-        var after = ev.clientX < r.left + r.width / 2;
-        tgt.parentNode.insertBefore(el, after ? tgt.nextSibling : tgt);
-      } else if (!tgt){
-        var box = under.closest('.tbg');
-        if (box && box !== el.parentNode) box.appendChild(el);
-      }
-    });
-    var finish = function(){
-      clearTimeout(TBD.t);
-      if (!TBD.active) return;
-      TBD.active = false; TBD.justDragged = true;
-      el.classList.remove('lift');
-      document.body.classList.remove('tbdrag');
-      setTimeout(function(){ TBD.justDragged = false; }, 400);
-      tbSaveFromDom();
-      renderDash();
+      TBD.t = setTimeout(function(){ tbDragStart(el); }, 380);
     };
-    el.addEventListener('pointerup', finish);
-    el.addEventListener('pointercancel', function(){
-      clearTimeout(TBD.t);
-      if (TBD.active){ TBD.active = false; el.classList.remove('lift'); document.body.classList.remove('tbdrag'); renderDash(); }
-    });
+    var maybeCancel = function(ev){
+      if (TBD.active) return;
+      var p = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+      if (!p) return;
+      if (Math.abs(p.clientX - TBD.x0) > 10 || Math.abs(p.clientY - TBD.y0) > 10) clearTimeout(TBD.t);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('touchstart', down, { passive: true });
+    el.addEventListener('pointermove', maybeCancel);
+    el.addEventListener('touchmove', maybeCancel, { passive: true });
+    el.addEventListener('contextmenu', function(ev){ if (TBD.active) ev.preventDefault(); });
   })(tabs[i]);
 }
-/* ===== التنبيهات: جرس + سجل أحداث ===== */
-var NT_MIN = 1000;
-function ntKey(){ return 'fees_notify' + (USR ? ':' + USR : ''); }
-function ntSnapKey(){ return 'fees_nsnap' + (USR ? ':' + USR : ''); }
-function ntSeenKey(){ return 'fees_nseen' + (USR ? ':' + USR : ''); }
-function ntLoad(){ try { return JSON.parse(localStorage.getItem(ntKey()) || '[]') || []; } catch(e){ return []; } }
-function ntSaveAll(a){ try { localStorage.setItem(ntKey(), JSON.stringify(a.slice(-200))); } catch(e){} }
-function ntSeen(){ return Number(localStorage.getItem(ntSeenKey()) || 0) || 0; }
-function ntSetSeen(v){ try { localStorage.setItem(ntSeenKey(), String(v)); } catch(e){} }
-function ntBuildSnap(){
-  var st = {}, py = {};
-  (M.students || []).forEach(function(s){
-    st[String(s.ser)] = [ String(s.name || ''), String(s.state || ''), Number(s.rest || 0),
-      String(s.grade || ''), String((s.raw && s.raw['mobil']) || ''),
-      String((s.raw && s.raw['father_no']) || ''), String((s.raw && s.raw['father_name']) || '') ];
-  });
-  Object.keys(M.payBySer || {}).forEach(function(k){
-    (M.payBySer[k] || []).forEach(function(p){
-      py[String(p.receipt || '') + '|' + String(k)] = Number(p.amount) || 0;
-    });
-  });
-  return { st: st, py: py };
+function tbDragStart(el){
+  TBD.active = true;
+  el.classList.add('lift');
+  document.body.classList.add('tbdrag');
+  try { if (navigator.vibrate) navigator.vibrate(20); } catch(e){}
+  toast('اسحب الكارت لمكانه الجديد ثم ارفع إيدك');
 }
-function ntPush(list, e, now){
-  e.id = (list.length ? Number(list[list.length - 1].id || 0) : 0) + 1;
-  e.d = now;
-  list.push(e);
+function tbDragTo(x, y){
+  var el = TBD.el; if (!el) return;
+  var under = document.elementFromPoint(x, y);
+  if (!under || !under.closest) return;
+  var tgt = under.closest('.tbg .tab');
+  if (tgt && tgt !== el){
+    var r = tgt.getBoundingClientRect();
+    var after = (x < r.left + r.width / 2);
+    tgt.parentNode.insertBefore(el, after ? tgt.nextSibling : tgt);
+  } else if (!tgt){
+    var box = under.closest('.tbg');
+    if (box && box !== el.parentNode) box.appendChild(el);
+  }
 }
-function ntScan(){
-  if (!M || !M.students || !hasPerm('dash')) return;
-  var cur = ntBuildSnap();
-  var oldRaw = null;
-  try { oldRaw = JSON.parse(localStorage.getItem(ntSnapKey()) || 'null'); } catch(e){ oldRaw = null; }
-  if (!oldRaw || !oldRaw.st || !oldRaw.py){ try { localStorage.setItem(ntSnapKey(), JSON.stringify(cur)); } catch(e){} ntPaint(); return; }
-  var list = ntLoad(), now = new Date().toISOString(), added = 0;
-  Object.keys(cur.st).forEach(function(ser){
-    var b = cur.st[ser], a = oldRaw.st[ser];
-    if (!a){ ntPush(list, { t: 'stu_new', s: ser, n: b[0], g: b[3] }, now); added++; return; }
-    if (String(a[1]) !== String(b[1])){ ntPush(list, { t: 'state', s: ser, n: b[0], g: b[3], v: b[1] }, now); added++; }
-    if (String(a[4]) !== String(b[4]) || String(a[5]) !== String(b[5]) || String(a[6]) !== String(b[6])){
-      ntPush(list, { t: 'data', s: ser, n: b[0], g: b[3] }, now); added++;
-    }
-    var ra = Number(a[2]) || 0, rb = Number(b[2]) || 0;
-    if (ra > 0.5 && rb <= 0.5){ ntPush(list, { t: 'paid_off', s: ser, n: b[0], g: b[3] }, now); added++; }
-  });
-  Object.keys(cur.py).forEach(function(k){
-    var amt = Number(cur.py[k]) || 0, ser = k.split('|')[1] || '';
-    var nm = cur.st[ser] ? cur.st[ser][0] : '', gr = cur.st[ser] ? cur.st[ser][3] : '';
-    if (!(k in oldRaw.py)){
-      if (amt >= NT_MIN){ ntPush(list, { t: 'pay_new', s: ser, n: nm, g: gr, a: amt }, now); added++; }
-    } else if (Number(oldRaw.py[k]) !== amt){
-      var was = Number(oldRaw.py[k]) || 0;
-      if (Math.max(was, amt) >= NT_MIN){ ntPush(list, { t: 'pay_edit', s: ser, n: nm, g: gr, a: was, b: amt }, now); added++; }
-    }
-  });
-  Object.keys(oldRaw.py).forEach(function(k){
-    if (!(k in cur.py)){
-      var was2 = Number(oldRaw.py[k]) || 0, ser2 = k.split('|')[1] || '';
-      if (was2 >= NT_MIN){
-        var nm2 = cur.st[ser2] ? cur.st[ser2][0] : '', gr2 = cur.st[ser2] ? cur.st[ser2][3] : '';
-        ntPush(list, { t: 'pay_del', s: ser2, n: nm2, g: gr2, a: was2 }, now); added++;
-      }
-    }
-  });
-  if (added) ntSaveAll(list);
-  try { localStorage.setItem(ntSnapKey(), JSON.stringify(cur)); } catch(e){}
-  ntPaint();
-  ntServerSync();
+function tbDragEnd(){
+  var el = TBD.el;
+  TBD.active = false; TBD.justDragged = true;
+  if (el) el.classList.remove('lift');
+  document.body.classList.remove('tbdrag');
+  setTimeout(function(){ TBD.justDragged = false; }, 400);
+  tbSaveFromDom();
+  renderDash();
 }
-function ntServerSync(){
-  if (!TOK || !USR || !M) return;
-  var k = 'fees_nsrv:' + USR;
-  var since = Number(localStorage.getItem(k) || 0) || 0;
-  try {
-    apiCall('&api=notify&t=' + encodeURIComponent(TOK) + '&since=' + since, function(r){
-      if (!r || !r.ok || !r.events || !r.events.length) return;
-      var list = ntLoad(), seenIds = {};
-      for (var i = 0; i < list.length; i++) seenIds[String(list[i].id)] = 1;
-      r.events.forEach(function(e){
-        var id = 1000000 + Number(e.id || 0);
-        if (seenIds[String(id)]) return;
-        list.push({ id: id, d: e.d, t: e.t, x: e.x });
-      });
-      ntSaveAll(list);
-      try { localStorage.setItem(k, String(r.last || since)); } catch(e){}
-      ntPaint();
-    });
-  } catch (e) {}
-}
-function ntMoney(n){ return moneyH(Number(n) || 0); }
-function ntText(e){
-  if (e && e.x) return esc(String(e.x));
-  var nm = e.n ? '«' + e.n + '»' : '', gr = e.g ? ' — ' + e.g : '';
-  if (e.t === 'pay_new') return 'سُجِّلت دفعة بقيمة ' + ntMoney(e.a) + ' ريال للطالب ' + nm + gr;
-  if (e.t === 'pay_del') return 'حُذفت دفعة بقيمة ' + ntMoney(e.a) + ' ريال للطالب ' + nm + gr;
-  if (e.t === 'pay_edit') return 'عُدِّل مبلغ دفعة للطالب ' + nm + gr + ' من ' + ntMoney(e.a) + ' إلى ' + ntMoney(e.b) + ' ريال';
-  if (e.t === 'paid_off') return 'سدَّد الطالب ' + nm + gr + ' كامل رسومه';
-  if (e.t === 'stu_new') return 'أُضيف طالب جديد: ' + nm + gr;
-  if (e.t === 'state') return 'تغيَّرت حالة الطالب ' + nm + gr + ' إلى: ' + esc(e.v || '—');
-  if (e.t === 'data') return 'عُدِّلت بيانات الطالب ' + nm + gr + ' (جوال أو ولي أمر)';
-  if (e.t === 'user') return 'تغيير في المستخدمين: ' + esc(e.n || '');
-  return '';
-}
-function ntPaint(){
-  var b = document.getElementById('bellbtn'), n = document.getElementById('belln');
-  if (!b || !n) return;
-  var list = ntLoad(), seen = ntSeen(), c = 0;
-  for (var i = 0; i < list.length; i++) if (Number(list[i].id) > seen) c++;
-  if (c > 0){ n.textContent = c > 99 ? '99+' : String(c); n.style.display = 'flex'; b.classList.add('ring'); }
-  else { n.style.display = 'none'; b.classList.remove('ring'); }
-}
-function ntOpen(){
-  var list = ntLoad().slice().reverse(), seen = ntSeen();
-  var h = '<div class="ntwrap" onclick="if(event.target===this)ntClose()"><div class="ntcard">';
-  h += '<div class="nthead"><span class="t">التنبيهات</span><button class="iconbtn" onclick="ntClose()">إغلاق</button></div>';
-  if (!list.length) h += '<div class="ntempty">لا توجد تنبيهات جديدة.</div>';
-  list.forEach(function(e){
-    var isNew = Number(e.id) > seen;
-    h += '<div class="ntitem"' + (isNew ? ' style="background:rgba(59,130,246,.08)"' : '') + '>'
-       + ntText(e) + '<span class="ntd">' + esc(String(e.d || '').replace('T', ' ').slice(0, 16)) + '</span></div>';
-  });
-  h += '<div class="ntacts"><button class="iconbtn" onclick="ntClear()">مسح السجل</button></div>';
-  h += '</div></div>';
-  var d = document.createElement('div');
-  d.id = 'ntwrap'; d.innerHTML = h;
-  document.body.appendChild(d);
-  if (list.length) ntSetSeen(Number(list[0].id) || 0);
-  ntPaint();
-}
-function ntClose(){ var w = document.getElementById('ntwrap'); if (w) w.remove(); ntPaint(); }
-function ntClear(){ ntSaveAll([]); ntSetSeen(0); ntClose(); }
 function renderDash(){
   if (!M) return;
   if (!allowedTab(TAB)) TAB = firstAllowedTab();
