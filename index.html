@@ -73,19 +73,6 @@
   .mchart .yl{fill:#5f7296;font-size:7px}
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
   .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:#facc15;margin:-2px 0 0;min-height:16px;line-height:1.4}
-  /* لوحة المالك: نظرة واحدة */
-  .ownb{padding:12px 12px 10px}
-  .ownk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0 6px}
-  .ownkv{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:8px 6px;text-align:center}
-  .ownkv span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px}
-  .ownkv b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ownrow{display:flex;align-items:baseline;gap:8px;font-size:12.5px;padding:8px 2px;border-top:1px solid var(--line);flex-wrap:wrap}
-  .ownrow .ownl{color:var(--muted);min-width:118px}
-  .ownsub{font-size:11px;color:var(--muted)}
-  .ownh{font-size:11.5px;font-weight:800;color:var(--muted);margin:12px 2px 2px}
-  .ownr{display:flex;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer}
-  .owni{width:18px;color:var(--muted);font-size:11px;text-align:center;flex:none}
-  .ownn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* شبكة تبويبات الرئيسية: عمودان متساويان + مجموعات بعنوان صغير */
   .tbwrap{margin:14px 0 4px}
   .tbgh{font-size:11px;font-weight:800;color:var(--muted);margin:14px 3px 7px}
@@ -2829,60 +2816,6 @@ function earlyPaid(){
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
 
-/* ===== لوحة المالك: نظرة واحدة قبل التابات ===== */
-var OWN_OPEN = true;
-function toggleOwn(){ OWN_OPEN = !OWN_OPEN; renderDash(); }
-function todayPaid(){
-  var d = new Date();
-  var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-  var n = 0, tot = 0;
-  Object.keys(M.payBySer || {}).forEach(function(k){
-    (M.payBySer[k] || []).forEach(function(p){
-      if (String(p.date || '').slice(0, 10) === iso){ n++; tot += Number(p.amount) || 0; }
-    });
-  });
-  var MN = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  return { n: n, tot: tot, iso: iso, human: d.getDate() + ' ' + MN[d.getMonth()] };
-}
-function newStudentsYear(){
-  var y = String(new Date().getFullYear());
-  var n = 0, none = 0;
-  (M.students || []).forEach(function(s){
-    var d = String((s.raw && s.raw['tasgiel_date']) || '').trim();
-    if (!d){ none++; return; }
-    if (d.slice(0, 4) === y) n++;
-  });
-  return { n: n, none: none, y: y };
-}
-function ownerBoard(){
-  if (!M || !hasPerm('dash')) return '';
-  var t = M.totals, tp = todayPaid(), ns = newStudentsYear();
-  var h = '<div class="card ownb">';
-  h += '<div class="row1" onclick="toggleOwn()"><div><div class="nm">لوحة المالك — نظرة واحدة</div>'
-     + '<div class="mt">المسدَّد والمتبقي ونسبة التحصيل · تحصيل اليوم · أعلى المتأخرين · الطلبة الجدد</div></div>'
-     + '<span class="pm' + (OWN_OPEN ? ' on' : '') + '">' + (OWN_OPEN ? '\u2212' : '+') + '</span></div>';
-  if (!OWN_OPEN){ return h + '</div>'; }
-  h += '<div class="ownk">'
-     + '<div class="ownkv"><span>المسدَّد</span><b class="money" style="color:var(--green)">' + moneyH(t.paid) + '</b></div>'
-     + '<div class="ownkv"><span>المتبقي</span><b class="money" style="color:var(--red)">' + moneyH(t.rest) + '</b></div>'
-     + '<div class="ownkv"><span>نسبة التحصيل</span><b class="money">' + t.ratio + '%</b></div>'
-     + '</div>';
-  h += '<div class="ownrow"><span class="ownl">تحصيل اليوم</span><b class="money">' + moneyH(tp.tot) + '</b>'
-     + '<span class="ownsub">' + tp.n + ' سندًا · ' + tp.human + '</span></div>';
-  if (hasPerm('stages')) h += '<div class="ownrow"><span class="ownl">طلاب جدد هذا العام</span><b>' + ns.n + ' طالبًا</b>'
-     + '<span class="ownsub">حسب تاريخ التسجيل ' + ns.y + (ns.none ? ' · ' + ns.none + ' بدون تاريخ تسجيل' : '') + '</span></div>';
-  if (hasPerm('late') || hasPerm('guardians')){
-    var top = (M.students || []).filter(function(s){ return s.rest > 0.5; })
-      .sort(function(a, b){ return b.rest - a.rest; }).slice(0, 10);
-    h += '<div class="ownh">أعلى 10 متأخرين</div>';
-    top.forEach(function(s, i){
-      h += '<div class="ownr" onclick="openStudent(\'' + esc(s.ser) + '\')"><span class="owni">' + (i + 1) + '</span>'
-         + '<span class="ownn">' + esc(s.name) + '</span>'
-         + '<span class="money" style="color:var(--red);flex:none">' + moneyH(s.rest) + '</span></div>';
-    });
-  }
-  return h + '</div>';
-}
 function renderDash(){
   if (!M) return;
   if (!allowedTab(TAB)) TAB = firstAllowedTab();
@@ -2894,7 +2827,6 @@ function renderDash(){
   applyChrome();
   var t = M.totals, h = '';
   if (TAB !== 'acad' && hasPerm('dash')){
-  h += ownerBoard();
   h += '<div class="kpis">';
   h += kpi('إجمالي المطلوب', money(t.req), 'b');
   h += kpi('إجمالي المسدَّد', money(t.paid), 'g');
