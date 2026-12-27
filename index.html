@@ -374,6 +374,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chip.gv-no{background:#475569;border-color:#334155}
   .chip.gv-dl{background:#ea580c;border-color:#9a3412}
   .chip.gv-none{background:#334155;border-color:#1e293b;color:#e2e8f0}
+  .gvline{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 1px}
   .subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 2px 4px;
     padding-top:12px;border-top:1px solid var(--line);font-weight:800;font-size:12.5px;color:var(--ink)}
   .stu-out{color:#facc15 !important}
@@ -4740,7 +4741,7 @@ function paneTopZero(kind){
     list.forEach(function(s, i){
       b += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
       b += '<div class="rn">' + (i + 1) + '</div>';
-      b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + ' ' + govChip(s) + '</div>';
+      b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
       b += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' \u00b7 ' + esc(gradeDisp(s)) : '') + (isOutStu(s) ? ' \u00b7 ' + stChip(s) : '') + '</div></div>';
       b += '<div class="amt money">' + moneyH(s.rest) + '</div>';
       b += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
@@ -4809,7 +4810,7 @@ function renderAmtList(){
   list.forEach(function(s, i){
     h += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     h += '<div class="rn">' + (i + 1) + '</div>';
-    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + ' ' + govChip(s) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     h += '<div class="amt money">' + moneyH(s.rest) + '</div>';
     h += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
@@ -4885,6 +4886,11 @@ function govChip(s){
   if (!g) return '<span class="chip gv gv-none">بدون موقف مسجل</span>';
   return '<span class="chip gv gv-' + g.k + '">' + esc(g.t) + '</span>';
 }
+/* الشيب في سطر مستقل تحت الاسم — مكانه في التخطيط، مش طافي على نص */
+function gvLine(s){
+  var c = govChip(s);
+  return c ? ('<div class="gvline">' + c + '</div>') : '';
+}
 function govRows(){
   /* قرار المستخدم 27/12: التاب يعرض طلاب خارج المدارس اللي عليهم متبقي بس */
   return (M.students || []).filter(function(s){ return isOutStu(s) && s.rest > 0.5; });
@@ -4914,7 +4920,7 @@ function paneGov(){
       list.forEach(function(s, i){
         b += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
         b += '<div class="rn">' + (i + 1) + '</div>';
-        b += '<div style="flex:1;min-width:0"><div class="nm stu-out">' + esc(s.name) + (k === 'none' ? '' : ' ' + govChip(s)) + '</div>';
+        b += '<div style="flex:1;min-width:0"><div class="nm stu-out">' + esc(s.name) + '</div>' + (k === 'none' ? '' : gvLine(s));
         b += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' \u00b7 ' + esc(gradeDisp(s)) : '') + ' \u00b7 كود ' + esc(s.ser) + ' \u00b7 ' + stChip(s) + '</div></div>';
         b += '<div class="amt money">' + moneyH(s.rest) + '</div>';
         b += '</div>';
@@ -4982,7 +4988,7 @@ function paneTopStudents(){
   list.forEach(function(s, i){
     b += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += '<div class="rn">' + (i + 1) + '</div>';
-    b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + ' ' + govChip(s) + '</div>';
+    b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     b += '<div class="amt money">' + moneyH(s.rest) + '</div>';
     b += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
@@ -5122,7 +5128,7 @@ function paneTopGuardian(){
     b += '<div class="mt" style="margin:0 2px 8px;font-size:11px;line-height:1.6">غير محسوبين في عدد أولياء الأمور أعلاه، ومجموعهم داخل إجمالي المتبقي في الصفحة الرئيسية.</div>';
     noG.forEach(function(x){
       b += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
-      b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + ' ' + govChip(x) + '</div>';
+      b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + gvLine(x);
       b += '<div class="mt">كود ' + esc(x.ser) + ' \u00b7 بدون رقم ولي أمر' + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div></div>';
       b += '<div class="amt money">' + moneyH(x.rest) + '</div>';
       b += '</div>';
@@ -5153,7 +5159,7 @@ function openGuardianDue(gid){
   list.forEach(function(x, i){
     h += '<div class="arow' + (isOutStu(x) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(x.ser) + '\')">';
     h += '<div class="rn">' + (i + 1) + '</div>';
-    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + ' ' + govChip(x) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + gvLine(x);
     h += '<div class="mt">' + esc(x.school) + (gradeDisp(x) ? ' \u00b7 ' + esc(gradeDisp(x)) : '') + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div>';
     h += '<div class="mt">كود ' + esc(x.ser) + '</div></div>';
     h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
