@@ -73,6 +73,21 @@
   .mchart .yl{fill:#5f7296;font-size:7px}
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
   .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:#facc15;margin:-2px 0 0;min-height:16px;line-height:1.4}
+  /* التنبيهات: جرس + لوحة */
+  .bellbtn{position:relative;font-size:15px;line-height:1;padding:7px 9px}
+  .bellbtn .belln{position:absolute;top:-5px;left:-5px;min-width:17px;height:17px;border-radius:99px;
+    background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;
+    justify-content:center;padding:0 4px;box-shadow:0 0 0 2px var(--card)}
+  .bellbtn.ring{animation:belling .9s ease 2}
+  @keyframes belling{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(6deg)}}
+  .ntwrap{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:56px 12px 12px}
+  .ntcard{background:var(--card);border:1px solid var(--line);border-radius:16px;width:100%;max-width:520px;max-height:80vh;overflow:auto;padding:12px}
+  .nthead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .nthead .t{font-weight:800;font-size:14px;flex:1}
+  .ntitem{border-top:1px solid var(--line);padding:9px 2px;font-size:12.5px;line-height:1.6}
+  .ntitem .ntd{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .ntempty{font-size:12.5px;color:var(--muted);padding:14px 2px;text-align:center}
+  .ntacts{display:flex;gap:8px;margin-top:10px}
   /* نقل التابات بالضغط المطوّل */
   .tbg .tab{touch-action:manipulation}
   .tbg .tab.lift{transform:scale(1.07) rotate(-1.5deg);box-shadow:0 12px 26px rgba(0,0,0,.5);
@@ -687,6 +702,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       <h1 onclick="goHome()" title="الرئيسية">بوابة حسابات مدارس أجيال الخفجي الأهلية</h1>
     </div>
     <div class="sp"></div>
+    <button class="iconbtn bellbtn" id="bellbtn" onclick="ntOpen()" title="التنبيهات">&#128276;<span class="belln" id="belln" style="display:none">0</span></button>
     <button class="iconbtn" id="pdfbtn" onclick="doPdf()">حفظ PDF</button>
     <button class="iconbtn" onclick="hardRefresh()">تحديث</button>
     <button class="iconbtn" onclick="openMyAcc()">الحساب</button>
@@ -2915,6 +2931,115 @@ function armTabsDrag(){
     });
   })(tabs[i]);
 }
+/* ===== التنبيهات: جرس + سجل أحداث ===== */
+var NT_MIN = 1000;
+function ntKey(){ return 'fees_notify' + (USR ? ':' + USR : ''); }
+function ntSnapKey(){ return 'fees_nsnap' + (USR ? ':' + USR : ''); }
+function ntSeenKey(){ return 'fees_nseen' + (USR ? ':' + USR : ''); }
+function ntLoad(){ try { return JSON.parse(localStorage.getItem(ntKey()) || '[]') || []; } catch(e){ return []; } }
+function ntSaveAll(a){ try { localStorage.setItem(ntKey(), JSON.stringify(a.slice(-200))); } catch(e){} }
+function ntSeen(){ return Number(localStorage.getItem(ntSeenKey()) || 0) || 0; }
+function ntSetSeen(v){ try { localStorage.setItem(ntSeenKey(), String(v)); } catch(e){} }
+function ntBuildSnap(){
+  var st = {}, py = {};
+  (M.students || []).forEach(function(s){
+    st[String(s.ser)] = [ String(s.name || ''), String(s.state || ''), Number(s.rest || 0),
+      String(s.grade || ''), String((s.raw && s.raw['mobil']) || ''),
+      String((s.raw && s.raw['father_no']) || ''), String((s.raw && s.raw['father_name']) || '') ];
+  });
+  Object.keys(M.payBySer || {}).forEach(function(k){
+    (M.payBySer[k] || []).forEach(function(p){
+      py[String(p.receipt || '') + '|' + String(k)] = Number(p.amount) || 0;
+    });
+  });
+  return { st: st, py: py };
+}
+function ntPush(list, e, now){
+  e.id = (list.length ? Number(list[list.length - 1].id || 0) : 0) + 1;
+  e.d = now;
+  list.push(e);
+}
+function ntScan(){
+  if (!M || !M.students || !hasPerm('dash')) return;
+  var cur = ntBuildSnap();
+  var oldRaw = null;
+  try { oldRaw = JSON.parse(localStorage.getItem(ntSnapKey()) || 'null'); } catch(e){ oldRaw = null; }
+  if (!oldRaw || !oldRaw.st || !oldRaw.py){ try { localStorage.setItem(ntSnapKey(), JSON.stringify(cur)); } catch(e){} ntPaint(); return; }
+  var list = ntLoad(), now = new Date().toISOString(), added = 0;
+  Object.keys(cur.st).forEach(function(ser){
+    var b = cur.st[ser], a = oldRaw.st[ser];
+    if (!a){ ntPush(list, { t: 'stu_new', s: ser, n: b[0], g: b[3] }, now); added++; return; }
+    if (String(a[1]) !== String(b[1])){ ntPush(list, { t: 'state', s: ser, n: b[0], g: b[3], v: b[1] }, now); added++; }
+    if (String(a[4]) !== String(b[4]) || String(a[5]) !== String(b[5]) || String(a[6]) !== String(b[6])){
+      ntPush(list, { t: 'data', s: ser, n: b[0], g: b[3] }, now); added++;
+    }
+    var ra = Number(a[2]) || 0, rb = Number(b[2]) || 0;
+    if (ra > 0.5 && rb <= 0.5){ ntPush(list, { t: 'paid_off', s: ser, n: b[0], g: b[3] }, now); added++; }
+  });
+  Object.keys(cur.py).forEach(function(k){
+    var amt = Number(cur.py[k]) || 0, ser = k.split('|')[1] || '';
+    var nm = cur.st[ser] ? cur.st[ser][0] : '', gr = cur.st[ser] ? cur.st[ser][3] : '';
+    if (!(k in oldRaw.py)){
+      if (amt >= NT_MIN){ ntPush(list, { t: 'pay_new', s: ser, n: nm, g: gr, a: amt }, now); added++; }
+    } else if (Number(oldRaw.py[k]) !== amt){
+      var was = Number(oldRaw.py[k]) || 0;
+      if (Math.max(was, amt) >= NT_MIN){ ntPush(list, { t: 'pay_edit', s: ser, n: nm, g: gr, a: was, b: amt }, now); added++; }
+    }
+  });
+  Object.keys(oldRaw.py).forEach(function(k){
+    if (!(k in cur.py)){
+      var was2 = Number(oldRaw.py[k]) || 0, ser2 = k.split('|')[1] || '';
+      if (was2 >= NT_MIN){
+        var nm2 = cur.st[ser2] ? cur.st[ser2][0] : '', gr2 = cur.st[ser2] ? cur.st[ser2][3] : '';
+        ntPush(list, { t: 'pay_del', s: ser2, n: nm2, g: gr2, a: was2 }, now); added++;
+      }
+    }
+  });
+  if (added) ntSaveAll(list);
+  try { localStorage.setItem(ntSnapKey(), JSON.stringify(cur)); } catch(e){}
+  ntPaint();
+}
+function ntMoney(n){ return moneyH(Number(n) || 0); }
+function ntText(e){
+  var nm = e.n ? '«' + e.n + '»' : '', gr = e.g ? ' — ' + e.g : '';
+  if (e.t === 'pay_new') return 'سُجِّلت دفعة بقيمة ' + ntMoney(e.a) + ' ريال للطالب ' + nm + gr;
+  if (e.t === 'pay_del') return 'حُذفت دفعة بقيمة ' + ntMoney(e.a) + ' ريال للطالب ' + nm + gr;
+  if (e.t === 'pay_edit') return 'عُدِّل مبلغ دفعة للطالب ' + nm + gr + ' من ' + ntMoney(e.a) + ' إلى ' + ntMoney(e.b) + ' ريال';
+  if (e.t === 'paid_off') return 'سدَّد الطالب ' + nm + gr + ' كامل رسومه';
+  if (e.t === 'stu_new') return 'أُضيف طالب جديد: ' + nm + gr;
+  if (e.t === 'state') return 'تغيَّرت حالة الطالب ' + nm + gr + ' إلى: ' + esc(e.v || '—');
+  if (e.t === 'data') return 'عُدِّلت بيانات الطالب ' + nm + gr + ' (جوال أو ولي أمر)';
+  if (e.t === 'user') return 'تغيير في المستخدمين: ' + esc(e.n || '');
+  return '';
+}
+function ntPaint(){
+  var b = document.getElementById('bellbtn'), n = document.getElementById('belln');
+  if (!b || !n) return;
+  var list = ntLoad(), seen = ntSeen(), c = 0;
+  for (var i = 0; i < list.length; i++) if (Number(list[i].id) > seen) c++;
+  if (c > 0){ n.textContent = c > 99 ? '99+' : String(c); n.style.display = 'flex'; b.classList.add('ring'); }
+  else { n.style.display = 'none'; b.classList.remove('ring'); }
+}
+function ntOpen(){
+  var list = ntLoad().slice().reverse(), seen = ntSeen();
+  var h = '<div class="ntwrap" onclick="if(event.target===this)ntClose()"><div class="ntcard">';
+  h += '<div class="nthead"><span class="t">التنبيهات</span><button class="iconbtn" onclick="ntClose()">إغلاق</button></div>';
+  if (!list.length) h += '<div class="ntempty">لا توجد تنبيهات جديدة.</div>';
+  list.forEach(function(e){
+    var isNew = Number(e.id) > seen;
+    h += '<div class="ntitem"' + (isNew ? ' style="background:rgba(59,130,246,.08)"' : '') + '>'
+       + ntText(e) + '<span class="ntd">' + esc(String(e.d || '').replace('T', ' ').slice(0, 16)) + '</span></div>';
+  });
+  h += '<div class="ntacts"><button class="iconbtn" onclick="ntClear()">مسح السجل</button></div>';
+  h += '</div></div>';
+  var d = document.createElement('div');
+  d.id = 'ntwrap'; d.innerHTML = h;
+  document.body.appendChild(d);
+  if (list.length) ntSetSeen(Number(list[0].id) || 0);
+  ntPaint();
+}
+function ntClose(){ var w = document.getElementById('ntwrap'); if (w) w.remove(); ntPaint(); }
+function ntClear(){ ntSaveAll([]); ntSetSeen(0); ntClose(); }
 function renderDash(){
   if (!M) return;
   if (!allowedTab(TAB)) TAB = firstAllowedTab();
@@ -3010,6 +3135,7 @@ function renderDash(){
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
   armTabsDrag();
+  try { ntScan(); } catch (e) {}
   var ts = document.getElementById('topstamp');
   if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
   dataStaleBanner(ts);
