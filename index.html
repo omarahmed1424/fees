@@ -3040,6 +3040,11 @@ function ntScan(){
   var cur = ntBuildSnap();
   var oldRaw = null;
   try { oldRaw = JSON.parse(localStorage.getItem(ntSnapKey()) || 'null'); } catch(e){ oldRaw = null; }
+  /* لو النسخة المحفوظة بشكل قديم (مصفوفة) بنبدأ من جديد بدل ما نطلّع تنبيهات وهمية */
+  if (oldRaw && oldRaw.st){
+    var fk = Object.keys(oldRaw.st)[0];
+    if (fk && Object.prototype.toString.call(oldRaw.st[fk]) === '[object Array]') oldRaw = null;
+  }
   if (!oldRaw || !oldRaw.st || !oldRaw.py){ try { localStorage.setItem(ntSnapKey(), JSON.stringify(cur)); } catch(e){} ntPaint(); ntServerSync(); return; }
   var list = ntLoad(), now = new Date().toISOString(), added = 0;
   Object.keys(cur.st).forEach(function(ser){
