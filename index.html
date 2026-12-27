@@ -1073,7 +1073,7 @@ function toast(msg, el){
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
-  ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['queue','الطابور الآمن'],
+  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات']];
 var SRV_PERMS = [];
@@ -4557,15 +4557,108 @@ function paneTop(){
   if (TOP_SUB === 'g' && !hasPerm('guardians')) TOP_SUB = hasPerm('late') ? 's' : 'a';
   if (TOP_SUB === 's' && !hasPerm('late')) TOP_SUB = hasPerm('guardians') ? 'g' : 'a';
   if (TOP_SUB === 'a' && !hasPerm('amount')) TOP_SUB = hasPerm('late') ? 's' : 'g';
+  if ((TOP_SUB === 'z1' || TOP_SUB === 'z2') && !hasPerm('zpay')) TOP_SUB = hasPerm('guardians') ? 'g' : 's';
   var h = '<div class="tabs">';
   if (hasPerm('guardians')) h += '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>';
   if (hasPerm('late')) h += '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>';
+  if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z1' ? 'on' : '') + '" onclick="setTopSub(\'z1\')">طلاب لم يسددوا أي رسوم</div>';
+  if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z2' ? 'on' : '') + '" onclick="setTopSub(\'z2\')">أولياء أمور لم يسددوا أي رسوم</div>';
   if (hasPerm('amount')) h += '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>';
   h += '</div>';
   if (hasPerm('queue')) h += '<div class="wqtop"><button class="iconbtn" onclick="openQueue()">طابور آمن</button>'
      + '<span class="mt" id="wqtopc">' + wqTopText() + '</span></div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
+  if (TOP_SUB === 'z1') return h + paneTopZero('s');
+  if (TOP_SUB === 'z2') return h + paneTopZero('g');
   return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
+}
+
+/* ===== قوائم من لم يسددوا أي رسوم =====
+   «لم يسدد» = مجموع المسدَّد في القاعدة صفر (مش حساب معاد)، ومتبقي عليه أكثر من نصف ريال.
+   الطلاب: صف لكل طالب. أولياء الأمور: تجميع لنفس الطلاب على ولي الأمر — فمجموع أبناء القايمة
+   لازم يساوي عدد الطلاب في قايمة الطلاب، والقايمتين بيتحسبوا من نفس الشرط. */
+function zeroPaidStudents(){
+  return (M && M.students ? M.students : [])
+    .filter(function(s){ return !(s.paid > 0) && s.rest > 0.5; })
+    .sort(function(a, b){ return b.rest - a.rest; });
+}
+function zeroPaidGuardians(){
+  var gs = (M && M.guardians) || {}, out = [];
+  Object.keys(gs).forEach(function(k){
+    var arr = gs[k], zs = arr.filter(function(s){ return !(s.paid > 0) && s.rest > 0.5; });
+    if (!zs.length) return;
+    var nm = '', mob = '';
+    for (var i = 0; i < arr.length; i++){
+      if (!nm) nm = str(arr[i].raw['father_name']);
+      if (!mob) mob = str(arr[i].raw['mobil']);
+    }
+    var tot = 0;
+    zs.forEach(function(s){ tot += s.rest; });
+    zs.sort(function(a, b){ return b.rest - a.rest; });
+    out.push({ gno: k, name: nm, mob: mob, n: zs.length, tot: tot, sons: zs,
+               allPaid: arr.reduce(function(a, s){ return a + (s.paid || 0); }, 0) });
+  });
+  out.sort(function(a, b){ return b.tot - a.tot; });
+  return out;
+}
+function zeroGMsg(r){
+  var L = ['السلام عليكم ورحمة الله وبركاته',
+           'معك مدارس أجيال الخفجي الأهلية',
+           'المكرم: ' + (r.name || ''),
+           '',
+           'المتبقي على طلابه:'];
+  (r.sons || []).forEach(function(x){ L.push('\u2022 ' + x.name + ' \u2014 ' + money(x.rest) + ' ريال'); });
+  L.push('الإجمالي: ' + money(r.tot) + ' ريال');
+  L.push('');
+  L.push('شاكرين تعاونكم ونأمل السداد في أقرب وقت ممكن.');
+  return L.join('\n');
+}
+function paneTopZero(kind){
+  if (kind === 's'){
+    var list = zeroPaidStudents();
+    if (!list.length) return '<div class="empty">لا يوجد طالب لم يسدد أي رسوم.</div>';
+    var tot = 0;
+    list.forEach(function(s){ tot += s.rest; });
+    var b = '';
+    list.forEach(function(s, i){
+      b += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+      b += '<div class="rn">' + (i + 1) + '</div>';
+      b += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
+      b += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' \u00b7 ' + esc(gradeDisp(s)) : '') + (isOutStu(s) ? ' \u00b7 ' + stChip(s) : '') + '</div></div>';
+      b += '<div class="amt money">' + moneyH(s.rest) + '</div>';
+      b += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
+      b += '</div>';
+    });
+    return '<div class="card">'
+      + foldHead('z1', 'طلاب لم يسددوا أي رسوم<small>' + list.length + ' ' + stuWord(list.length) + ' \u00b7 ' + moneyH(tot) + '</small>')
+      + foldBody('z1', b) + '</div>';
+  }
+  var rows = zeroPaidGuardians();
+  if (!rows.length) return '<div class="empty">لا يوجد ولي أمر لم يسدد أي رسوم.</div>';
+  var gtot = 0, sons = 0;
+  rows.forEach(function(r){ gtot += r.tot; sons += r.n; });
+  var sN = zeroPaidStudents().length;
+  var b2 = '';
+  rows.forEach(function(r, i){
+    var ph = gtPhone(r.mob);
+    b2 += '<div class="arow" onclick="openGuardianDue(\'' + esc(r.gno) + '\')">';
+    b2 += '<div class="rn">' + (i + 1) + '</div>';
+    b2 += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '\u2014') + '</div>';
+    b2 += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' \u00b7 جوال ' + esc(ph) : '') + '</div>';
+    b2 += '<div class="mt">' + r.n + ' ' + stuWord(r.n) + ' \u00b7 المسدَّد ' + moneyH(r.allPaid) + '</div>';
+    b2 += '<div class="mt">' + (r.sons || []).map(function(x){ return esc(x.name); }).join(' \u00b7 ') + '</div>';
+    b2 += '</div>';
+    b2 += '<div class="amt money">' + moneyH(r.tot) + '</div>';
+    var gNoCall = (r.sons || []).some(function(x){ return !allowedContact(x); });
+    b2 += waAnchor(waNumber(r.mob), zeroGMsg(r), gNoCall);
+    b2 += '</div>';
+  });
+  var chk = (sons === sN)
+    ? '<div class="mt" style="margin:0 2px 8px;font-size:11px">مطابقة: مجموع أبناء هذه القائمة ' + sons + ' = عدد الطلاب في قائمة الطلاب (' + sN + ').</div>'
+    : '<div class="mt" style="margin:0 2px 8px;font-size:11px;color:#f0b429">تنبيه: مجموع أبناء هذه القائمة ' + sons + ' ولا يساوي عدد الطلاب في قائمة الطلاب (' + sN + ') \u2014 راجع الطلاب بدون رقم ولي أمر.</div>';
+  return '<div class="card">'
+    + foldHead('z2', 'أولياء أمور لم يسددوا أي رسوم<small>' + rows.length + ' ' + gdWord(rows.length) + ' \u00b7 ' + sons + ' ' + stuWord(sons) + ' \u00b7 ' + moneyH(gtot) + '</small>')
+    + foldBody('z2', chk + b2) + '</div>';
 }
 
 /* ===== حسب المبلغ: كل الطلاب اللي متبقي عليهم مبلغ معيّن أو أكثر ===== */
@@ -4647,16 +4740,48 @@ function gdWord(n){
 
 function stChip(s){ var k = stuState(s); return k ? '<span class="chip' + (isOutStu(s) ? ' st' : '') + '">' + esc(k) + '</span>' : ''; }
 
+var ST_SORT = 'date';
+var ST_DIR = 1;   /* 1 = الأقدم سدادًا أولاً (الافتراضي) · -1 = الأحدث أولاً */
+function setSTSort(k){ ST_SORT = k; renderPane(); }
+function toggleSTDir(){ ST_DIR = -ST_DIR; renderPane(); }
+function stuLastPay(s){
+  var l = '';
+  ((M && M.payBySer && M.payBySer[s.ser]) || []).forEach(function(p){
+    if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(p.date) && p.date > l) l = p.date;
+  });
+  return l;
+}
+function stSortChip(k, label){
+  var on = (ST_SORT === k);
+  return '<span class="chip" style="cursor:pointer' +
+    (on ? ';border-color:#2f6fd0;color:#9dc1f5;background:rgba(47,111,208,.16)' : '') +
+    '" onclick="setSTSort(\'' + k + '\')">' + label + '</span>';
+}
 function paneTopStudents(){
-  var list = (M.students || []).filter(function(s){ return s.rest > 0.5; })
-    .sort(function(a, b){ return b.rest - a.rest; });
+  var list = (M.students || []).filter(function(s){ return s.rest > 0.5; });
+  if (ST_SORT === 'date'){
+    list.forEach(function(s){ s._lp = stuLastPay(s); });
+    list.sort(function(a, b){
+      var ad = a._lp || '', bd = b._lp || '';
+      if (!ad && bd) return -1 * ST_DIR;
+      if (ad && !bd) return 1 * ST_DIR;
+      if (ad !== bd) return (ad < bd ? -1 : 1) * ST_DIR;
+      return b.rest - a.rest;
+    });
+  } else {
+    list.sort(function(a, b){ return b.rest - a.rest; });
+  }
   if (!list.length) return '<div class="empty">لا يوجد متأخرات.</div>';
   var tot = 0;
   list.forEach(function(s){ tot += s.rest; });
+  var chips = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
+    + stSortChip('date', 'الأقدم سدادًا') + stSortChip('amt', 'الأكبر مبلغًا')
+    + '<span class="chip" style="cursor:pointer;border-color:#2f6fd0;color:#9dc1f5" onclick="toggleSTDir()">عكس الترتيب</span>'
+    + '<span class="chip">' + (ST_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
   /* الكارت مقفول في الأول: العدد والإجمالي في الرأس، والتفاصيل بتتفتح بالضغط */
   var h = '<div class="card">';
   /* العنوان جوّه التاب بيوصّف التجميع (بالطلاب) — التاب نفسه على الصفحة الرئيسية فضل زي ما هو */
-  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' ' + stuWord(list.length) + ' · الأكبر أولاً · ' + moneyH(tot) + '</small>');
+  h += foldHead('top', 'قائمة المتأخرين على حسب الطلاب<small>' + list.length + ' ' + stuWord(list.length) + ' · ' + (ST_SORT === 'date' ? (ST_DIR === 1 ? 'الأقدم سدادًا أولاً' : 'الأحدث سدادًا أولاً') : 'الأكبر مبلغًا أولاً') + ' · ' + moneyH(tot) + '</small>');
   /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
   var b = '';
   list.forEach(function(s, i){
@@ -4669,12 +4794,14 @@ function paneTopStudents(){
     b += '</div>';
   });
   h += foldBody('top', b);
-  return h + '</div>';
+  return chips + h + '</div>';
 }
 
 /* ===== المتأخرين على حسب ولي الأمر: نفس منطق قائمة المتأخرين بس مجمّعة بولي الأمر ===== */
-var GT_SORT = 'amt';
+var GT_SORT = 'date';
+var GT_DIR = 1;   /* 1 = الأقدم سدادًا أولاً (الافتراضي) · -1 = الأحدث أولاً */
 function setGTSort(k){ GT_SORT = k; renderPane(); }
+function toggleGTDir(){ GT_DIR = -GT_DIR; renderPane(); }
 
 function gtPhone(v){
   var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
@@ -4711,6 +4838,14 @@ function gtRows(){
                n: arr.length, late: late.length, tot: tot, students: arr, lateList: late });
   });
   out.sort(function(a, b){
+    if (GT_SORT === 'date'){
+      var ad = a.lastD || '', bd = b.lastD || '';
+      /* من لم يسدد أي رسوم ليس له تاريخ سداد: يبقى في الأول في الترتيب الطبيعي، وفي الآخر عند العكس */
+      if (!ad && bd) return -1 * GT_DIR;
+      if (ad && !bd) return 1 * GT_DIR;
+      if (ad !== bd) return (ad < bd ? -1 : 1) * GT_DIR;
+      return b.tot - a.tot;
+    }
     if (GT_SORT === 'cnt'){ if (b.late !== a.late) return b.late - a.late; return b.tot - a.tot; }
     if (b.tot !== a.tot) return b.tot - a.tot;
     return b.late - a.late;
@@ -4753,7 +4888,9 @@ function paneTopGuardian(){
   var tot = 0, lateN = 0;
   rows.forEach(function(r){ tot += r.tot; lateN += r.late; });
   var h = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
-        + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا') + '</div>';
+        + gtSortChip('date', 'الأقدم سدادًا') + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا')
+        + '<span class="chip" style="cursor:pointer;border-color:#2f6fd0;color:#9dc1f5" onclick="toggleGTDir()">عكس الترتيب</span>'
+        + '<span class="chip">' + (GT_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
   h += '<div class="card">';
   h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ' + gdWord(rows.length) + ' · ' + lateN + ' ' + stuWord(lateN) + ' · ' + moneyH(tot) + '</small>');
   /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
