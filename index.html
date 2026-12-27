@@ -73,6 +73,14 @@
   .mchart .yl{fill:#5f7296;font-size:7px}
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
   .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:#facc15;margin:-2px 0 0;min-height:16px;line-height:1.4}
+  /* نقل التابات بالضغط المطوّل */
+  .tbg .tab{touch-action:manipulation}
+  .tbg .tab.lift{transform:scale(1.07) rotate(-1.5deg);box-shadow:0 12px 26px rgba(0,0,0,.5);
+    border-color:#3b82f6;background:var(--card2);position:relative;z-index:9;animation:tbwob .3s ease}
+  @keyframes tbwob{0%{transform:scale(1) rotate(0)}55%{transform:scale(1.1) rotate(1.5deg)}100%{transform:scale(1.07) rotate(-1.5deg)}}
+  body.tbdrag .tbg .tab{transition:transform .12s ease}
+  body.tbdrag{touch-action:none}
+  .tbreset{font-size:11px;color:var(--muted);text-align:center;margin:10px 0 2px;cursor:pointer;text-decoration:underline}
   /* شبكة تبويبات الرئيسية: عمودان متساويان + مجموعات بعنوان صغير */
   .tbwrap{margin:14px 0 4px}
   .tbgh{font-size:11px;font-weight:800;color:var(--muted);margin:14px 3px 7px}
@@ -2816,6 +2824,97 @@ function earlyPaid(){
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
 
+/* ===== نقل التابات: ضغط مطوّل على الكارت يخليه قابل للنقل ===== */
+var TBD = { t: null, el: null, active: false, x0: 0, y0: 0, justDragged: false };
+function tbUserKey(){
+  var u = '';
+  try { u = String((typeof USR !== 'undefined' && USR) ? USR : ''); } catch(e){ u = ''; }
+  return 'fees_tab_order' + (u ? ':' + u : '');
+}
+function tbSavedOrder(){
+  try { return JSON.parse(localStorage.getItem(tbUserKey()) || 'null'); } catch(e){ return null; }
+}
+function tbOrder(def){
+  var saved = tbSavedOrder();
+  var byK = {}; def.forEach(function(x){ byK[x.k] = x; });
+  if (!saved || !saved.length) return def.map(function(x){ return { k: x.k, g: x.g }; });
+  var out = [], seen = {};
+  saved.forEach(function(x){
+    if (x && byK[x.k] && !seen[x.k]){ out.push({ k: x.k, g: (x.g || byK[x.k].g) }); seen[x.k] = 1; }
+  });
+  def.forEach(function(x){ if (!seen[x.k]) out.push({ k: x.k, g: x.g }); });
+  return out;
+}
+function tbSaveFromDom(){
+  var out = [];
+  var hs = document.querySelectorAll('.tbwrap .tbgh');
+  for (var i = 0; i < hs.length; i++){
+    var g = String(hs[i].textContent || '').trim();
+    var box = hs[i].nextElementSibling;
+    if (!box) continue;
+    var cs = box.querySelectorAll('.tab');
+    for (var j = 0; j < cs.length; j++) out.push({ k: cs[j].getAttribute('data-k'), g: g });
+  }
+  try { localStorage.setItem(tbUserKey(), JSON.stringify(out)); } catch(e){}
+}
+function tbResetOrder(){ try { localStorage.removeItem(tbUserKey()); } catch(e){} renderDash(); toast('رجع ترتيب التابات الافتراضي'); }
+function armTabsDrag(){
+  var wrap = document.querySelector('.tbwrap'); if (!wrap) return;
+  if (!window.__tbClickGuard){
+    window.__tbClickGuard = 1;
+    document.addEventListener('click', function(ev){
+      if (TBD.justDragged){ TBD.justDragged = false; ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
+  }
+  var tabs = wrap.querySelectorAll('.tbg .tab');
+  for (var i = 0; i < tabs.length; i++) (function(el){
+    el.addEventListener('pointerdown', function(ev){
+      if (ev.button && ev.button !== 0) return;
+      TBD.el = el; TBD.active = false; TBD.x0 = ev.clientX; TBD.y0 = ev.clientY;
+      clearTimeout(TBD.t);
+      TBD.t = setTimeout(function(){
+        TBD.active = true;
+        el.classList.add('lift');
+        document.body.classList.add('tbdrag');
+        try { if (navigator.vibrate) navigator.vibrate(20); } catch(e){}
+        toast('اسحب الكارت لمكانه الجديد ثم ارفع إيدك');
+      }, 420);
+    });
+    el.addEventListener('pointermove', function(ev){
+      if (!TBD.active){
+        if (Math.abs(ev.clientX - TBD.x0) > 10 || Math.abs(ev.clientY - TBD.y0) > 10) clearTimeout(TBD.t);
+        return;
+      }
+      if (ev.cancelable) ev.preventDefault();
+      var under = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (!under || !under.closest) return;
+      var tgt = under.closest('.tbg .tab');
+      if (tgt && tgt !== el){
+        var r = tgt.getBoundingClientRect();
+        var after = ev.clientX < r.left + r.width / 2;
+        tgt.parentNode.insertBefore(el, after ? tgt.nextSibling : tgt);
+      } else if (!tgt){
+        var box = under.closest('.tbg');
+        if (box && box !== el.parentNode) box.appendChild(el);
+      }
+    });
+    var finish = function(){
+      clearTimeout(TBD.t);
+      if (!TBD.active) return;
+      TBD.active = false; TBD.justDragged = true;
+      el.classList.remove('lift');
+      document.body.classList.remove('tbdrag');
+      setTimeout(function(){ TBD.justDragged = false; }, 400);
+      tbSaveFromDom();
+      renderDash();
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', function(){
+      clearTimeout(TBD.t);
+      if (TBD.active){ TBD.active = false; el.classList.remove('lift'); document.body.classList.remove('tbdrag'); renderDash(); }
+    });
+  })(tabs[i]);
+}
 function renderDash(){
   if (!M) return;
   if (!allowedTab(TAB)) TAB = firstAllowedTab();
@@ -2885,7 +2984,12 @@ function renderDash(){
     { g: 'التقارير والإعدادات', k: 'acad', t: 'أكاديمية أجيال القيم للتدريب', on: hasPerm('academy'), ic: 'acad-logo.jpg' },
     { g: 'التقارير والإعدادات', k: 'set', t: 'إعدادات الموقع', on: isOwner() }
   ];
-  var tvis = TB.filter(function(x){ return x.on; });
+  var tvis = tbOrder(TB).map(function(o){
+    var d = null;
+    for (var qi = 0; qi < TB.length; qi++){ if (TB[qi].k === o.k){ d = TB[qi]; break; } }
+    if (!d || !d.on) return null;
+    return { k: d.k, g: (o.g || d.g), t: d.t, ic: d.ic };
+  }).filter(function(x){ return x; });
   if (tvis.length){
     var lastG = '';
     h += '<div class="tbwrap">';
@@ -2895,15 +2999,17 @@ function renderDash(){
         h += '<div class="tbgh">' + x.g + '</div><div class="tbg">';
         lastG = x.g;
       }
-      h += '<div class="tab' + (TAB === x.k ? ' on' : '') + '" onclick="setTab(\'' + x.k + '\')">'
+      h += '<div class="tab' + (TAB === x.k ? ' on' : '') + '" data-k="' + x.k + '" onclick="setTab(\'' + x.k + '\')">'
          + '<img class="tbic" src="' + (x.ic || 'school-logo.png') + '" alt="">'
          + '<span class="tbtx">' + x.t + '</span></div>';
     });
     h += '</div></div>';
+    h += '<div class="tbreset" onclick="tbResetOrder()">إعادة ترتيب التابات الافتراضي</div>';
   }
   h += '<div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
+  armTabsDrag();
   var ts = document.getElementById('topstamp');
   if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
   dataStaleBanner(ts);
