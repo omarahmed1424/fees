@@ -73,6 +73,20 @@
   .mchart .yl{fill:#5f7296;font-size:7px}
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
   .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:#facc15;margin:-2px 0 0;min-height:16px;line-height:1.4}
+  /* شبكة تبويبات الرئيسية: عمودان متساويان + مجموعات بعنوان صغير */
+  .tbwrap{margin:14px 0 4px}
+  .tbgh{font-size:11px;font-weight:800;color:var(--muted);margin:14px 3px 7px}
+  .tbg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tbg .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:78px;
+    padding:10px 7px;border-radius:13px;background:var(--card2);border:1px solid var(--line);font-size:12px;
+    line-height:1.4;color:var(--muted);text-align:center;flex:none;white-space:normal;cursor:pointer}
+  .tbg .tab .tbic{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;opacity:.92;
+    box-shadow:0 0 0 1px rgba(255,255,255,.10)}
+  .tbg .tab .tbtx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+  .tbg .tab.on{background:linear-gradient(180deg,rgba(59,130,246,.22),rgba(59,130,246,.06));border-color:#3b82f6;color:var(--ink);font-weight:800}
+  .tbg .tab.on .tbic{opacity:1;box-shadow:0 0 0 2px rgba(59,130,246,.55)}
+  @media (min-width:560px){ .tbg{grid-template-columns:repeat(3,1fr)} }
+  @media (min-width:860px){ .tbg{grid-template-columns:repeat(4,1fr)} }
   .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
   .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
   .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
@@ -543,7 +557,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;
           --green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8}
     body{background:#fff !important;color:#111 !important}
-    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot,.dbar{display:none !important}
+    .hd .iconbtn,.search,.tabs,.tbwrap,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot,.dbar{display:none !important}
     #student .chips,#student .stmtnote{display:none !important}
     #printhead{display:block;margin:0 0 10px}
     .hd h1{color:#e8eefc}
@@ -2846,41 +2860,54 @@ function renderDash(){
   h += '</div>';
   }
   var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('rcpt') || allowedTab('charts') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp') || allowedTab('gov');
-  if (anyTab) h += '<div class="tabs">';
-  if (hasPerm('stages')) {
-    h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
-    h += '<div class="tab ' + (TAB==='in'?'on':'') + '" onclick="setTab(\'in\')"><img class="tbic" src="school-logo.png" alt="">طلاب داخل المدارس</div>';
-    h += '<div class="tab ' + (TAB==='out'?'on':'') + '" onclick="setTab(\'out\')"><img class="tbic" src="school-logo.png" alt="">طلاب خارج المدارس</div>';
+  /* التبويبات: شبكة منتظمة، عمودان على الموبايل، ومجموعات بعنوان صغير */
+  var TB = [
+    { g: 'الطلاب', k: 'schools', t: 'المراحل الدراسية', on: hasPerm('stages') },
+    { g: 'الطلاب', k: 'in', t: 'طلاب داخل المدارس', on: hasPerm('stages') },
+    { g: 'الطلاب', k: 'out', t: 'طلاب خارج المدارس', on: hasPerm('stages') },
+    { g: 'الطلاب', k: 'gov', t: 'موقف الرفع إلى القضاء', on: (GOV_READY && hasPerm('gov')) },
+    { g: 'الطلاب', k: 'top', t: 'قوائم المتأخرين', on: (hasPerm('late') || hasPerm('guardians') || hasPerm('amount')) },
+    { g: 'الطلاب', k: 'sup', t: 'المدعومون', on: hasPerm('supported') },
+    { g: 'الطلاب', k: 'nocont', t: 'غير المسموح بالاتصال بهم', on: hasPerm('nocontact') },
+    { g: 'الطلاب', k: 'ex', t: 'المعفيون من سداد الرسوم', on: hasPerm('exempt') },
+    { g: 'المالية', k: 'bus', t: 'كشوف الباصات', on: hasPerm('buses') },
+    { g: 'المالية', k: 'cash', t: 'كشف حساب مستلم نقدية', on: hasPerm('cash') },
+    { g: 'المالية', k: 'budget', t: 'قائمة الموازنة العامة', on: hasPerm('budget') },
+    { g: 'المالية', k: 'exp', t: 'حركة المصروفات حسب مكان الصرف', on: hasPerm('budget') },
+    { g: 'المالية', k: 'recent', t: 'آخر عمليات سداد الرسوم', on: hasPerm('payments') },
+    { g: 'المالية', k: 'rcpt', t: 'بحث برقم السند', on: hasPerm('receipt') },
+    { g: 'المالية', k: 'charts', t: 'رسومات بيانية', on: hasPerm('charts') },
+    { g: 'الموظفين', k: 'emp', t: 'الموظفين', on: hasPerm('employees') },
+    { g: 'الموظفين', k: 'empk', t: 'أبناء الموظفين', on: hasPerm('empkids') },
+    { g: 'الموظفين', k: 'sal', t: 'رواتب العام الدراسي الحالي', on: hasSalView() },
+    { g: 'التقارير والإعدادات', k: 'rbld', t: 'بناء تقرير/شيت', on: hasPerm('rbld') },
+    { g: 'التقارير والإعدادات', k: 'reports', t: 'التقارير', on: hasPerm('print') },
+    { g: 'التقارير والإعدادات', k: 'acad', t: 'أكاديمية أجيال القيم للتدريب', on: hasPerm('academy'), ic: 'acad-logo.jpg' },
+    { g: 'التقارير والإعدادات', k: 'set', t: 'إعدادات الموقع', on: isOwner() }
+  ];
+  var tvis = TB.filter(function(x){ return x.on; });
+  if (tvis.length){
+    var lastG = '';
+    h += '<div class="tbwrap">';
+    tvis.forEach(function(x){
+      if (x.g !== lastG){
+        if (lastG) h += '</div>';
+        h += '<div class="tbgh">' + x.g + '</div><div class="tbg">';
+        lastG = x.g;
+      }
+      h += '<div class="tab' + (TAB === x.k ? ' on' : '') + '" onclick="setTab(\'' + x.k + '\')">'
+         + '<img class="tbic" src="' + (x.ic || 'school-logo.png') + '" alt="">'
+         + '<span class="tbtx">' + x.t + '</span></div>';
+    });
+    h += '</div></div>';
   }
-  if (GOV_READY && hasPerm('gov')) h += '<div class="tab ' + (TAB==='gov'?'on':'') + '" onclick="setTab(\'gov\')"><img class="tbic" src="school-logo.png" alt="">موقف الرفع إلى القضاء</div>';
-  if (hasPerm('late') || hasPerm('guardians') || hasPerm('amount')) {
-    h += '<div class="tab ' + (TAB==='top'?'on':'') + '" onclick="setTab(\'top\')"><img class="tbic" src="school-logo.png" alt="">قوائم المتأخرين</div>';
-  }
-  if (hasPerm('supported')) h += '<div class="tab ' + (TAB==='sup'?'on':'') + '" onclick="setTab(\'sup\')"><img class="tbic" src="school-logo.png" alt="">المدعومون</div>';
-  if (hasPerm('nocontact')) h += '<div class="tab ' + (TAB==='nocont'?'on':'') + '" onclick="setTab(\'nocont\')"><img class="tbic" src="school-logo.png" alt="">غير المسموح بالاتصال بهم</div>';
-  if (hasPerm('exempt')) h += '<div class="tab ' + (TAB==='ex'?'on':'') + '" onclick="setTab(\'ex\')"><img class="tbic" src="school-logo.png" alt="">المعفيون من سداد الرسوم</div>';
-  if (hasPerm('empkids')) h += '<div class="tab ' + (TAB==='empk'?'on':'') + '" onclick="setTab(\'empk\')"><img class="tbic" src="school-logo.png" alt="">أبناء الموظفين</div>';
-  if (hasSalView()) h += '<div class="tab ' + (TAB==='sal'?'on':'') + '" onclick="setTab(\'sal\')"><img class="tbic" src="school-logo.png" alt="">رواتب العام الدراسي الحالي</div>';
-  if (hasPerm('buses')) h += '<div class="tab ' + (TAB==='bus'?'on':'') + '" onclick="setTab(\'bus\')"><img class="tbic" src="school-logo.png" alt="">كشوف الباصات</div>';
-  if (hasPerm('cash')) h += '<div class="tab ' + (TAB==='cash'?'on':'') + '" onclick="setTab(\'cash\')"><img class="tbic" src="school-logo.png" alt="">كشف حساب مستلم نقدية</div>';
-  if (hasPerm('employees')) h += '<div class="tab ' + (TAB==='emp'?'on':'') + '"  onclick="setTab(\'emp\')"><img class="tbic" src="school-logo.png" alt="">الموظفين</div>';
-  if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
-  if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='exp'?'on':'') + '" onclick="setTab(\'exp\')"><img class="tbic" src="school-logo.png" alt="">حركة المصروفات حسب مكان الصرف</div>';
-  if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
-  if (hasPerm('receipt')) h += '<div class="tab ' + (TAB==='rcpt'?'on':'') + '" onclick="setTab(\'rcpt\')"><img class="tbic" src="school-logo.png" alt="">بحث برقم السند</div>';
-  if (hasPerm('charts')) h += '<div class="tab ' + (TAB==='charts'?'on':'') + '" onclick="setTab(\'charts\')"><img class="tbic" src="school-logo.png" alt="">رسومات بيانية</div>';
-  if (hasPerm('rbld')) h += '<div class="tab ' + (TAB==='rbld'?'on':'') + '" onclick="setTab(\'rbld\')"><img class="tbic" src="school-logo.png" alt="">بناء تقرير/شيت</div>';
-  if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
-  if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
-  if (isOwner()) h += '<div class="tab ' + (TAB==='set'?'on':'') + '" onclick="setTab(\'set\')"><img class="tbic" src="school-logo.png" alt="">إعدادات الموقع</div>';
-  if (anyTab) h += '</div>';
   h += '<div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
   var ts = document.getElementById('topstamp');
   if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
   dataStaleBanner(ts);
-  try { var at = document.querySelector('.tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+  try { var at = document.querySelector('.tbg .tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   renderPane();
   armGuard();
 }
