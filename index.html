@@ -365,6 +365,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .chip.tel{color:#93c5fd;border-color:#1e3a5f;background:#12243a;text-decoration:none}
   /* طالب مش في المدرسة (متخرج / سحب ملف / منقطع): أصفر واضح على الخلفية الغامقة */
   .chip.st{color:#fde68a;border-color:#7a5a10;background:rgba(250,204,21,.14);font-weight:800}
+  /* شيب معيار الترتيب الحالي: مؤشر حالة (أصفر + كتابة زرقاء) ومش زرار */
+  .chip.dirstate{background:#facc15;color:#1d4ed8;border-color:#facc15;font-weight:800;cursor:default;pointer-events:none}
   /* موقف الرفع إلى القضاء: أحمر = مرفوع · رمادي = غير مرفوع · برتقالي = مؤجل */
   .chip.gv{font-weight:800}
   .chip.gv-up{color:#fecaca;border-color:#7f1d1d;background:rgba(239,68,68,.16)}
@@ -4960,7 +4962,7 @@ function paneTopStudents(){
   var chips = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
     + stSortChip('date', 'الأقدم سدادًا') + stSortChip('amt', 'الأكبر مبلغًا')
     + '<span class="chip" style="cursor:pointer;border-color:#2f6fd0;color:#9dc1f5" onclick="toggleSTDir()">عكس الترتيب</span>'
-    + '<span class="chip">' + (ST_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
+    + '<span class="chip dirstate">' + (ST_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
   /* الكارت مقفول في الأول: العدد والإجمالي في الرأس، والتفاصيل بتتفتح بالضغط */
   var h = '<div class="card">';
   /* العنوان جوّه التاب بيوصّف التجميع (بالطلاب) — التاب نفسه على الصفحة الرئيسية فضل زي ما هو */
@@ -5073,7 +5075,7 @@ function paneTopGuardian(){
   var h = '<div class="chips" style="margin:2px 0 10px"><span class="chip">الترتيب:</span>'
         + gtSortChip('date', 'الأقدم سدادًا') + gtSortChip('amt', 'الأكبر مبلغًا') + gtSortChip('cnt', 'الأكثر عددًا')
         + '<span class="chip" style="cursor:pointer;border-color:#2f6fd0;color:#9dc1f5" onclick="toggleGTDir()">عكس الترتيب</span>'
-        + '<span class="chip">' + (GT_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
+        + '<span class="chip dirstate">' + (GT_DIR === 1 ? 'الأقدم أولاً' : 'الأحدث أولاً') + '</span></div>';
   h += '<div class="card">';
   h += foldHead('gtop', 'قائمة المتأخرين على حسب ولي الأمر<small>' + rows.length + ' ' + gdWord(rows.length) + ' · ' + lateN + ' ' + stuWord(lateN) + ' · ' + moneyH(tot) + '</small>');
   /* الرقم بيتكتب مرة واحدة بس: في سطر العنوان اللي ظاهر حتى والقايمة مقفولة */
