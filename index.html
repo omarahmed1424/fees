@@ -96,7 +96,16 @@
   @keyframes tbwob{0%{transform:scale(1) rotate(0)}55%{transform:scale(1.1) rotate(1.5deg)}100%{transform:scale(1.07) rotate(-1.5deg)}}
   body.tbdrag .tbg .tab{transition:transform .12s ease}
   body.tbdrag{touch-action:none}
-  .tbreset{font-size:11px;color:var(--muted);text-align:center;margin:10px 0 2px;cursor:pointer;text-decoration:underline}
+  .tbarr{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 2px}
+  .tbbtn{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:10px;
+    padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+  .tbbtn.on{background:rgba(59,130,246,.18);border-color:#3b82f6;color:var(--ink)}
+  .tbreset{font-size:11px;color:var(--muted);cursor:pointer;text-decoration:underline}
+  .tbhint{font-size:11.5px;color:#facc15;text-align:center;margin:6px 4px 0;line-height:1.6}
+  .tbg .tab.arranging{border-style:dashed;border-color:#3b82f6}
+  .tbmv{display:flex;gap:4px;margin-top:2px}
+  .tbar{width:26px;height:24px;border-radius:7px;border:1px solid #3b82f6;background:rgba(59,130,246,.16);
+    color:#9dc1f5;font-size:10px;line-height:1;cursor:pointer;font-family:inherit}
   /* شبكة تبويبات الرئيسية: عمودان متساويان + مجموعات بعنوان صغير */
   .tbwrap{margin:14px 0 4px}
   .tbgh{font-size:11px;font-weight:800;color:var(--muted);margin:14px 3px 7px}
@@ -2877,7 +2886,40 @@ function tbSaveFromDom(){
   }
   try { localStorage.setItem(tbUserKey(), JSON.stringify(out)); } catch(e){}
 }
-function tbResetOrder(){ try { localStorage.removeItem(tbUserKey()); } catch(e){} renderDash(); toast('رجع ترتيب التابات الافتراضي'); }
+function tbResetOrder(){ try { localStorage.removeItem(tbUserKey()); } catch(e){} tbOrderPush([]); renderDash(); toast('رجع ترتيب التابات الافتراضي'); }
+/* ترتيب بالأسهم: يشتغل باللمس والضغط العادي وفي WebView — مش معتمد على السحب */
+var TB_ARRANGE = false;
+function tbArrange(on){ TB_ARRANGE = (on === undefined) ? !TB_ARRANGE : !!on; renderDash(); }
+function tbAllTabs(){ return [].slice.call(document.querySelectorAll('.tbg .tab')); }
+function tbMove(k, dir){
+  var els = tbAllTabs(), i = -1, j;
+  for (j = 0; j < els.length; j++) if (els[j].getAttribute('data-k') === k) i = j;
+  if (i < 0) return;
+  var t = i + dir;
+  if (t < 0 || t >= els.length) return;
+  var el = els[i], tgt = els[t];
+  if (dir < 0) tgt.parentNode.insertBefore(el, tgt);
+  else tgt.parentNode.insertBefore(el, tgt.nextSibling);
+  tbSaveFromDom();
+  tbOrderPush(tbSavedOrder() || []);
+  renderDash();
+}
+function tbOrderPush(list){
+  try {
+    if (!TOK) return;
+    apiCall('&api=taborder&t=' + encodeURIComponent(TOK) + '&set=' + encodeURIComponent(JSON.stringify(list || [])), function(r){});
+  } catch (e) {}
+}
+function tbOrderPull(){
+  try {
+    if (!TOK || tbSavedOrder()) return;
+    apiCall('&api=taborder&t=' + encodeURIComponent(TOK), function(r){
+      if (!r || !r.ok || !r.order || !r.order.length) return;
+      try { localStorage.setItem(tbUserKey(), JSON.stringify(r.order)); } catch(e){ return; }
+      renderDash();
+    });
+  } catch (e) {}
+}
 /* أيقونات التابات: SVG مضمّن، بسيط وواضح على الموبايل، وكل أيقونة مختلفة عن التانية */
 function tbIcons(){
   var S = function(inner){ return '<svg class="tbic" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>'; };
@@ -3245,20 +3287,29 @@ function renderDash(){
         lastG = x.g;
       }
       var ic = x.ic ? ('<img class="tbic" src="' + x.ic + '" alt="">') : (TBI[x.k] || '');
-      h += '<div class="tab' + (TAB === x.k ? ' on' : '') + '" data-k="' + x.k + '" onclick="setTab(\'' + x.k + '\')">'
-         + ic
+      var mv = TB_ARRANGE ? ('<span class="tbmv">'
+        + '<button class="tbar" onclick="event.stopPropagation();tbMove(\'' + x.k + '\',-1)">\u25B2</button>'
+        + '<button class="tbar" onclick="event.stopPropagation();tbMove(\'' + x.k + '\',1)">\u25BC</button>'
+        + '</span>') : '';
+      h += '<div class="tab' + (TAB === x.k ? ' on' : '') + (TB_ARRANGE ? ' arranging' : '') + '" data-k="' + x.k
+         + '" onclick="' + (TB_ARRANGE ? '' : "setTab('" + x.k + "')") + '">'
+         + ic + mv
          + '<span class="tbtx">' + x.t + '</span></div>';
     });
     h += '</div></div>';
-    h += '<div class="tbreset" onclick="tbResetOrder()">إعادة ترتيب التابات الافتراضي</div>';
+    h += '<div class="tbarr">'
+       + '<button class="tbbtn' + (TB_ARRANGE ? ' on' : '') + '" onclick="tbArrange()">' + (TB_ARRANGE ? 'تم' : '\u2630 ترتيب') + '</button>'
+       + '<span class="tbreset" onclick="tbResetOrder()">إعادة الترتيب الافتراضي</span></div>';
+    if (TB_ARRANGE) h += '<div class="tbhint">وضع الترتيب: اضغط ▲ أو ▼ في أي كارت لنقله خطوة، والترتيب يتسجل فورًا. اضغط «تم» لما تخلص.</div>';
   }
   h += '<div id="pane"></div>';
   var dEl = document.getElementById('dash');
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
   armTabsDrag();
   try { ntScan(); } catch (e) {}
+  try { tbOrderPull(); } catch (e) {}
   var ts = document.getElementById('topstamp');
-  if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated);
+  if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated) + ' · نسخة ' + APP_VER;
   dataStaleBanner(ts);
   try { var at = document.querySelector('.tbg .tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   renderPane();
@@ -7245,6 +7296,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
+var APP_VER = '2026.12.28-1';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
