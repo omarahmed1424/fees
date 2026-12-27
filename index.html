@@ -88,7 +88,6 @@
   .ntitem .ntd{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
   .ntempty{font-size:12.5px;color:var(--muted);padding:14px 2px;text-align:center}
   .ntacts{display:flex;gap:8px;margin-top:10px}
-  /* التابات: ضغط عادي يفتح، وضغط مطوّل مالوش أي تأثير */
   .tbg .tab{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   .tbarr{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 2px}
   .tbbtn{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:10px;
@@ -2849,6 +2848,37 @@ function earlyPaid(){
 
 function kpi(lbl, val, cls){ return '<div class="kpi"><div class="lbl">' + lbl + '</div><div class="val ' + cls + ' money">' + val + '</div></div>'; }
 
+function tbUserKey(){
+  var u = '';
+  try { u = String((typeof USR !== 'undefined' && USR) ? USR : ''); } catch(e){ u = ''; }
+  return 'fees_tab_order' + (u ? ':' + u : '');
+}
+function tbSavedOrder(){
+  try { return JSON.parse(localStorage.getItem(tbUserKey()) || 'null'); } catch(e){ return null; }
+}
+function tbOrder(def){
+  var saved = tbSavedOrder();
+  var byK = {}; def.forEach(function(x){ byK[x.k] = x; });
+  if (!saved || !saved.length) return def.map(function(x){ return { k: x.k, g: x.g }; });
+  var out = [], seen = {};
+  saved.forEach(function(x){
+    if (x && byK[x.k] && !seen[x.k]){ out.push({ k: x.k, g: (x.g || byK[x.k].g) }); seen[x.k] = 1; }
+  });
+  def.forEach(function(x){ if (!seen[x.k]) out.push({ k: x.k, g: x.g }); });
+  return out;
+}
+function tbSaveFromDom(){
+  var out = [];
+  var hs = document.querySelectorAll('.tbwrap .tbgh');
+  for (var i = 0; i < hs.length; i++){
+    var g = String(hs[i].textContent || '').trim();
+    var box = hs[i].nextElementSibling;
+    if (!box) continue;
+    var cs = box.querySelectorAll('.tab');
+    for (var j = 0; j < cs.length; j++) out.push({ k: cs[j].getAttribute('data-k'), g: g });
+  }
+  try { localStorage.setItem(tbUserKey(), JSON.stringify(out)); } catch(e){}
+}
 function tbResetOrder(){ try { localStorage.removeItem(tbUserKey()); } catch(e){} tbOrderPush([]); renderDash(); toast('رجع ترتيب التابات الافتراضي'); }
 /* ترتيب بالأسهم: يشتغل باللمس والضغط العادي وفي WebView — مش معتمد على السحب */
 var TB_ARRANGE = false;
@@ -2910,6 +2940,8 @@ function tbIcons(){
     set: S('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M4.2 7.5l1.9 1.1M17.9 15.4l1.9 1.1M4.2 16.5l1.9-1.1M17.9 8.6l1.9-1.1"/>')
   };
 }
+/* ===== التنبيهات: جرس + سجل أحداث ===== */
+var NT_MIN = 1000;
 function ntKey(){ return 'fees_notify' + (USR ? ':' + USR : ''); }
 function ntSnapKey(){ return 'fees_nsnap' + (USR ? ':' + USR : ''); }
 function ntSeenKey(){ return 'fees_nseen' + (USR ? ':' + USR : ''); }
