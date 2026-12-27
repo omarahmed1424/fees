@@ -488,6 +488,13 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     .hd .iconbtn{flex:1 1 0;padding:8px 4px;font-size:11.5px;min-height:34px;white-space:nowrap}
   }
   /* تصدير PDF: نسخة بيضا مقروءة، من غير أزرار ولا تابات */
+  .rcpttbl{display:none;width:100%;border-collapse:collapse;font-size:11px}
+  .rcpttbl th,.rcpttbl td{border:1px solid #b9c2d0;padding:5px 6px;text-align:right;white-space:nowrap}
+  .rcpttbl th{background:#eef2f8;font-weight:700}
+  @media print{
+    .rcptcards{display:none !important}
+    .rcpttbl{display:table !important}
+  }
   #printhead{display:none}
   @media print{
     :root{--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;
@@ -1053,7 +1060,7 @@ function toast(msg, el){
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
-  ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['queue','الطابور الآمن'],
+  ['guardians','أولياء الأمور'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات']];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
@@ -1317,12 +1324,14 @@ function saveAuth(){
   } catch(e) {}
 }
 function hasPerm(k){
-  if (PERMS.indexOf('all') >= 0 || PERMS.indexOf(k) >= 0) return true;
+  /* حساب المالك (صلاحية users) عنده كل الصلاحيات — وأي صلاحية جديدة تبقى شغالة عنده فورًا */
+  if (PERMS.indexOf('all') >= 0 || PERMS.indexOf('users') >= 0) return true;
+  if (PERMS.indexOf(k) >= 0) return true;
   if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget' };
+                  budget:'budget', recent:'payments', rcpt:'receipt', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
@@ -1363,7 +1372,7 @@ function hasAnySection(){
   return false;
 }
 function firstAllowedTab(){
-  var order = ['schools','top','emp','budget','cash','recent','reports','acad','sup','nocont','ex','empk','sal','bus'];
+  var order = ['schools','top','emp','budget','cash','recent','rcpt','reports','acad','sup','nocont','ex','empk','sal','bus'];
   for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
   return '';
 }
@@ -2637,8 +2646,9 @@ function tabLabel(){
   }
   var sm = { schools: 'المراحل الدراسية', top: 'قوائم المتأخرين', gtop: 'قوائم المتأخرين', in: 'طلاب داخل المدارس',
              out: 'طلاب خارج المدارس', emp: 'الموظفين', budget: 'قائمة الموازنة العامة',
-             recent: 'آخر عمليات سداد الرسوم', reports: 'التقارير' };
+             recent: 'آخر عمليات سداد الرسوم', rcpt: 'بحث برقم السند', reports: 'التقارير' };
   var base = 'مدارس أجيال الخفجي الأهلية — ' + (sm[TAB] || '');
+  if (TAB === 'rcpt' && RCPT_GO && rcptRangeText()) base += ' — ' + rcptRangeText();
   if ((TAB === 'top' || TAB === 'gtop') && TOP_SUB === 'a' && amtVal()){
     return base + ' — حسب المبلغ ' + moneyH(amtVal()) + ' أو أكثر';
   }
@@ -2761,7 +2771,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>تسجيل مبكر <b class="money">' + money(ep.tot) + '</b> (' + ep.n + ') للعام القادم — في المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('rcpt') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp');
   if (anyTab) h += '<div class="tabs">';
   if (hasPerm('stages')) {
     h += '<div class="tab ' + (TAB==='schools'?'on':'') + '" onclick="setTab(\'schools\')"><img class="tbic" src="school-logo.png" alt="">المراحل الدراسية</div>';
@@ -2782,6 +2792,7 @@ function renderDash(){
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='budget'?'on':'') + '" onclick="setTab(\'budget\')"><img class="tbic" src="school-logo.png" alt="">قائمة الموازنة العامة</div>';
   if (hasPerm('budget')) h += '<div class="tab ' + (TAB==='exp'?'on':'') + '" onclick="setTab(\'exp\')"><img class="tbic" src="school-logo.png" alt="">حركة المصروفات حسب مكان الصرف</div>';
   if (hasPerm('payments')) h += '<div class="tab ' + (TAB==='recent'?'on':'') + '" onclick="setTab(\'recent\')"><img class="tbic" src="school-logo.png" alt="">آخر عمليات سداد الرسوم</div>';
+  if (hasPerm('receipt')) h += '<div class="tab ' + (TAB==='rcpt'?'on':'') + '" onclick="setTab(\'rcpt\')"><img class="tbic" src="school-logo.png" alt="">بحث برقم السند</div>';
   if (hasPerm('print')) h += '<div class="tab ' + (TAB==='reports'?'on':'') + '" onclick="setTab(\'reports\')"><img class="tbic" src="school-logo.png" alt="">التقارير</div>';
   if (hasPerm('academy')) h += '<div class="tab ' + (TAB==='acad'?'on':'') + '" onclick="setTab(\'acad\')"><img class="tbic" src="acad-logo.jpg" alt="">أكاديمية أجيال القيم للتدريب</div>';
   if (isOwner()) h += '<div class="tab ' + (TAB==='set'?'on':'') + '" onclick="setTab(\'set\')"><img class="tbic" src="school-logo.png" alt="">إعدادات الموقع</div>';
@@ -2850,6 +2861,7 @@ function renderPane(){
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'exp') p.innerHTML = paneExp();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
+  else if (TAB === 'rcpt') p.innerHTML = paneRcpt();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
   else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
   else if (TAB === 'set') p.innerHTML = paneSettings();
@@ -3966,6 +3978,98 @@ function onDatePick(which, v){
   var txt = v.split('-').reverse().join('/');
   if (which === 'from') REC_FROM_TXT = txt; else REC_TO_TXT = txt;
   setRecRange(which === 'from' ? v : null, which === 'to' ? v : null);
+}
+
+/* ===== بحث برقم السند: من/إلى، وكل سند بيظهر كارت، وفي الآخر عدد وإجمالي ===== */
+var RCPT_FROM = '', RCPT_TO = '', RCPT_GO = false;
+function rcptNorm(v){
+  var s = String(v == null ? '' : v)
+    .replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
+    .replace(/[^0-9]/g, '');
+  return s.replace(/^0+(?=\d)/, '');
+}
+function rcptNum(v){ var t = rcptNorm(v); return t === '' ? null : Number(t); }
+function setRcptFrom(v){ RCPT_FROM = String(v == null ? '' : v).replace(/[^0-9\u0660-\u0669\u06F0-\u06F9]/g, ''); }
+function setRcptTo(v){ RCPT_TO = String(v == null ? '' : v).replace(/[^0-9\u0660-\u0669\u06F0-\u06F9]/g, ''); }
+function runRcptSearch(){ RCPT_GO = true; renderPane(); }
+function rcptRange(){
+  var f = rcptNum(RCPT_FROM), t = rcptNum(RCPT_TO);
+  return { f: f, t: t, has: (f !== null || t !== null), bad: (f !== null && t !== null && f > t) };
+}
+function rcptRows(){
+  var r = rcptRange();
+  if (!r.has || r.bad || !RAW || !RAW.payment || !RAW.payment.rows) return [];
+  var rp = reader(RAW.payment), out = [];
+  RAW.payment.rows.forEach(function(row){
+    var rec = str(rp(row, 'reciept_no', 1));
+    var n = rcptNum(rec);
+    if (n === null) return;
+    if (r.f !== null && r.t === null){ if (n !== r.f) return; }
+    else if (r.f !== null && r.t !== null){ if (n < r.f || n > r.t) return; }
+    else if (r.t !== null){ if (n > r.t) return; }
+    var ser = str(rp(row, 'student_ser', 0)), st = M.bySer[ser];
+    out.push({
+      n: n, rec: rec, d: fmtDate(str(rp(row, 'reciept_date', 2))), amt: num(rp(row, 'amount', 3)),
+      t: str(rp(row, 'pay_type_code', 5)), y: str(rp(row, 'year_code', 4)),
+      name: st ? st.name : '', grade: st ? st.grade : '', ser: ser,
+      nat: st ? (M.natNames[String(st.raw['nationality_code'])] || '') : ''
+    });
+  });
+  out.sort(function(a, b){ return a.n - b.n; });
+  return out;
+}
+function rcptRangeText(){
+  var r = rcptRange();
+  if (r.f !== null && r.t !== null) return 'من السند ' + RCPT_FROM + ' إلى السند ' + RCPT_TO;
+  if (r.f !== null) return 'السند ' + RCPT_FROM;
+  if (r.t !== null) return 'حتى السند ' + RCPT_TO;
+  return '';
+}
+function paneRcpt(){
+  var h = '<div class="card">';
+  h += '<div class="btitle">بحث برقم السند</div>';
+  h += '<div style="display:flex;gap:8px;margin:6px 0 8px">'
+     + '<label style="flex:1;min-width:0"><div class="mt">من رقم سند</div>'
+     + '<div class="search" style="margin:4px 0 0"><input id="rcptf" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="من" value="' + esc(RCPT_FROM) + '" oninput="setRcptFrom(this.value)" onkeydown="if(event.key===\'Enter\'){runRcptSearch();}"><span class="mag">\u2315</span></div></label>'
+     + '<label style="flex:1;min-width:0"><div class="mt">إلى رقم سند</div>'
+     + '<div class="search" style="margin:4px 0 0"><input id="rcptt" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="إلى" value="' + esc(RCPT_TO) + '" oninput="setRcptTo(this.value)" onkeydown="if(event.key===\'Enter\'){runRcptSearch();}"><span class="mag">\u2315</span></div></label>'
+     + '</div>';
+  h += '<button class="iconbtn" style="width:100%" onclick="runRcptSearch()">بحث</button>';
+  h += '<div class="mt" style="font-size:11px;line-height:1.6;margin-top:8px">اكتب رقم السند في «من» لعرضه وحده، أو رقمين لعرض كل السندات في المدى شاملًا الطرفين. تُقبل الأرقام فقط، مع الأصفار البادئة أو بدونها.</div>';
+  h += '</div>';
+  if (!RCPT_GO) return h;
+  var r = rcptRange();
+  if (!r.has) return h + '<div class="empty">اكتب رقم السند في «من»، أو رقمَي المدى، ثم اضغط بحث.</div>';
+  if (r.bad) return h + '<div class="empty">رقم البداية أكبر من رقم النهاية — راجع المدى ثم أعد البحث.</div>';
+  var rows = rcptRows();
+  if (!rows.length) return h + '<div class="empty">' + (r.t === null ? 'لا توجد عملية سداد بهذا الرقم.' : 'لا توجد سندات في هذا المدى.') + '</div>';
+  var tot = 0;
+  rows.forEach(function(x){ tot += x.amt; });
+  h += '<div class="card">';
+  h += '<div class="btitle">' + esc(rcptRangeText()) + '</div>';
+  h += '<div class="rcptcards">';
+  rows.forEach(function(x, i){
+    h += '<div class="arow">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0">';
+    h += '<div class="nm">' + esc(x.name || '—') + '</div>';
+    h += '<div class="mt">الصف: ' + esc(x.grade || '—') + ' \u00b7 الجنسية: ' + esc(x.nat || '—') + '</div>';
+    h += '<div class="mt">رقم السند: ' + esc(x.rec) + ' \u00b7 تاريخ الدفع: ' + esc(x.d || '—') + '</div>';
+    h += '<div class="mt">نوع السداد: ' + esc(M.payTypeName[x.t] || x.t || '—') + '</div>';
+    h += '</div>';
+    h += '<div class="amt money">' + moneyH(x.amt) + '</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  h += '<table class="rcpttbl"><thead><tr><th>رقم السند</th><th>اسم الطالب</th><th>الصف</th><th>الجنسية</th><th>تاريخ الدفع</th><th>نوع السداد</th><th>المبلغ</th></tr></thead><tbody>';
+  rows.forEach(function(x){
+    h += '<tr><td class="money">' + esc(x.rec) + '</td><td>' + esc(x.name || '—') + '</td><td>' + esc(x.grade || '—') + '</td><td>' + esc(x.nat || '—') + '</td><td>' + esc(x.d || '—') + '</td><td>' + esc(M.payTypeName[x.t] || x.t || '—') + '</td><td class="money">' + moneyH(x.amt) + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  h += '<div class="nums" style="justify-content:center;gap:18px;margin-top:10px"><span>عدد السندات <b>' + rows.length + '</b></span><span>إجمالي المبالغ <b class="money">' + moneyH(tot) + '</b></span></div>';
+  h += '</div>';
+  return h;
 }
 
 function paneRecent(){
