@@ -2998,9 +2998,31 @@ function ntScan(){
   if (added) ntSaveAll(list);
   try { localStorage.setItem(ntSnapKey(), JSON.stringify(cur)); } catch(e){}
   ntPaint();
+  ntServerSync();
+}
+function ntServerSync(){
+  if (!TOK || !USR || !M) return;
+  var k = 'fees_nsrv:' + USR;
+  var since = Number(localStorage.getItem(k) || 0) || 0;
+  try {
+    apiCall('&api=notify&t=' + encodeURIComponent(TOK) + '&since=' + since, function(r){
+      if (!r || !r.ok || !r.events || !r.events.length) return;
+      var list = ntLoad(), seenIds = {};
+      for (var i = 0; i < list.length; i++) seenIds[String(list[i].id)] = 1;
+      r.events.forEach(function(e){
+        var id = 1000000 + Number(e.id || 0);
+        if (seenIds[String(id)]) return;
+        list.push({ id: id, d: e.d, t: e.t, x: e.x });
+      });
+      ntSaveAll(list);
+      try { localStorage.setItem(k, String(r.last || since)); } catch(e){}
+      ntPaint();
+    });
+  } catch (e) {}
 }
 function ntMoney(n){ return moneyH(Number(n) || 0); }
 function ntText(e){
+  if (e && e.x) return esc(String(e.x));
   var nm = e.n ? '«' + e.n + '»' : '', gr = e.g ? ' — ' + e.g : '';
   if (e.t === 'pay_new') return 'سُجِّلت دفعة بقيمة ' + ntMoney(e.a) + ' ريال للطالب ' + nm + gr;
   if (e.t === 'pay_del') return 'حُذفت دفعة بقيمة ' + ntMoney(e.a) + ' ريال للطالب ' + nm + gr;
