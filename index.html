@@ -3785,7 +3785,7 @@ function revealNow(el, pad){
   if (Date.now() - LAST_USER_SCROLL < 700) return;
   var hh = headH(), p = (pad == null ? 12 : pad);
   var r = el.getBoundingClientRect(), vh = window.innerHeight || 600;
-  if (r.top >= hh + 4 && r.top <= vh * 0.85) return;
+  if (r.top >= hh + 4 && r.top <= vh * 0.40) return;
   var y = r.top + (window.pageYOffset || 0) - hh - p;
   if (y < 0) y = 0;
   try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
@@ -7965,7 +7965,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-70';
+var APP_VER = '2026.12.28-71';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
