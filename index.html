@@ -650,14 +650,19 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       --gold:#a86b00;--goldic:#8f5c00;--goldglow:rgba(168,107,0,.55);--goldhalo:rgba(255,196,60,.85);
           --green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8}
     body{background:#fff !important;color:#111 !important}
-    .hd .iconbtn,.search,.tabs,.tbwrap,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot,.dbar{display:none !important}
+    .hd .iconbtn,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot,.dbar,.btn2{display:none !important}
+    /* صف كروت التابات بيتشال، لكن الحاوية نفسها لازم تفضل ظاهرة لأن محتوى التاب جواها */
+    .tbg{display:block !important}
+    .tbg .tab,.tbgh,.tbarr,.tbhint{display:none !important}
     #student .chips,#student .stmtnote{display:none !important}
     #printhead{display:block;margin:0 0 10px}
     .hd h1{color:#e8eefc}
     #printhead .pt{font-size:16px;font-weight:800}
     #printhead .ps{font-size:11px;color:#444}
     .card,.bcard,.acc,.acch,.top-row,.res,.arow,.dcard{background:#fff !important;border:1px solid #c8c8c8 !important;
-      box-shadow:none !important;break-inside:avoid}
+      box-shadow:none !important;break-inside:auto}
+    .rrow,.rrow *{color:#111 !important}
+    .rrow .rname,.rfigs{opacity:1 !important}
     .bar i,.sbar i,.minibar i,.hb .t i,.mbar,.dln i,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     /* المبالغ: الأرقام العادية تطلع #111 من لون النص، والأرقام اللي ليها معنى لوني
        (أخضر مسدَّد / أحمر متبقي / أصفر هللات) بتاخد لوحة الطباعة الغامقة بدل الأسود. */
@@ -7826,7 +7831,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-35';
+var APP_VER = '2026.12.28-36';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
