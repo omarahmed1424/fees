@@ -3652,7 +3652,11 @@ var INNER_ICONS = {
   'سجل عمليات': '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>',
   'بحث برقم السند': '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   'الرسومات': '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>',
-  'الطابور': '<path d="M4 7h16M4 12h16M4 17h10"/>'
+  'الطابور': '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  'طلاب عام': '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.2"/><path d="M16 14.2c2.8.3 5 2.6 5 5.3"/>',
+  'داخل المدارس': '<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h4M19 6v4"/>',
+  'خارج المدارس': '<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6 1.4 0 2.7.5 3.7 1.3"/><path d="M16 18h5M18.5 15.5 21 18l-2.5 2.5"/>',
+  'غير المسددين': '<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6"/><path d="M16 15l5 5M21 15l-5 5"/>'
 };
 var TAB_OBS = null;
 function tabObserve(){
@@ -7777,7 +7781,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-25';
+var APP_VER = '2026.12.28-26';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
