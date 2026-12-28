@@ -450,31 +450,60 @@ function prBestMatch(key, emp){
 }
 
 /* القرار: نغيّر الاسم بس لو المطابقة واضحة ووحيدة؛ وإلا نسيبه زي ما هو.
-   القواعد بالترتيب: تطابق تام بعد التوحيد ← كل كلمات الاسم موجودة في موظف واحد
-   (اسم ناقص أب أو جد) ← كل كلمات الموظف موجودة في الاسم (اسم زايد) ← تشابه عالٍ
-   وبفارق واضح عن التالي. وأي حالة فيها أكثر من مرشح = ما نغيّرش ونعرض المرشحين. */
+   الترتيب: تطابق تام ← نفس الاسم بدون مسافات (عبدالله = عبد الله) ← كلمة ناقصة أو زايدة
+   بشرط إن أول كلمة (الاسم الأول) وآخر كلمة (اسم العائلة) متطابقين ← كلمة واحدة مختلفة
+   بحرفين أو أقل ← تشابه عالٍ بفارق واضح. وأي حالة فيها أكثر من مرشح = ما نغيّرش. */
+function prCompact(k){ return String(k || '').replace(/ /g, ''); }
+
+function prSubseq(short, long_){
+  var j = 0;
+  for (var i = 0; i < short.length; i++){
+    while (j < long_.length && long_[j] !== short[i]) j++;
+    if (j >= long_.length) return false;
+    j++;
+  }
+  return true;
+}
+
+function prOneDiff(A, B){
+  if (A.length !== B.length) return false;
+  var diff = [];
+  for (var i = 0; i < A.length; i++) if (A[i] !== B[i]) diff.push([A[i], B[i]]);
+  return diff.length === 1 && prLev(diff[0][0], diff[0][1]) <= 2;
+}
+
 function prDecide(name, emp){
   var key = prNorm(name);
   if (!key) return { ok: false, cands: [] };
   var A = prTokens(key), i;
-  for (i = 0; i < emp.length; i++){
-    if (emp[i].key === key) return { ok: true, emp: emp[i], score: 1, gap: 1, cands: [] };
-  }
+  var first = A.length ? A[0] : '', last = A.length ? A[A.length - 1] : '';
+  for (i = 0; i < emp.length; i++) if (emp[i].key === key) return { ok: true, emp: emp[i], score: 1, gap: 1, cands: [] };
+  var ck = prCompact(key);
+  for (i = 0; i < emp.length; i++) if (prCompact(emp[i].key) === ck) return { ok: true, emp: emp[i], score: 1, gap: 1, cands: [] };
+
   var subs = [], sups = [];
   for (i = 0; i < emp.length; i++){
     var B = prTokens(emp[i].key);
-    var allA = A.every(function(t){ return B.indexOf(t) >= 0; });
-    var allB = B.every(function(t){ return A.indexOf(t) >= 0; });
-    if (allA && (B.length - A.length) <= 2) subs.push(emp[i]);
-    if (allB && (A.length - B.length) <= 2) sups.push(emp[i]);
+    if (!B.length || B[0] !== first || B[B.length - 1] !== last) continue;
+    if (A.length >= 2 && B.length > A.length && (B.length - A.length) <= 2 && prSubseq(A, B)) subs.push(emp[i]);
+    if (A.length >= 3 && B.length < A.length && (A.length - B.length) <= 2 && prSubseq(B, A)) sups.push(emp[i]);
   }
-  if (A.length >= 2 && subs.length === 1) return { ok: true, emp: subs[0], score: 0.95, gap: 1, cands: [] };
-  if (A.length >= 3 && sups.length === 1) return { ok: true, emp: sups[0], score: 0.95, gap: 1, cands: [] };
+  if (subs.length === 1 && !sups.length) return { ok: true, emp: subs[0], score: 0.95, gap: 1, cands: [] };
+  if (sups.length === 1 && !subs.length) return { ok: true, emp: sups[0], score: 0.95, gap: 1, cands: [] };
+  if (!subs.length && !sups.length){
+    var uniq = [];
+    for (i = 0; i < emp.length; i++){
+      var B2 = prTokens(emp[i].key);
+      if (B2.length && B2[0] === first && prOneDiff(A, B2)) uniq.push(emp[i]);
+    }
+    if (uniq.length === 1) return { ok: true, emp: uniq[0], score: 0.9, gap: 1, cands: [] };
+  }
 
   var m = prBestMatch(key, emp);
   var b = m.best, sc = m.second;
   var gap = sc ? (b.s - sc.s) : 1;
-  var ok = !!b && b.s >= PR_FIX.min && b.dice >= PR_FIX.dice && gap >= PR_FIX.margin && !subs.length && !sups.length;
+  var ok = !!b && b.s >= PR_FIX.min && b.dice >= PR_FIX.dice && gap >= PR_FIX.margin && !subs.length && !sups.length
+           && prTokens(b.e.key)[0] === first;
   if (ok) return { ok: true, emp: b.e, score: b.s, gap: gap, cands: [] };
 
   var cands = [];
