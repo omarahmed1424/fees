@@ -262,24 +262,20 @@ function prCompare(){
   var byKeyB = {};
   for (j = 0; j < B.length; j++){ if (!byKeyB[B[j].key]) byKeyB[B[j].key] = B[j]; }
 
-  /* 1) تطابق تام بعد التوحيد */
+  /* 1) المطابقة بنفس قواعد تصحيح الأسماء: تام ← بدون مسافات ← كلمة ناقصة/زايدة ←
+        كلمة واحدة مختلفة ← تشابه واضح. أي حالة ملتبسة تفضل غير مطابقة. */
+  var pool = [];
+  for (j = 0; j < B.length; j++) pool.push({ name: B[j].name, key: B[j].key, idx: j });
   for (i = 0; i < A.length; i++){
-    var hit = byKeyB[A[i].key];
-    if (hit && !usedB[hit.row]){ usedB[hit.row] = 1; pairs.push({ a: A[i], b: hit, exact: true }); A[i].m = 1; }
-  }
-  /* 2) الأقرب بالتشابه للأسماء اللي مالقيتش تطابق تام */
-  for (i = 0; i < A.length; i++){
-    if (A[i].m) continue;
-    var best = null, bs = 0;
-    for (j = 0; j < B.length; j++){
-      if (usedB[B[j].row]) continue;
-      var s = prSim(A[i].key, B[j].key);
-      if (s > bs){ bs = s; best = B[j]; }
+    var d = prDecide(A[i].name, pool);
+    if (d.ok && !usedB[d.emp.idx]){
+      usedB[d.emp.idx] = 1;
+      pairs.push({ a: A[i], b: B[d.emp.idx], exact: (d.emp.key === A[i].key) });
+      A[i].m = 1;
     }
-    if (best && bs >= 0.8){ usedB[best.row] = 1; pairs.push({ a: A[i], b: best, exact: false, sim: bs }); A[i].m = 1; }
-    else onlyA.push(A[i]);
   }
-  for (j = 0; j < B.length; j++) if (!usedB[B[j].row]) onlyB.push(B[j]);
+  for (i = 0; i < A.length; i++) if (!A[i].m) onlyA.push(A[i]);
+  for (j = 0; j < B.length; j++) if (!usedB[j]) onlyB.push(B[j]);
 
   /* 3) الأرقام */
   var sumA = 0, sumB = 0, nA = 0, nB = 0;
