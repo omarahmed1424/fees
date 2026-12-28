@@ -2879,18 +2879,129 @@ function initPdfBtn(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPdfBtn);
 else initPdfBtn();
 
+/* ===== توليد PDF حقيقي جوه الصفحة (قرار المستخدم 29/12/2026) =====
+   كل أزرار الـPDF كانت بتنادي window.print()، وده مابيعملش حاجة جوه تطبيق الأندرويد.
+   دلوقتي بنرسم الشاشة على canvas (html2canvas) ونحوّلها بايتات PDF بنفس كاتب الـPDF
+   الموجود في «بناء تقرير/شيت» (rbPdfFrom)، فالملف بينزل/بيتفتح على الموبايل والتابلت
+   وجوه التطبيق، وفيه ترويسة المدرسة باللوجو وتاريخ الطباعة وأرقام الصفحات. */
+var PDF_LIB_P = null;
+function pdfLib(cb){
+  if (window.html2canvas){ cb(true); return; }
+  if (!PDF_LIB_P){
+    PDF_LIB_P = new Promise(function(res){
+      var sc = document.createElement('script');
+      sc.src = 'html2canvas.min.js';
+      sc.onload = function(){ res(!!window.html2canvas); };
+      sc.onerror = function(){ res(false); };
+      document.head.appendChild(sc);
+    });
+  }
+  PDF_LIB_P.then(function(ok){ cb(!!ok); });
+}
+function pdfStamp(){
+  var d = new Date();
+  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear()
+       + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+function pdfHeader(title){
+  return '<div style="display:flex;align-items:center;gap:10px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px">'
+    + '<img src="school-logo.png" alt="" style="width:52px;height:52px;object-fit:contain">'
+    + '<div style="flex:1 1 auto;min-width:0">'
+    + '<div style="font-weight:900;font-size:15px">بوابة حسابات ' + esc(SITE.school) + '</div>'
+    + '<div style="font-weight:800;font-size:13px;margin-top:2px">' + esc(title) + '</div>'
+    + '<div style="font-size:10.5px;color:#444;margin-top:2px">آخر تحديث للبيانات: '
+    + (M && M.updated ? esc(stamp(M.updated)) : '—') + ' · طُبع في: ' + esc(pdfStamp()) + '</div>'
+    + '</div></div>';
+}
+function pdfHost(width){
+  var w = document.createElement('div');
+  w.id = 'pdfhost';
+  w.setAttribute('dir', 'rtl');
+  w.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + (width || 900) + 'px;padding:16px;background:#fff;color:#111;'
+    + 'z-index:-1;font-family:Tahoma,Arial,sans-serif;font-size:12.5px;line-height:1.6;'
+    + '--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;'
+    + '--green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8;'
+    + '--accent:#a86b00;--gold:#a86b00;--goldic:#8f5c00;';
+  document.body.appendChild(w);
+  return w;
+}
+function pdfSlice(cv, orient){
+  var W = cv.width;
+  var H = Math.round(W * (orient === 'l' ? 0.7071 : 1.4142));
+  var out = [], y = 0, total = Math.max(1, Math.ceil(cv.height / H));
+  for (var i = 0; y < cv.height; i++){
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    var h = Math.min(H, cv.height - y);
+    g.drawImage(cv, 0, y, W, h, 0, 0, W, h);
+    g.fillStyle = '#555'; g.font = Math.round(W * 0.015) + 'px Tahoma,Arial,sans-serif'; g.textAlign = 'center';
+    g.fillText('صفحة ' + (i + 1) + ' من ' + total, W / 2, H - Math.round(H * 0.015));
+    out.push(c);
+    y += H;
+  }
+  return out;
+}
+function pdfDeliver(blob, name){
+  var u = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = u;
+  a.download = (String(name || 'بوابة الحسابات').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'بوابة الحسابات') + '.pdf';
+  a.target = '_blank';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ try { URL.revokeObjectURL(u); } catch (e) {} }, 30000);
+  toast('تم تجهيز ملف PDF');
+}
+function pdfRun(host, name, orient){
+  pdfLib(function(ok){
+    if (!ok){
+      try { host.parentNode.removeChild(host); } catch (e) {}
+      toast('تعذّر تجهيز ملف PDF');
+      return;
+    }
+    var done = false;
+    function finish(good){
+      if (done) return; done = true;
+      try { host.parentNode.removeChild(host); } catch (e) {}
+      if (!good) toast('تعذّر تجهيز ملف PDF');
+    }
+    setTimeout(function(){
+      try {
+        html2canvas(host, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }).then(function(cv){
+          try {
+            var pages = pdfSlice(cv, orient);
+            var blob = rbPdfFrom(pages, orient === 'l' ? 841.89 : 595.28, orient === 'l' ? 595.28 : 841.89);
+            pdfDeliver(blob, name);
+            finish(true);
+          } catch (e) { finish(false); }
+        }).catch(function(){ finish(false); });
+      } catch (e) { finish(false); }
+    }, 60);
+  });
+}
+function pdfSheet(css, html, name, orient){
+  var host = pdfHost(orient === 'l' ? 1180 : 900);
+  var st = document.createElement('style'); st.textContent = css; host.appendChild(st);
+  var box = document.createElement('div'); box.innerHTML = html; host.appendChild(box);
+  pdfRun(host, name, orient);
+}
+function pdfCurrent(lbl){
+  lbl = lbl || tabLabel();
+  var host = pdfHost(900);
+  var hd = document.createElement('div'); hd.innerHTML = pdfHeader(lbl); host.appendChild(hd);
+  var src = document.querySelector('.wrap');
+  if (!src){ pdfRun(host, lbl, 'p'); return; }
+  var cl = src.cloneNode(true);
+  ['.search', '.btn2', '.back', '.wa', '.tabs', '.aq', '#toTop', '#toBottom', '.tabbar', '.tbg', '.dbar', '.mag'].forEach(function(sel){
+    var els = cl.querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++){ if (els[i].parentNode) els[i].parentNode.removeChild(els[i]); }
+  });
+  host.appendChild(cl);
+  pdfRun(host, lbl, 'p');
+}
 function doPdf(lbl){
   lbl = lbl || tabLabel();
-  var ph = document.getElementById('printhead');
-  if (ph){
-    ph.innerHTML = '<div class="pt">بوابة حسابات ' + esc(lbl) + '</div>' +
-      '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
-      '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
-  }
-  var t0 = document.title;
-  document.title = 'بوابة حسابات الرسوم — ' + lbl;
-  window.onafterprint = function(){ document.title = t0; window.onafterprint = null; };
-  window.print();
+  pdfCurrent(lbl);
 }
 
 
@@ -4300,15 +4411,11 @@ function busPrint(){
     sheet = document.getElementById('busSheet');
   }
   if (!sheet) return;
-  var w = window.open('', '_blank');
-  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '@page{size:A4 landscape;margin:4mm} #busSheet{margin:0!important} #busSheet>div:last-child{margin-bottom:0!important}';
-  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
-  w.document.close();
+    + '#busSheet{margin:0!important} #busSheet>div:last-child{margin-bottom:0!important}';
+  pdfSheet(css, pdfHeader('كشف باص ' + (BUS.code || '')) + sheet.outerHTML, 'كشف باص ' + (BUS.code || ''), 'l');
   if (tmp) setTimeout(function(){ try { tmp.parentNode.removeChild(tmp); } catch(e){} }, 1500);
-  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 
 /* ===== كشف حساب مستلم نقدية: نفس تقرير الأكسس بدون رقم السند ومستند وفواتير ===== */
@@ -4545,17 +4652,12 @@ function cashCardsHTML(){
 }
 function cashPrint(){
   if (!CASH.code){ toast('اختر مستلم النقدية أولًا'); return; }
-  var w = window.open('', '_blank');
-  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important} html,body{overflow-x:hidden}'
-    + 'thead{display:table-header-group} tr{page-break-inside:avoid}'
+    + '#cashSheet{margin:0!important;padding:0!important} html,body{overflow-x:hidden}'
     + '#cashSheet td,#cashSheet th{white-space:nowrap!important}'
-    + '.cashPage{page-break-inside:avoid;overflow:visible!important} .cashPage:last-child{page-break-after:auto!important}';
-  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + cashSheetHTML('print') + '</body></html>');
-  w.document.close();
-  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
+    + '.cashPage{overflow:visible!important}';
+  pdfSheet(css, pdfHeader('كشف حساب مستلم نقدية' + (CASH.code ? ' — ' + CASH.code : '')) + cashSheetHTML('print'), 'كشف مستلم نقدية ' + (CASH.code || ''), 'l');
 }
 
 function fmtB(v){
@@ -6587,10 +6689,7 @@ function cardPrint(key){
   var title = ACC_TITLE[key] || '';
   var d = new Date();
   var today = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
-  var w = window.open('', '_blank');
-  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
-    + '@page{size:A4 portrait;margin:8mm}'
     + '*{color:#000!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + 'th,td{border:1px solid #000!important;padding:2px 4px;font-size:11px}'
@@ -6611,9 +6710,7 @@ function cardPrint(key){
     + '<div class="s">' + esc(SITE.l1) + '</div><div class="s">' + esc(SITE.l2) + '</div></div>'
     + '<div class="ttl">' + esc(title) + '</div>'
     + '<div class="dt">تاريخ طباعة: ' + today + '</div>';
-  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + head + box.innerHTML + '</body></html>');
-  w.document.close();
-  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
+  pdfSheet(css, pdfHeader(title) + head + box.innerHTML, title, 'p');
 }
 var RTAB = 'fees';
 function setRTab(id){ RTAB = id; renderPane(); revealPane(); }
@@ -7049,14 +7146,9 @@ function expSheetHTML(){
 }
 function expPrint(){
   if (!EXP_CODE_READY()) return;
-  var w = window.open('', '_blank');
-  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl;overflow-x:hidden}'
-    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '@page{size:A4 landscape;margin:5mm} thead{display:table-header-group} tr{page-break-inside:avoid}';
-  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>حركة المصروفات حسب مكان الصرف</title><style>' + css + '</style></head><body>' + expSheetHTML() + '</body></html>');
-  w.document.close();
-  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
+    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}';
+  pdfSheet(css, pdfHeader('حركة المصروفات حسب مكان الصرف') + expSheetHTML(), 'حركة المصروفات', 'l');
 }
 function EXP_CODE_READY(){ return true; }
 function paneReports(){
@@ -7978,7 +8070,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-73';
+var APP_VER = '2026.12.28-74';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
