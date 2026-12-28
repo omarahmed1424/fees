@@ -3001,6 +3001,86 @@ function pdfCurrent(lbl, sel){
   host.appendChild(cl);
   pdfRun(host, lbl, 'p');
 }
+
+/* ===== شيت مستقل للتصدير: جدول حقيقي بعرض الورقة، مش نسخة من الشاشة ===== */
+function sheetStyle(){
+  return 'table.sht{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;margin-top:8px;direction:rtl}'
+   + 'table.sht th{background:#eef2f8;border:1px solid #9aa7b8;padding:5px 4px;font-weight:800;text-align:right;white-space:nowrap;overflow:hidden;font-size:11px}'
+   + 'table.sht td{border:1px solid #b9c2d0;padding:4px;text-align:right;vertical-align:top;overflow-wrap:anywhere;font-size:11px}'
+   + 'table.sht td.num{direction:ltr;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}'
+   + 'table.sht tr.grp td{border-top:2px solid #6b7a90}'
+   + 'table.sht tbody tr:nth-child(even) td{background:#fafbfd}'
+   + '.shtsum{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;padding:7px 9px;border:1px solid #9aa7b8;background:#f3f6fb;font-size:12px;font-weight:800}'
+   + '.shtsum span b{direction:ltr;display:inline-block}'
+   + '.shtnote{font-size:10.5px;color:#444;margin-top:6px}';
+}
+function sheetTable(headers, widths, rows, footHtml){
+  var h = '<table class="sht"><colgroup>';
+  widths.forEach(function(w){ h += '<col style="width:' + w + '">'; });
+  h += '</colgroup><thead><tr>';
+  headers.forEach(function(x){ h += '<th>' + esc(x) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    h += '<tr' + (r.grp ? ' class="grp"' : '') + '>';
+    r.cells.forEach(function(c, i){
+      var num = (i === r.numFrom);
+      h += '<td' + (num ? ' class="num"' : '') + '>' + (c == null ? '' : c) + '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  if (footHtml) h += '<div class="shtsum">' + footHtml + '</div>';
+  return h;
+}
+/* تصدير شهر الأكاديمية: جدول بعمود واحد لكل بيان، والاسم مرة واحدة لكل طالب */
+function acadMonthSheetHTML(){
+  if (typeof aModel !== 'function' || !A_MON) return '<div class="shtnote">لا يوجد شهر محدد.</div>';
+  var m = aModel(); if (!m) return '<div class="shtnote">لا توجد بيانات أكاديمية.</div>';
+  var mo = String(A_MON.m).trim(), sub = String(A_MON.sub);
+  var pays = (m.payments || []).filter(function(p){
+    var pm = String(p.month == null ? '' : p.month).trim();
+    if (/^[0-9]+$/.test(pm)) pm = String(parseInt(pm, 10));
+    return pm === mo && String(p.sub || 'غير محدد') === sub;
+  });
+  var bySer = {}, order = [];
+  pays.forEach(function(p){
+    if (!bySer[p.ser]){ bySer[p.ser] = { s: (m.bySer && m.bySer[p.ser]) || { ser: p.ser, name: '', code: '' }, pays: [] }; order.push(p.ser); }
+    bySer[p.ser].pays.push(p);
+  });
+  var rows = [], n = 0, tot = 0;
+  order.forEach(function(ser){
+    var g = bySer[ser];
+    var sorted = g.pays.slice().sort(function(a, b){ return String(a.date || '').localeCompare(String(b.date || '')); });
+    sorted.forEach(function(p, j){
+      n++;
+      var amt = aNum(p.amount); tot += amt;
+      var d = (typeof aDate === 'function') ? aDate(p.date) : { d: String(p.date || ''), t: '' };
+      rows.push({
+        grp: (j === 0 && n > 1),
+        numFrom: 4,
+        cells: [
+          String(n),
+          j === 0 ? esc(g.s.name || '') : '',
+          j === 0 ? esc(g.s.ser || ser) : '',
+          j === 0 ? esc(g.s.phone || '') : '',
+          aMoney(amt),
+          esc(p.method || ''),
+          esc((d.d || '') + (d.t ? (' ' + d.t) : '')),
+          esc(p.rec || '')
+        ]
+      });
+    });
+  });
+  if (!rows.length) return '<div class="shtnote">لا توجد عمليات مسجلة لهذا الشهر والاشتراك.</div>';
+  var head = sheetTable(
+    ['م', 'اسم الطالب', 'الكود', 'الجوال', 'المبلغ', 'نوع السداد', 'التاريخ', 'رقم السند'],
+    ['6%', '27%', '9%', '13%', '10%', '10%', '13%', '12%'],
+    rows,
+    '<span>عدد الطلاب <b>' + order.length + '</b></span><span>عدد العمليات <b>' + n + '</b></span><span>الإجمالي <b>' + aMoney(tot) + '</b></span>'
+  );
+  return '<div class="shtnote">شهر ' + esc(mo) + ' — ' + esc(sub) + '</div>' + head;
+}
+
 function doPdf(lbl, sel){
   lbl = lbl || tabLabel();
   pdfCurrent(lbl, sel);
@@ -8072,7 +8152,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-76';
+var APP_VER = '2026.12.28-77';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
