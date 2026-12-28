@@ -794,7 +794,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div id="printhead"></div>
   <div class="search">
     <input id="q" type="search" placeholder="ابحث باسم الطالب أو الموظف، أو برقم الجوال أو الهوية…" autocomplete="off">
-    <span class="mag">' + ICO_MAG + '</span>
+    <span class="mag"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.1"/><path d="M15.2 15.2 20 20"/></svg></span>
   </div>
   <div class="results" id="results"></div>
   <div id="topstamp" class="topstamp"></div>
@@ -5299,7 +5299,7 @@ function paneRecent(){
     if (d < f0 || d > f1) return;
     var ser = str(rp(r, 'student_ser', 0));
     var st = M.bySer[ser];
-    if (REC_MODE === 'coll' && recCollOf(st) !== REC_COLL) return;
+    if (REC_MODE === 'coll'){ if (!REC_COLL) return; if (recCollOf(st) !== REC_COLL) return; }
     rows.push({
       d: d, rec: str(rp(r, 'reciept_no', 1)), amt: num(rp(r, 'amount', 3)),
       t: str(rp(r, 'pay_type_code', 5)), y: str(rp(r, 'year_code', 4)),
@@ -7893,7 +7893,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-49';
+var APP_VER = '2026.12.28-50';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
