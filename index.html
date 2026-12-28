@@ -3202,7 +3202,7 @@ function msgSame(a, b){ return String(a || '').toUpperCase() === String(b || '')
 function msgCached(){ try { var a = JSON.parse(localStorage.getItem(msgKey()) || '[]'); return (a && a.length) ? a : []; } catch (e) { return []; } }
 function msgAll(){ return (MSG.list && MSG.list.length) ? MSG.list : msgCached(); }
 /* ===== تنبيه الرسائل الجديدة والصفحة مفتوحة: نبضة خفيفة كل 60 ثانية + صوت قصير + بطاقة صغيرة ===== */
-var MSG_UNREAD = 0, MSG_LAST = 0, MSG_POLL_T = null, MSG_AC = null, MSG_SND_HINTED = false;
+var MSG_UNREAD = 0, MSG_PING_N = 0, MSG_LAST = 0, MSG_POLL_T = null, MSG_AC = null, MSG_SND_HINTED = false;
 function msgAudio(){
   if (MSG_AC) return MSG_AC;
   try { var C = window.AudioContext || window.webkitAudioContext; if (C) MSG_AC = new C(); } catch (e) {}
@@ -3241,6 +3241,7 @@ function msgPoll(){
   apiCall('&api=msgping&t=' + encodeURIComponent(TOK), function(r){
     if (!r || !r.ok) return;
     var n = Number(r.n || 0), last = Number(r.last || 0);
+    MSG_PING_N = n;
     var grew = (last > MSG_LAST && MSG_LAST > 0) || (n > MSG_UNREAD);
     MSG_UNREAD = n;
     if (last > MSG_LAST) MSG_LAST = last;
@@ -3273,6 +3274,7 @@ function msgLoad(quiet){
     MSG.loading = false;
     if (r && r.ok){
       MSG.list = r.msgs || []; MSG.users = r.users || []; MSG.err = '';
+      MSG_PING_N = 0;
       try { MSG_UNREAD = msgUnread(); for (var mi = 0; mi < MSG.list.length; mi++){ if (Number(MSG.list[mi].id) > MSG_LAST) MSG_LAST = Number(MSG.list[mi].id); } } catch (e) {}
       if (r.attmax != null && Number(r.attmax) >= 1) MSG_MAX = Math.round(Number(r.attmax)) * 1024 * 1024;
       try { localStorage.setItem(msgKey(), JSON.stringify(MSG.list)); } catch (e) {}
@@ -3494,7 +3496,7 @@ function renderDash(){
     return;
   }
   applyChrome();
-  try { MSG_UNREAD = msgUnread(); } catch (e) {}
+  try { MSG_UNREAD = Math.max(msgUnread(), MSG_PING_N || 0); } catch (e) {}
   try { msgPollStart(); } catch (e) {}
   var t = M.totals, h = '';
   if (TAB !== 'acad' && hasPerm('dash')){
@@ -7695,7 +7697,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-21';
+var APP_VER = '2026.12.28-22';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
