@@ -3733,7 +3733,8 @@ function setTab(id){
   var p = document.getElementById('pane');
   if (p && p.innerText && p.innerText.replace(/\s+/g, '') !== '') paneScrollTo(p);
 }
-function closePane(){ if (TAB) setTab(TAB); }
+/* الإغلاق صريح: زر «إغلاق» يقفل اللوحة دائمًا، من غير الاعتماد على قلب الحالة */
+function closePane(){ if (!TAB) return; TAB = ''; renderDash(); }
 /* اللوحة تفتح في الشبكة نفسها، في السطر اللي بعد سطر الكارت المضغوط، بعرض الشبكة الكامل */
 function placePane(){
   var pane = document.getElementById('pane');
@@ -7922,7 +7923,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-53';
+var APP_VER = '2026.12.28-54';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
