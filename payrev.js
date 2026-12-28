@@ -26,9 +26,11 @@ function panePayrev(){
   h += '</div>';
   h += '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
      + '<button class="btn2" onclick="prRun()">قارن الملفين</button>'
+     + '<button class="btn2" onclick="prFixRun()">تنزيل الملفين بالأسماء الصحيحة</button>'
      + '<button class="btn2" onclick="prClear()">مسح الملفين</button>'
      + '<span id="prMsg" style="font-size:12.5px"></span></div>';
   h += '<div id="prOut" style="margin-top:12px">' + (PR.out || '') + '</div>';
+  h += '<div id="prFixOut" style="margin-top:12px"></div>';
   h += '</div>';
   return h;
 }
@@ -398,4 +400,167 @@ function prCompare(){
   PR.out = h;
   document.getElementById('prOut').innerHTML = h;
   prMsg_('تمت المقارنة.');
+}
+
+/* ===== تصحيح أسماء الموظفين من قاعدة البيانات =====
+   يطلّع ملفين بنفس أعمدة وترتيب الملف الأصلي. الاسم يتغيّر بس لو انطابق مع موظف
+   في قاعدة البوابة. اللي ما انطابقش يفضل زي ما هو بالحرف ويظهر في قائمة تحته،
+   ومعه أقرب الأسماء من القاعدة عشان يراجعها بنفسه. */
+var PR_FIX = { min: 0.88, margin: 0.04, dice: 0.6 };
+
+function prEmpIndex(){
+  var out = [], seen = {};
+  ((M && M.employees) || []).forEach(function(e){
+    var nm = String(e.name || '').trim();
+    if (!nm) return;
+    var k = prNorm(nm);
+    if (!k || seen[k]) return;
+    seen[k] = 1;
+    out.push({ name: nm, key: k, code: e.code || '' });
+  });
+  return out;
+}
+
+function prTokens(k){ return String(k || '').split(' ').filter(function(x){ return !!x; }); }
+
+function prDice(a, b){
+  var A = prTokens(a), B = prTokens(b), used = {}, common = 0, i, j;
+  for (i = 0; i < A.length; i++){
+    for (j = 0; j < B.length; j++){
+      if (used[j]) continue;
+      if (A[i] === B[j]) { used[j] = 1; common++; break; }
+    }
+  }
+  var tot = A.length + B.length;
+  return tot ? (2 * common) / tot : 0;
+}
+
+function prScore(a, b){
+  return 0.6 * prDice(a, b) + 0.4 * prSim(a, b);
+}
+
+function prBestMatch(key, emp){
+  var best = null, second = null;
+  for (var i = 0; i < emp.length; i++){
+    var s = prScore(key, emp[i].key);
+    if (!best || s > best.s){ second = best; best = { s: s, e: emp[i], dice: prDice(key, emp[i].key) }; }
+    else if (!second || s > second.s) second = { s: s, e: emp[i], dice: prDice(key, emp[i].key) };
+  }
+  return { best: best, second: second };
+}
+
+/* القرار: نغيّر الاسم بس لو المطابقة واضحة ووحيدة؛ وإلا نسيبه زي ما هو */
+function prDecide(name, emp){
+  var key = prNorm(name);
+  if (!key) return { ok: false, why: 'الاسم فاضي' };
+  var m = prBestMatch(key, emp);
+  if (!m.best) return { ok: false, cands: [] };
+  var b = m.best, s = m.second;
+  var gap = s ? (b.s - s.s) : 1;
+  var same = (b.e.key === key);
+  var ok = same || (b.s >= PR_FIX.min && b.dice >= PR_FIX.dice && gap >= PR_FIX.margin);
+  return {
+    ok: ok,
+    emp: b.e,
+    score: b.s,
+    gap: gap,
+    cands: [b, s].filter(Boolean).map(function(x){ return { name: x.e.name, pct: Math.round(x.s * 100) }; })
+  };
+}
+
+function prOutName(fname){
+  var base = String(fname || 'ملف').replace(/\.(xls|xlsx)$/i, '').trim() || 'ملف';
+  return base + ' - أسماء مصححة.xlsx';
+}
+
+function prSaveFile(st, rows){
+  var wb = XLSX.utils.book_new();
+  var ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, String(st.sheet || 'Sheet1').slice(0, 31));
+  var buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = prOutName(st.file);
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+}
+
+function prFixRun(){
+  if (!PR.A || !PR.B){ prMsg_('اختر الملفين أولًا.'); return; }
+  prLib(function(err){
+    if (err){ prMsg_(err); return; }
+    try { prFixGo(); } catch (e) { prMsg_('تعذّر التصحيح: ' + String(e && e.message ? e.message : e)); }
+  });
+}
+
+function prFixGo(){
+  var emp = prEmpIndex();
+  if (!emp.length){ prMsg_('قائمة الموظفين في القاعدة فارغة — لا يمكن التصحيح.'); return; }
+  var files = [{ st: PR.A, label: 'كشف الرواتب' }, { st: PR.B, label: 'ملف البنك' }];
+  var report = [], unmatched = [], saved = 0;
+
+  files.forEach(function(f){
+    var st = f.st;
+    var rows = st.rows.map(function(r){ return (r || []).slice(); });
+    var width = 0;
+    rows.forEach(function(r){ if (r.length > width) width = r.length; });
+    rows.forEach(function(r){ while (r.length < width) r.push(''); });
+
+    var dataRows = 0, changed = 0, already = 0, blank = 0, bad = 0;
+    for (var r = (st.headRow + 1); r < rows.length; r++){
+      var row = rows[r];
+      var nm = st.nameCol >= 0 ? String(row[st.nameCol] == null ? '' : row[st.nameCol]).trim() : '';
+      if (!nm){ blank++; continue; }
+      if (/^(الإجمالي|الاجمالي|total|المجموع)/i.test(nm)) continue;
+      dataRows++;
+      var d = prDecide(nm, emp);
+      if (d.ok){
+        if (d.emp.name !== nm){ row[st.nameCol] = d.emp.name; changed++; }
+        else already++;
+      } else {
+        bad++;
+        unmatched.push({ file: f.label, row: r + 1, name: nm, cands: d.cands || [] });
+      }
+    }
+    prSaveFile(st, rows);
+    saved++;
+    report.push({ label: f.label, file: st.file, rowsIn: st.rows.length, rowsOut: rows.length, cols: width,
+                  dataRows: dataRows, changed: changed, already: already, unmatched: bad, blank: blank });
+  });
+
+  var h = '';
+  h += '<div class="card"><div class="fh">الملفان بالأسماء الصحيحة</div>';
+  h += '<div class="mt" style="font-size:11.5px;line-height:1.8;margin:0 2px 8px">'
+     + 'نزل ملفان جديدان: نفس الأعمدة ونفس الترتيب ونفس عدد الصفوف، والاسم اتغيّر بس في الصفوف اللي انطابقت مع موظف في قاعدة البوابة. '
+     + 'الأسماء اللي ما انطابقتش فضلت زي ما هي بالحرف.</div>';
+  report.forEach(function(x){
+    h += '<div class="res" style="cursor:default"><div style="flex:1;min-width:0">'
+       + '<div class="nm">' + esc(x.label) + '</div>'
+       + '<div class="mt">' + esc(x.file) + ' · صفوف الملف ' + x.rowsIn + ' → ' + x.rowsOut + ' · أعمدة ' + x.cols + '</div>'
+       + '<div class="mt">صفوف فيها أسماء ' + x.dataRows + ' · أسماء صُححت ' + x.changed + ' · أسماء مطابقة أصلًا ' + x.already
+       + ' · بدون اسم ' + x.blank + ' · ما انطابقتش ' + x.unmatched + '</div>'
+       + '</div></div>';
+  });
+  h += '<div class="mt" style="margin-top:8px">كل صف في الملفين خرج زي ما دخل: نفس العدد ونفس الأعمدة، والمبلغ والآيبان والبنك ما اتغيّرش فيهم حاجة.</div>';
+
+  if (unmatched.length){
+    h += '<div style="font-weight:800;font-size:12.5px;margin:12px 0 6px">أسماء ما انطابقتش (' + unmatched.length + ') — فضلت زي ما هي</div>';
+    unmatched.slice(0, 60).forEach(function(x){
+      var cands = (x.cands || []).map(function(c){ return esc(c.name) + ' ' + c.pct + '%'; }).join(' · ');
+      h += '<div class="res" style="cursor:default"><div style="flex:1;min-width:0">'
+         + '<div class="nm">' + esc(x.name) + '</div>'
+         + '<div class="mt">' + esc(x.file) + ' · صف ' + x.row + (cands ? ' · الأقرب: ' + cands : ' · لا يوجد اسم قريب في القاعدة') + '</div>'
+         + '</div></div>';
+    });
+    if (unmatched.length > 60) h += '<div class="mt">و' + (unmatched.length - 60) + ' اسمًا آخر.</div>';
+  } else {
+    h += '<div class="mt" style="color:var(--green);margin-top:8px">كل الأسماء انطابقت مع موظفين في القاعدة.</div>';
+  }
+  h += '</div>';
+
+  var box = document.getElementById('prFixOut');
+  if (box) box.innerHTML = h;
+  prMsg_(saved === 2 ? 'تم تنزيل الملفين.' : 'تم تنزيل ' + saved + ' ملف.');
 }
