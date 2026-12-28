@@ -1213,7 +1213,7 @@ function toast(msg, el){
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['queue','الطابور الآمن'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
-  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء']];
+  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
 var SRV_PERMS = [];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
 
@@ -1486,7 +1486,7 @@ function hasPerm(k){
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov' };
+                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
@@ -3536,7 +3536,7 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>تسجيل مبكر <b class="money">' + money(ep.tot) + '</b> (' + ep.n + ') للعام القادم — في المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('rcpt') || allowedTab('charts') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp') || allowedTab('gov');
+  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('rcpt') || allowedTab('charts') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp') || allowedTab('gov') || allowedTab('payrev');
   /* التبويبات: شبكة منتظمة، عمودان على الموبايل، ومجموعات بعنوان صغير */
   var TB = [
     { g: 'الطلاب', k: 'schools', t: 'المراحل الدراسية', on: hasPerm('stages') },
@@ -3557,6 +3557,7 @@ function renderDash(){
     { g: 'الموظفين', k: 'emp', t: 'الموظفين', on: hasPerm('employees') },
     { g: 'الموظفين', k: 'empk', t: 'أبناء الموظفين', on: hasPerm('empkids') },
     { g: 'الموظفين', k: 'sal', t: 'رواتب العام الدراسي الحالي', on: hasSalView() },
+    { g: 'الموظفين', k: 'payrev', t: 'مراجعة الرواتب', on: hasPerm('payrev') },
     { g: 'التقارير والإعدادات', k: 'rbld', t: 'بناء تقرير/شيت', on: hasPerm('rbld') },
     { g: 'التقارير والإعدادات', k: 'reports', t: 'التقارير', on: hasPerm('print') },
     { g: 'التقارير والإعدادات', k: 'acad', t: 'أكاديمية أجيال القيم للتدريب', on: hasPerm('academy'), ic: 'acad-logo.jpg' },
@@ -3747,6 +3748,7 @@ function renderPane(){
     if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (TAB === 'empk') renderPane(); });
   }
   else if (TAB === 'bus') p.innerHTML = paneBuses();
+  else if (TAB === 'payrev' && hasPerm('payrev')) p.innerHTML = panePayrev();
   else if (TAB === 'sal'){
     p.innerHTML = paneSal();
     if (!SAL_LOADED && !SAL_FAIL) loadSal(function(){ if (TAB === 'sal') renderPane(); });
@@ -7824,7 +7826,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-29';
+var APP_VER = '2026.12.28-30';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
@@ -8441,5 +8443,6 @@ function rbSetRows(v){ rbInit(); RB.rows = Math.max(0, Math.min(400, Number(v) |
 </script>
 
 <script src="acad.js?v=53"></script>
+<script src="payrev.js?v=1"></script>
 </body>
 </html>
