@@ -1823,7 +1823,7 @@ function buildModel(d){
     totals.curFees = (totals.curFees || 0) + (o.req - o.prev);
     totals.prev = (totals.prev || 0) + o.prev;
     totals.disc = (totals.disc || 0) + o.disc;
-    if (o.rest <= 0.5) { if (o.counted) totals.paidOff++; } else { totals.due++; top.push(o); }
+    if (o.rest <= 0.5) { if (o.counted) totals.paidOff++; else totals.paidOffOut = (totals.paidOffOut || 0) + 1; } else { totals.due++; top.push(o); }
 
     var sc = o.school;
     if (!schools[sc]) schools[sc] = { name: sc, req:0, paid:0, rest:0, n:0, gmap:{},
@@ -3532,7 +3532,11 @@ function renderDash(){
   /* تقسيم نفس الرقمين على المراحل — نفس مصدر تاب المراحل (schools[].inN / outN) */
   h += stageSplitLine('#facc15', 'داخل المدارس', 'inN');
   h += stageSplitLine('#f97316', 'خارج المدارس', 'outN');
-  h += '<div class="stamp"><span>' + t.paidOff + ' سدَّد كاملًا</span><span>·</span><span>' + t.due + ' عليه متبقٍّ</span></div>';
+  /* سدَّد كاملًا = كل من انتهى متبقيه، داخل المدارس وخارجها؛ ومنهم من أُغلقت معاملته خارج المدارس (قرار أحمد 28/12) */
+  var paidOffAll = (t.paidOff || 0) + (t.paidOffOut || 0);
+  h += '<div class="stamp"><span>' + paidOffAll + ' سدَّد كاملًا</span><span>·</span><span>' + t.due + ' عليه متبقٍّ</span></div>';
+  if ((t.paidOffOut || 0) > 0) h += '<div class="mt" style="font-size:11px;line-height:1.7;margin-top:3px">منهم '
+    + t.paidOffOut + ' خارج المدارس أُغلقت معاملتهم · إجمالي الطلاب ' + (t.n || 0) + '</div>';
   h += '<div class="nums" style="margin-top:10px;gap:16px">';
   h += '<span>رسوم العام الحالي <b class="money">' + money(t.curFees) + '</b></span>';
   if (t.prevDue > 0.5) h += '<span>متأخرات أعوام سابقة <b class="money" style="color:var(--red)">' + money(t.prevDue) + '</b></span>';
@@ -7831,7 +7835,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-37';
+var APP_VER = '2026.12.28-38';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
