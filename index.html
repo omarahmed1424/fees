@@ -81,7 +81,8 @@
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
   .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:var(--accent);margin:-2px 0 0;min-height:16px;line-height:1.4}
   /* التنبيهات: جرس + لوحة */
-  .tab .tbnum{position:absolute;top:5px;left:6px;min-width:17px;height:17px;border-radius:99px;background:#dc2626;
+  .sttag{display:inline-block;margin:0 4px;padding:0 6px;border-radius:6px;background:rgba(250,204,21,.14);color:var(--accent);font-size:10.5px;font-weight:700;vertical-align:middle}
+.tab .tbnum{position:absolute;top:5px;left:6px;min-width:17px;height:17px;border-radius:99px;background:#dc2626;
     color:#fff;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 4px;
     box-shadow:0 0 0 2px rgba(10,15,26,.85)}
   .tbg .tab{position:relative}
@@ -6275,24 +6276,13 @@ function paneStatus(grp){
     var rows = bySrc[ST_SEL];
     var st0 = null;
     src.forEach(function(x){ if (x.key === ST_SEL) st0 = x; });
-    h += '<div class="kpis">';
-    h += kpi('المطلوب', money(st0.req), 'b');
-    h += kpi('المسدَّد', money(st0.paid), 'g');
-    h += kpi('المتبقي', st0.rest > 0.5 ? money(st0.rest) : 'مسدَّد', st0.rest > 0.5 ? 'r' : 'g');
-    h += kpi('نسبة السداد', st0.ratio + '%', st0.ratio >= 75 ? 'g' : 'b');
-    h += '</div>';
-    var gapK = Math.round((st0.req - st0.paid - st0.rest) * 100) / 100;
-    h += '<div class="mt" style="margin:-4px 2px 8px;font-size:11.5px;line-height:1.5">'
-       + 'الأرقام الأربعة أعلاه لحالة «' + esc(ST_SEL) + '» وحدها: ' + st0.n + ' ' + stuWord(st0.n)
-       + ' من ' + tot.n + ' ' + stuWord(tot.n) + ' في ' + (grp === 'out' ? 'خارج المدارس' : 'داخل المدارس') + '.'
-       + (Math.abs(gapK) > 0.5 ? '<br>فرق ' + money(Math.abs(gapK)) + ' ج بين المطلوب والمسدد + المتبقي (تسويات وزيادة سداد على بعض الطلاب) — لذلك لا يتساويان بالضبط.' : '')
-       + '</div>';
     h += '<div class="card"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' ' + stuWord(rows.length) + '</div>';
     h += '<button class="back" onclick="pickStatus(\'\')">إلغاء الفلتر</button></div>';
     /* كل طلاب الحالة، والعدد في الرأس لازم يطابق الصفوف — وزر واتساب بتحية بس على كل صف */
     rows.forEach(function(s2){
       h += '<div class="top-row' + (isOutStu(s2) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
-      h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name) + '</div>' + gvLine(s2);
+      h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name)
+            + (s2.state ? ' <span class="sttag">' + esc(s2.state) + '</span>' : '') + '</div>' + gvLine(s2);
       h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + (isOutStu(s2) ? ' · ' + stChip(s2) : '') + '</div></div>';
       h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
       h += waBtnGreet(s2);
@@ -7937,7 +7927,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-61';
+var APP_VER = '2026.12.28-62';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
