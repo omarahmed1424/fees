@@ -7193,6 +7193,7 @@ function doSearch(v){
   var box = document.getElementById('results');
   if (!M){ box.innerHTML = ''; return; }
   var t = v.toLowerCase(), out = [], seen = {}, byNum = false, gnos = {};
+  var qn = searchNum(v);
   function add(o, isNum){
     if (!o || seen[o.ser]) return;
     seen[o.ser] = 1; out.push({ s: o, num: !!isNum });
@@ -7205,7 +7206,6 @@ function doSearch(v){
   }
   /* بحث بالرقم: جوال ولي الأمر أو رقمه المدني، بالجزء (5 أرقام على الأقل،
      لأن أقل من كده بيلقط عشرات الطلاب من نص أي رقم) */
-  var qn = searchNum(v);
   if (qn.length >= 5){
     M.students.forEach(function(o){
       var hit = false;
@@ -7225,7 +7225,23 @@ function doSearch(v){
     }
   }
   out = out.slice(0, 40);
-  if (!out.length){ box.innerHTML = '<div class="res"><div class="mt">لا توجد نتائج لـ«' + esc(v) + '»</div></div>'; return; }
+  /* الموظفون: الاسم أو جزء منه، أو رقم الهوية/الإقامة، أو الجوال بأي شكل يكتبه */
+  var empHits = [];
+  if (M.employees && M.employees.length){
+    var anyNum = (qn.length >= 4);
+    M.employees.forEach(function(e){
+      if (empHits.length >= 12) return;
+      var hit = false;
+      if (e.name && String(e.name).toLowerCase().indexOf(t) >= 0) hit = true;
+      if (!hit && String(e.code) === String(v).trim()) hit = true;
+      if (!hit && anyNum){
+        var ids = [searchNum(e.idno), searchNum(e.phone)];
+        for (var j = 0; j < ids.length; j++) if (ids[j] && ids[j].indexOf(qn) >= 0) hit = true;
+      }
+      if (hit) empHits.push(e);
+    });
+  }
+  if (!out.length && !empHits.length){ box.innerHTML = '<div class="res"><div class="mt">لا توجد نتائج لـ«' + esc(v) + '»</div></div>'; return; }
   var h = '';
   var gk = Object.keys(gnos);
   if (byNum && gk.length === 1 && out.length > 1){
@@ -7245,6 +7261,20 @@ function doSearch(v){
     h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (isOutStu(s) ? '' : (s.state ? ' · ' + esc(s.state) : '')) + '</div></div>';
     h += '<div class="amt money" style="color:' + (s.rest > 0 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</div></div>';
   });
+  if (empHits.length){
+    h += '<div class="res" style="cursor:default"><div style="flex:1;min-width:0">'
+       + '<div class="nm">الموظفون</div>'
+       + '<div class="mt">' + empHits.length + (empHits.length === 1 ? ' موظف' : ' موظفين') + '</div>'
+       + '</div></div>';
+    empHits.forEach(function(e){
+      var tel = e.phone ? fixPhone(e.phone) : '';
+      h += '<div class="res" onclick="openEmp(\'' + esc(e.code) + '\')">';
+      h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(e.name) + '</div>';
+      h += '<div class="mt">' + esc(e.job || '') + (e.school ? ' · ' + esc(e.school) : '') + ' · كود ' + esc(e.code)
+         + (tel ? ' · جوال ' + esc(tel) : '') + '</div></div>';
+      h += '<div class="amt"><span class="chip">موظف</span></div></div>';
+    });
+  }
   box.innerHTML = h;
 }
 
@@ -7794,7 +7824,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-27';
+var APP_VER = '2026.12.28-28';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
