@@ -178,8 +178,10 @@ function prRows(st){
     var row = rows[r] || [];
     var nm = st.nameCol >= 0 ? String(row[st.nameCol] == null ? '' : row[st.nameCol]).trim() : '';
     var amt = st.amtCol >= 0 ? prNum(row[st.amtCol]) : null;
-    if (!nm && amt === null) continue;
-    if (/^(الإجمالي|الاجمالي|total|المجموع)/i.test(nm)) continue;
+    var ser = st.serialCol >= 0 ? String(row[st.serialCol] == null ? '' : row[st.serialCol]).trim() : '';
+    if (!nm) continue;                                   /* سطر إجمالي أو فاضي */
+    if (/^(الإجمالي|الاجمالي|total|المجموع|جملة|الجملة)/i.test(nm)) continue;
+    if (!ser && amt === null) continue;                   /* سطر ملاحظات، مش موظف */
     out.push({
       row: r + 1,
       name: nm,
@@ -565,7 +567,12 @@ function prFixGo(){
     var st = f.st;
     var rows = st.rows.map(function(r){ return (r || []).slice(); });
     var width = 0;
-    rows.forEach(function(r){ if (r.length > width) width = r.length; });
+    rows.forEach(function(r){
+      for (var c = r.length - 1; c >= 0; c--){
+        if (r[c] !== '' && r[c] !== null && r[c] !== undefined){ if (c + 1 > width) width = c + 1; break; }
+      }
+    });
+    if (!width) width = 1;
     rows.forEach(function(r){ while (r.length < width) r.push(''); });
 
     var dataRows = 0, changed = 0, already = 0, blank = 0, bad = 0;
@@ -573,7 +580,8 @@ function prFixGo(){
       var row = rows[r];
       var nm = st.nameCol >= 0 ? String(row[st.nameCol] == null ? '' : row[st.nameCol]).trim() : '';
       if (!nm){ blank++; continue; }
-      if (/^(الإجمالي|الاجمالي|total|المجموع)/i.test(nm)) continue;
+      if (/^(الإجمالي|الاجمالي|total|المجموع|جملة|الجملة)/i.test(nm)) continue;
+      if (!String(row[st.serialCol] == null ? '' : row[st.serialCol]).trim() && st.amtCol >= 0 && prNum(row[st.amtCol]) === null){ blank++; continue; }
       dataRows++;
       var d = prDecide(nm, emp);
       if (d.ok){
