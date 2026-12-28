@@ -506,8 +506,10 @@ function aTrView(m){
 function aMonOpen(mo, sub){ A_MON = { m: String(mo), sub: decodeURIComponent(String(sub)) }; aPaint(); }
 function aMonBack(){ A_MON = null; aPaint(); }
 function aMonPdf(){
-  if (typeof doPdf !== 'function' || !A_MON) return;
-  doPdf('أكاديمية أجيال القيم للتدريب — الشهور — شهر ' + A_MON.m + ' — ' + A_MON.sub, '#apane');
+  if (!A_MON) return;
+  var title = 'أكاديمية أجيال القيم للتدريب — الشهور — شهر ' + A_MON.m + ' — ' + A_MON.sub;
+  if (typeof pdfSheet !== 'function' || typeof acadMonthSheetHTML !== 'function'){ if (typeof doPdf === 'function') doPdf(title); return; }
+  pdfSheet(sheetStyle(), pdfHeader(title) + acadMonthSheetHTML(), 'أكاديمية — شهر ' + A_MON.m, 'p');
 }
 function aMonView(m, byM){
   var mo = A_MON.m, sub = A_MON.sub;
