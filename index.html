@@ -1527,6 +1527,9 @@ function applyChrome(){
   if (q) q.style.display = seesStudents() ? '' : 'none';
   var pb = document.getElementById('pdfbtn');
   if (pb) pb.style.display = hasPerm('print') ? '' : 'none';
+  /* التنبيهات للمالك فقط — أصحاب الصلاحيات مالهومش جرس */
+  var bb = document.getElementById('bellbtn');
+  if (bb) bb.style.display = isOwner() ? '' : 'none';
 }
 function isOwner(){ return hasPerm('users'); }
 function secParam(){ return PERMS.length ? ('&sec=' + encodeURIComponent(PERMS.join(','))) : ''; }
@@ -3343,6 +3346,7 @@ function paneMsgs(){
   h += '<div class="mseg">'
      + '<button class="msegbtn' + (MSG.box === 'in' ? ' on' : '') + '" onclick="msgBox(\'in\')">الوارد' + (un ? ' (' + un + ')' : '') + '</button>'
      + '<button class="msegbtn' + (MSG.box === 'out' ? ' on' : '') + '" onclick="msgBox(\'out\')">المرسل</button>'
+     + (isOwner() ? '<button class="msegbtn' + (MSG.box === 'all' ? ' on' : '') + '" onclick="msgBox(\'all\')">كل الرسايل</button>' : '')
      + '</div></div>';
   if (MSG.err) h += '<div class="merr">' + esc(MSG.err) + '</div>';
   if (MSG.compose){
@@ -3362,19 +3366,26 @@ function paneMsgs(){
     var m = null;
     for (var j = 0; j < a.length; j++) if (Number(a[j].id) === Number(MSG.open)) m = a[j];
     if (m){
-      h += '<div class="mcard"><div class="mrow"><span>' + (msgSame(m.to, me) ? 'من: ' + esc(m.from) : 'إلى: ' + esc(m.to)) + '</span><span class="mtime">' + (m.d ? stamp(m.d) : '—') + '</span></div>'
-        + '<div class="mmeta">' + (msgSame(m.to, me) ? 'رسالة مستلمة' : 'رسالة مُرسلة') + '</div>'
+      h += '<div class="mcard"><div class="mrow"><span>' + (msgSame(m.to, me) ? 'من: ' + esc(m.from) : (msgSame(m.from, me) ? 'إلى: ' + esc(m.to) : 'من: ' + esc(m.from) + ' \u2192 إلى: ' + esc(m.to))) + '</span><span class="mtime">' + (m.d ? stamp(m.d) : '—') + '</span></div>'
+        + '<div class="mmeta">' + (msgSame(m.to, me) ? 'رسالة مستلمة' : (msgSame(m.from, me) ? 'رسالة مُرسلة' : (Number(m.rd) ? 'قرأها المستلم' : 'لم يقرأها المستلم'))) + '</div>'
         + '<div class="mbody">' + esc(m.b) + '</div>'
         + msgAttHtml(m)
         + '<div class="mact"><button class="mbtn primary" onclick="msgReply(' + Number(m.id) + ')">رد</button><button class="mbtn" onclick="msgOpen_(null)">رجوع</button></div></div>';
       return h;
     }
   }
-  var items = a.filter(function(x){ return MSG.box === 'in' ? msgSame(x.to, me) : msgSame(x.from, me); });
-  if (!items.length){ h += '<div class="mempty">' + (MSG.box === 'in' ? 'لا توجد رسائل واردة.' : 'لم تُرسل أي رسالة بعد.') + '</div>'; return h; }
+  var items = a.filter(function(x){
+    if (MSG.box === 'in') return msgSame(x.to, me);
+    if (MSG.box === 'out') return msgSame(x.from, me);
+    return isOwner();
+  });
+  if (!items.length){
+    h += '<div class="mempty">' + (MSG.box === 'in' ? 'لا توجد رسائل واردة.' : (MSG.box === 'out' ? 'لم تُرسل أي رسالة بعد.' : 'لا توجد رسائل في النظام.')) + '</div>';
+    return h;
+  }
   items.forEach(function(x){
-    var other = MSG.box === 'in' ? x.from : x.to;
-    var unread = (MSG.box === 'in') && !Number(x.rd);
+    var other = MSG.box === 'in' ? x.from : (MSG.box === 'out' ? x.to : (x.from + ' \u2192 ' + x.to));
+    var unread = (MSG.box === 'in') ? !Number(x.rd) : (MSG.box === 'all' ? !Number(x.rd) : false);
     var pv = String(x.b || '').replace(/\s+/g, ' ').slice(0, 90);
     h += '<div class="mitem' + (unread ? ' new' : '') + '" onclick="msgOpen_(' + Number(x.id) + ')">'
       + (unread ? '<span class="mdot"></span>' : '')
@@ -7533,7 +7544,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-6';
+var APP_VER = '2026.12.28-7';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
