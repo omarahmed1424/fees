@@ -116,7 +116,10 @@ function prParse(buf, nm){
 /* تنظيف نص العنوان قبل قراءة الكلمات المفتاحية: التطويل والتشكيل بيلغوا المطابقة
    («الأســــــــم» مش هيتقري «الاسم» من غيره) */
 function prHeadTxt(v){
-  return String(v == null ? '' : v).replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+  return String(v == null ? '' : v)
+    .replace(/[\u0640\u064B-\u0652]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim();
 }
 
 function prDetect(st){
@@ -139,19 +142,21 @@ function prDetect(st){
   var head = rows[hr] || [];
   st.head = head.map(function(x){ return String(x == null ? '' : x).trim(); });
   st.headTxt = head.map(prHeadTxt);
-  var nA = -1, nE = -1, a = -1, s = -1, ib = -1, bk = -1;
+  var nA = -1, nE = -1, a = -1, s = -1, ib = -1, bk = -1, aNet = -1;
   for (var i = 0; i < st.head.length; i++){
     var t = st.headTxt[i];
     if (!t) continue;
-    if (nA < 0 && /اسم|الاسم|الموظف/.test(t)) nA = i;
+    if (nA < 0 && /اسم|الموظف/.test(t)) nA = i;
     else if (nE < 0 && /name/i.test(t)) nE = i;
-    if (a < 0 && /صافي|الراتب|راتب|المبلغ|الاجمالي|الإجمالي|amount|net|salary/i.test(t)) a = i;
+    /* «الصافي» هو المبلغ اللي بيتقارن؛ «الراتب» بديل بس لو مفيش صافي */
+    if (aNet < 0 && /صافي|net/i.test(t)) aNet = i;
+    if (a < 0 && /الراتب|راتب|المبلغ|الاجمالي|amount|salary/i.test(t)) a = i;
     if (s < 0 && /تسلسل|مسلسل/.test(t)) s = i;
     if (ib < 0 && /iban|ايبان|آيبان|الحساب/i.test(t)) ib = i;
     if (bk < 0 && /بنك|bank/i.test(t)) bk = i;
   }
   st.nameCol = nA >= 0 ? nA : (nE >= 0 ? nE : 0);
-  st.amtCol = a;
+  st.amtCol = aNet >= 0 ? aNet : a;
   st.serialCol = s;
   st.ibanCol = ib;
   st.bankCol = bk;
