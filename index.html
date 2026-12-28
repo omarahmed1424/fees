@@ -3197,10 +3197,12 @@ function msgLoad(quiet){
   });
 }
 function msgBox(b){ MSG.box = b; MSG.open = null; MSG.compose = false; MSG.err = ''; renderPane(); }
+function msgCan(m){ return !!m && (isOwner() || msgSame(m.from, USR) || msgSame(m.to, USR)); }
 function msgOpen_(id){
   MSG.open = id; MSG.compose = false; MSG.err = '';
   var a = msgAll(), m = null;
   for (var i = 0; i < a.length; i++) if (Number(a[i].id) === Number(id)) m = a[i];
+  if (id !== null && id !== undefined && !msgCan(m)){ MSG.open = null; MSG.err = 'لا تملك صلاحية عرض هذه الرسالة.'; renderPane(); return; }
   if (m && msgSame(m.to, USR) && !Number(m.rd)){
     m.rd = 1;
     try { localStorage.setItem(msgKey(), JSON.stringify(MSG.list || [])); } catch (e) {}
@@ -3212,7 +3214,7 @@ function msgCompose(to){ MSG.compose = true; MSG.open = null; MSG.to = to || '';
 function msgReply(id){
   var a = msgAll(), m = null;
   for (var i = 0; i < a.length; i++) if (Number(a[i].id) === Number(id)) m = a[i];
-  if (!m) return;
+  if (!msgCan(m)) return;
   msgCompose(msgSame(m.from, USR) ? m.to : m.from);
 }
 function msgSetTo(v){ MSG.to = v; }
@@ -3365,6 +3367,7 @@ function paneMsgs(){
   if (MSG.open !== null && MSG.open !== undefined){
     var m = null;
     for (var j = 0; j < a.length; j++) if (Number(a[j].id) === Number(MSG.open)) m = a[j];
+    if (m && !msgCan(m)){ h += '<div class="merr">لا تملك صلاحية عرض هذه الرسالة.</div>'; m = null; }
     if (m){
       h += '<div class="mcard"><div class="mrow"><span>' + (msgSame(m.to, me) ? 'من: ' + esc(m.from) : (msgSame(m.from, me) ? 'إلى: ' + esc(m.to) : 'من: ' + esc(m.from) + ' \u2192 إلى: ' + esc(m.to))) + '</span><span class="mtime">' + (m.d ? stamp(m.d) : '—') + '</span></div>'
         + '<div class="mmeta">' + (msgSame(m.to, me) ? 'رسالة مستلمة' : (msgSame(m.from, me) ? 'رسالة مُرسلة' : (Number(m.rd) ? 'قرأها المستلم' : 'لم يقرأها المستلم'))) + '</div>'
@@ -7544,7 +7547,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-7';
+var APP_VER = '2026.12.28-8';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
