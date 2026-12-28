@@ -3154,7 +3154,17 @@ function ntClose(){ var w = document.getElementById('ntwrap'); if (w) w.remove()
 
 /* ===== الرسائل بين المستخدمين ===== */
 var MSG = { list: null, users: null, box: 'in', open: null, compose: false, to: '', body: '', busy: false, err: '', loading: false, att: null, up: '' };
-var MSG_MAX = 50 * 1024 * 1024, MSG_CH = 5 * 1024 * 1024;
+var MSG_MAX = 10 * 1024 * 1024, MSG_CH = 2 * 1024 * 1024;
+var MSG_EXT = ['jpg','jpeg','png','gif','webp','heic','bmp','pdf','doc','docx','xls','xlsx'];
+var MSG_MIME = ['image/jpeg','image/png','image/gif','image/webp','image/heic','image/bmp',
+  'application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+function msgExtOf(name){ var m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+function msgTypeOk(file){
+  var ext = msgExtOf(file && file.name), mt = String((file && file.type) || '').toLowerCase();
+  if (MSG_EXT.indexOf(ext) >= 0) return true;
+  return MSG_MIME.indexOf(mt) >= 0;
+}
 function msgKey(){ return 'fees_msgs:' + (USR || ''); }
 function msgSame(a, b){ return String(a || '').toUpperCase() === String(b || '').toUpperCase(); }
 function msgCached(){ try { var a = JSON.parse(localStorage.getItem(msgKey()) || '[]'); return (a && a.length) ? a : []; } catch (e) { return []; } }
@@ -3212,7 +3222,8 @@ function msgSize(n){
 function msgPick(el){
   var f = (el && el.files && el.files[0]) ? el.files[0] : null;
   MSG.att = f; MSG.err = '';
-  if (f && f.size > MSG_MAX){ MSG.err = 'حجم المرفق ' + msgSize(f.size) + ' وأكبر من الحد المسموح (' + msgSize(MSG_MAX) + ').'; MSG.att = null; }
+  if (f && !msgTypeOk(f)){ MSG.err = 'نوع الملف غير مسموح. المسموح: صور، PDF، Word، Excel.'; MSG.att = null; }
+  else if (f && f.size > MSG_MAX){ MSG.err = 'حجم المرفق ' + msgSize(f.size) + ' وأكبر من الحد المسموح (' + msgSize(MSG_MAX) + ').'; MSG.att = null; }
   renderPane();
 }
 function msgClearAtt(){ MSG.att = null; MSG.err = ''; renderPane(); }
@@ -3285,7 +3296,7 @@ function msgDown(id, aid){
       msgLoad(true);
       return;
     }
-    if (r && r.error === 'big' && r.url){ window.open(r.url, '_blank'); toast('الملف كبير — فُتح في الدرايف ولم يُحذف'); return; }
+    if (r && r.error === 'big'){ toast('الملف أكبر من حد التنزيل من البوابة'); return; }
     if (r && r.error === 'gone'){ toast('المرفق لم يعد موجودًا'); msgLoad(true); return; }
     toast('تعذّر تنزيل المرفق');
   });
@@ -3341,8 +3352,8 @@ function paneMsgs(){
     h += '</select><textarea class="mtxt" placeholder="نص الرسالة" oninput="msgSetBody(this.value)">' + esc(MSG.body) + '</textarea>';
     h += '<div class="mfile">';
     if (MSG.att) h += '<div class="mattrow"><span>' + esc(MSG.att.name) + ' · ' + msgSize(MSG.att.size) + '</span><button class="mbtn" onclick="msgClearAtt()">إزالة</button></div>';
-    else h += '<label class="mbtn">إرفاق ملف<input type="file" style="display:none" onchange="msgPick(this)"></label>';
-    h += '<span class="mhint">صورة أو ملف أو فيديو — حتى ' + msgSize(MSG_MAX) + '</span></div>';
+    else h += '<label class="mbtn">إرفاق ملف<input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.bmp,.pdf,.doc,.docx,.xls,.xlsx,image/*,application/pdf" style="display:none" onchange="msgPick(this)"></label>';
+    h += '<span class="mhint">صور أو PDF أو Word أو Excel — حتى ' + msgSize(MSG_MAX) + '</span></div>';
     if (MSG.up) h += '<div class="mhint">' + esc(MSG.up) + '</div>';
     h += '<div class="mact"><button class="mbtn primary" onclick="msgSend()">' + (MSG.busy ? 'جارٍ الإرسال…' : 'إرسال') + '</button><button class="mbtn" onclick="msgCancel()">إلغاء</button></div></div>';
     return h;
@@ -7522,7 +7533,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-5';
+var APP_VER = '2026.12.28-6';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
