@@ -449,23 +449,42 @@ function prBestMatch(key, emp){
   return { best: best, second: second };
 }
 
-/* القرار: نغيّر الاسم بس لو المطابقة واضحة ووحيدة؛ وإلا نسيبه زي ما هو */
+/* القرار: نغيّر الاسم بس لو المطابقة واضحة ووحيدة؛ وإلا نسيبه زي ما هو.
+   القواعد بالترتيب: تطابق تام بعد التوحيد ← كل كلمات الاسم موجودة في موظف واحد
+   (اسم ناقص أب أو جد) ← كل كلمات الموظف موجودة في الاسم (اسم زايد) ← تشابه عالٍ
+   وبفارق واضح عن التالي. وأي حالة فيها أكثر من مرشح = ما نغيّرش ونعرض المرشحين. */
 function prDecide(name, emp){
   var key = prNorm(name);
-  if (!key) return { ok: false, why: 'الاسم فاضي' };
+  if (!key) return { ok: false, cands: [] };
+  var A = prTokens(key), i;
+  for (i = 0; i < emp.length; i++){
+    if (emp[i].key === key) return { ok: true, emp: emp[i], score: 1, gap: 1, cands: [] };
+  }
+  var subs = [], sups = [];
+  for (i = 0; i < emp.length; i++){
+    var B = prTokens(emp[i].key);
+    var allA = A.every(function(t){ return B.indexOf(t) >= 0; });
+    var allB = B.every(function(t){ return A.indexOf(t) >= 0; });
+    if (allA && (B.length - A.length) <= 2) subs.push(emp[i]);
+    if (allB && (A.length - B.length) <= 2) sups.push(emp[i]);
+  }
+  if (A.length >= 2 && subs.length === 1) return { ok: true, emp: subs[0], score: 0.95, gap: 1, cands: [] };
+  if (A.length >= 3 && sups.length === 1) return { ok: true, emp: sups[0], score: 0.95, gap: 1, cands: [] };
+
   var m = prBestMatch(key, emp);
-  if (!m.best) return { ok: false, cands: [] };
-  var b = m.best, s = m.second;
-  var gap = s ? (b.s - s.s) : 1;
-  var same = (b.e.key === key);
-  var ok = same || (b.s >= PR_FIX.min && b.dice >= PR_FIX.dice && gap >= PR_FIX.margin);
-  return {
-    ok: ok,
-    emp: b.e,
-    score: b.s,
-    gap: gap,
-    cands: [b, s].filter(Boolean).map(function(x){ return { name: x.e.name, pct: Math.round(x.s * 100) }; })
-  };
+  var b = m.best, sc = m.second;
+  var gap = sc ? (b.s - sc.s) : 1;
+  var ok = !!b && b.s >= PR_FIX.min && b.dice >= PR_FIX.dice && gap >= PR_FIX.margin && !subs.length && !sups.length;
+  if (ok) return { ok: true, emp: b.e, score: b.s, gap: gap, cands: [] };
+
+  var cands = [];
+  (subs.length > 1 ? subs : (sups.length > 1 ? sups : [])).slice(0, 3).forEach(function(x){
+    cands.push({ name: x.name, pct: Math.round(prScore(key, x.key) * 100) });
+  });
+  if (!cands.length){
+    [b, sc].filter(Boolean).forEach(function(x){ cands.push({ name: x.e.name, pct: Math.round(x.s * 100) }); });
+  }
+  return { ok: false, cands: cands };
 }
 
 function prOutName(fname){
