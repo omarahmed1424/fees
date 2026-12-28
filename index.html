@@ -5339,8 +5339,8 @@ function paneRecent(){
   }
   if (REC_MODE === 'coll'){
     var colls = recCollList();
-    h += '<div class="dbar"><label class="dfld" style="flex:1 1 100%"><span>المحصّل</span>'
-       + '<select class="inp" style="width:100%;margin-top:4px" onchange="setRecColl(this.value)">'
+    h += '<div class="dbar"><label class="dfld" style="flex:1 1 260px;max-width:360px"><span>المحصّل</span>'
+       + '<select class="inp collsel" style="width:100%;margin-top:4px;background:#16233b;color:#e8eefb;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:13px" onchange="setRecColl(this.value)">'
        + '<option value="">— اختر المحصّل —</option>';
     colls.forEach(function(c){
       h += '<option value="' + esc(c) + '"' + (c === REC_COLL ? ' selected' : '') + '>' + esc(c) + '</option>';
@@ -7893,7 +7893,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-50';
+var APP_VER = '2026.12.28-51';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
