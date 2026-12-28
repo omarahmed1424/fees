@@ -3297,7 +3297,7 @@ function paneScrollTo(pane){
   var hh = 0;
   try {
     var hd = document.querySelector('header');
-    if (hd && getComputedStyle(hd).position === 'fixed') hh = hd.offsetHeight;
+    if (hd){ var hp = getComputedStyle(hd).position; if (hp === 'fixed' || hp === 'sticky') hh = hd.offsetHeight; }
   } catch (e) {}
   var y = pane.getBoundingClientRect().top + window.pageYOffset - hh - 10;
   if (y < 0) y = 0;
