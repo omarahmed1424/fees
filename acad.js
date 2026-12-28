@@ -3,6 +3,7 @@
    المتغيرات العامة المستخدمة من صفحة بوابة الحسابات: RAW, money(), reader(), mapOf(), str(), num() */
 var A_TAB = 'summary', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null, A_TR = '';
 var A_MON = null; /* الشهر والاشتراك المفتوحين في تاب الشهور */
+var A_TRS = null; /* المدرب والاشتراك المفتوحين في تاب المدربين */
 
 function aEsc(s){
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -156,7 +157,7 @@ function aIc(k){
   return p ? ('<svg class="tbic" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>') : '';
 }
 
-function aSetTab(t){ A_TAB = t; A_MON = null; aPaint(); }
+function aSetTab(t){ A_TAB = t; A_MON = null; A_TRS = null; aPaint(); }
 function aSetStf(f){ A_STF = f; aPaint(); }
 function aQ(el){ A_Q[A_STF] = el.value || ''; aPaintList(); }
 
@@ -432,6 +433,74 @@ function aPaneMonths(m){
 }
 
 
+
+/* كارت الطلاب والدفعات — واحد للشهور وللمدربين عشان الشكل يبقى واحد */
+function aStuCards(m, list){
+  var bySer = {}, i;
+  for (i = 0; i < list.length; i++){
+    var p = list[i];
+    if (!bySer[p.ser]) bySer[p.ser] = { s: (m.bySer && m.bySer[p.ser]) || { ser: p.ser, name: 'طالب ' + p.ser, code: '' }, n: 0, amt: 0, pays: [] };
+    bySer[p.ser].n++;
+    bySer[p.ser].amt += aNum(p.amount);
+    bySer[p.ser].pays.push(p);
+  }
+  var arr = Object.keys(bySer).map(function(k){ return bySer[k]; });
+  arr.sort(function(a, c){ return c.amt - a.amt; });
+  var h = '<div class="card"><div class="fh">الطلاب (' + arr.length + ')</div>';
+  if (!arr.length){
+    h += '<div class="empty">لا يوجد طلاب مسجلون هنا.</div>';
+  }
+  arr.forEach(function(x){
+    var lines = '';
+    x.pays.slice().sort(function(a, c){ return String(c.date).localeCompare(String(a.date)); }).forEach(function(p){
+      var d = aDate(p.date);
+      lines += '<div>' + aEsc(d.d || '—') + (d.t ? (' ' + aEsc(d.t)) : '') + (p.rec ? (' · سند ' + aEsc(p.rec)) : '')
+             + ' · ' + aMoney(p.amount) + (p.method ? (' · ' + aEsc(p.method)) : '')
+             + (p.month ? (' · شهر ' + aEsc(p.month)) : '') + '</div>';
+    });
+    h += '<div class="rrow" style="align-items:flex-start"><div class="rname">' + aEsc(x.s.name)
+       + '<div style="font-size:10.5px;opacity:.7">كود ' + aEsc(x.s.ser) + (x.s.code ? (' · ' + aEsc(x.s.code)) : '') + ' · ' + x.n + ' عملية</div></div>'
+       + '<div class="rfigs"><span>المبلغ <b>' + aMoney(x.amt) + '</b></span></div></div>'
+       + '<div style="font-size:11px;opacity:.85;line-height:1.8;padding:0 10px 10px">' + lines + '</div>';
+  });
+  h += '</div>';
+  return h;
+}
+function aTotRow(label, n, ops, amt){
+  return '<div class="rlist">' + rrow(label, [['عدد الطلاب', n], ['عدد العمليات', ops], ['الإجمالي', aMoney(amt)]]) + '</div>';
+}
+
+/* المدرب: طلاب اشتراك واحد للمدرب ده */
+function aTrOpen(tr, sub, month){ A_TRS = { tr: String(tr), sub: decodeURIComponent(String(sub)), month: String(month || '') }; aPaint(); }
+function aTrBack(){ A_TRS = null; aPaint(); }
+function aTrPdf(){
+  if (typeof doPdf !== 'function' || !A_TRS) return;
+  doPdf('أكاديمية أجيال القيم للتدريب — المدربون — ' + (A_TRS.name || ('مدرب ' + A_TRS.tr)) + ' — ' + A_TRS.sub + (A_TRS.month ? (' — شهر ' + A_TRS.month) : ''));
+}
+function aTrView(m){
+  var t = A_TRS;
+  var list = m.payments.filter(function(p){
+    var k = String(p.mod || '').trim();
+    if (k === '0') k = '';
+    if (k !== t.tr) return false;
+    if (String(p.sub || 'غير محدد') !== t.sub) return false;
+    if (t.month && String(p.month || '') !== t.month) return false;
+    return true;
+  });
+  var tot = 0;
+  list.forEach(function(p){ tot += aNum(p.amount); });
+  var who = {};
+  list.forEach(function(p){ who[p.ser] = 1; });
+  var h = '<div class="card"><div class="fh">' + aEsc(t.name || ('مدرب ' + t.tr)) + ' · ' + aEsc(t.sub) + (t.month ? (' · شهر ' + aEsc(t.month)) : '') + '</div>';
+  h += '<div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap">'
+     + '<button class="btn2" onclick="aTrBack()">‹ رجوع للمدربين</button>'
+     + '<button class="btn2" onclick="aTrPdf()">تصدير PDF</button></div>';
+  h += aTotRow('إجمالي الاشتراك مع هذا المدرب', Object.keys(who).length, list.length, tot);
+  h += '</div>';
+  h += aStuCards(m, list);
+  return h;
+}
+
 /* طلاب شهر واحد واشتراك واحد: الاسم وكل عملياته */
 function aMonOpen(mo, sub){ A_MON = { m: String(mo), sub: decodeURIComponent(String(sub)) }; aPaint(); }
 function aMonBack(){ A_MON = null; aPaint(); }
@@ -621,6 +690,13 @@ function aPaneArrears(m){
 function aSetTr(code){ A_TR = (A_TR === code) ? '' : code; aPaint(); }
 
 function aPaneTrainers(m){
+  if (A_TRS){
+    /* اسم المدرب من جدول المدربين */
+    ((RAW && RAW.ac_modarib && RAW.ac_modarib.rows) || []).forEach(function(r){
+      if (String(r[0]).trim() === A_TRS.tr) A_TRS.name = String(r[1] || '').trim();
+    });
+    return aTrView(m);
+  }
   if (typeof PHOTOS_LOADED !== 'undefined' && !PHOTOS_LOADED && !PHOTOS_FAIL && typeof loadPhotos === 'function'){
     loadPhotos(function(){ if (A_TAB === 'trainers') aPaint(); });
   }
@@ -674,7 +750,9 @@ function aPaneTrainers(m){
         h += '<div class="rlist">';
         lk.forEach(function(k){
           var L = g.lines[k];
-          h += rrow(aEsc(L.sub) + (L.month ? (' · شهر ' + L.month) : ''), [['عدد الطلاب', Object.keys(L.who).length], ['المبلغ', aMoney(L.amt)]]);
+          h += '<div style="cursor:pointer" onclick="event.stopPropagation();aTrOpen(\'' + aEsc(c) + '\',\'' + encodeURIComponent(L.sub) + '\',\'' + aEsc(L.month || '') + '\')">'
+             + rrow(aEsc(L.sub) + (L.month ? (' · شهر ' + L.month) : ''), [['عدد الطلاب', Object.keys(L.who).length], ['المبلغ', aMoney(L.amt)]])
+             + '<div style="text-align:left;font-size:11px;opacity:.75;padding:0 10px 6px">اضغط لعرض الطلاب ‹</div></div>';
         });
         h += '</div>';
       }
