@@ -113,12 +113,18 @@ function prParse(buf, nm){
 }
 
 /* نلاقي صف العناوين وأعمدة الاسم والمبلغ بالكلمات المفتاحية */
+/* تنظيف نص العنوان قبل قراءة الكلمات المفتاحية: التطويل والتشكيل بيلغوا المطابقة
+   («الأســــــــم» مش هيتقري «الاسم» من غيره) */
+function prHeadTxt(v){
+  return String(v == null ? '' : v).replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+}
+
 function prDetect(st){
   var rows = st.rows, hr = -1, bestN = -1;
   for (var r = 0; r < Math.min(rows.length, 20); r++){
     var row = rows[r] || [], filled = 0, hits = 0;
     for (var c = 0; c < row.length; c++){
-      var t = String(row[c] == null ? '' : row[c]).trim();
+      var t = prHeadTxt(row[c]);
       if (!t) continue;
       filled++;
       if (/اسم|الاسم|الموظف|name/i.test(t)) hits += 2;
@@ -132,9 +138,10 @@ function prDetect(st){
   st.headRow = hr;
   var head = rows[hr] || [];
   st.head = head.map(function(x){ return String(x == null ? '' : x).trim(); });
+  st.headTxt = head.map(prHeadTxt);
   var nA = -1, nE = -1, a = -1, s = -1, ib = -1, bk = -1;
   for (var i = 0; i < st.head.length; i++){
-    var t = st.head[i];
+    var t = st.headTxt[i];
     if (!t) continue;
     if (nA < 0 && /اسم|الاسم|الموظف/.test(t)) nA = i;
     else if (nE < 0 && /name/i.test(t)) nE = i;
