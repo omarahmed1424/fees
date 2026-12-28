@@ -31,7 +31,12 @@
   .search input{width:100%;padding:14px 44px 14px 14px;border-radius:14px;border:1px solid var(--line);
     background:var(--card);color:var(--ink);font-size:15px;outline:none;font-family:inherit}
   .search input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
-  .search .mag{position:absolute;top:12px;right:14px;color:var(--muted);font-size:17px}
+  .search .mag{position:absolute;top:12px;right:14px;color:var(--muted);font-size:17px;pointer-events:none}
+  /* كل أيقونات الواجهة SVG — لا خطوط ولا إيموجي */
+  .ic{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .ic-sm{width:15px;height:15px}
+  .search .mag .ic{width:17px;height:17px}
+  .dcal .ic{width:20px;height:20px;color:var(--muted)}
   .results{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .results:empty{display:none}
   .res{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -789,7 +794,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div id="printhead"></div>
   <div class="search">
     <input id="q" type="search" placeholder="ابحث باسم الطالب أو الموظف، أو برقم الجوال أو الهوية…" autocomplete="off">
-    <span class="mag">⌕</span>
+    <span class="mag">' + ICO_MAG + '</span>
   </div>
   <div class="results" id="results"></div>
   <div id="topstamp" class="topstamp"></div>
@@ -2717,7 +2722,7 @@ function wqToolsHtml(){
   h += '<div class="wqtool"><div class="wqlab">تاريخ آخر سداد من</div>'
      + '<div class="wqline">'
      + '<input class="wqin" id="wqdate" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(WQ_DATE) + '" oninput="wqDateType(this.value)">'
-     + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(recParse(WQ_DATE)) + '" onchange="wqDatePick(this.value)"></label>'
+     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(recParse(WQ_DATE)) + '" onchange="wqDatePick(this.value)"></label>'
      + '</div></div>';
   h += '<label class="wqchk"><input type="checkbox"' + (WQ_AND ? ' checked' : '') + ' onchange="wqSetAnd(this.checked)"> بالاتنين معًا</label>';
   var blk = wqBlockMsg();
@@ -3601,8 +3606,8 @@ function renderDash(){
       }
       var ic = x.ic ? ('<img class="tbic" src="' + x.ic + '" alt="">') : (TBI[x.k] || '');
       var mv = TB_ARRANGE ? ('<span class="tbmv">'
-        + '<button class="tbar" onclick="event.stopPropagation();tbMove(\'' + x.k + '\',-1)">\u25B2</button>'
-        + '<button class="tbar" onclick="event.stopPropagation();tbMove(\'' + x.k + '\',1)">\u25BC</button>'
+        + '<button class="tbar" onclick="event.stopPropagation();tbMove(\'' + x.k + '\',-1)">' + ICO_UP + '</button>'
+        + '<button class="tbar" onclick="event.stopPropagation();tbMove(\'' + x.k + '\',1)">' + ICO_DN + '</button>'
         + '</span>') : '';
       h += '<div class="tab' + (TAB === x.k ? ' on' : '') + (TB_ARRANGE ? ' arranging' : '') + '" data-k="' + x.k
          + '" onclick="' + (TB_ARRANGE ? '' : "setTab('" + x.k + "')") + '">'
@@ -3615,7 +3620,7 @@ function renderDash(){
        + '<button class="tbbtn' + (TB_ARRANGE ? ' on' : '') + '" onclick="tbArrange()">'
        + (TB_ARRANGE ? 'تم' : '<svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg> ترتيب') + '</button>'
        + '<span class="tbreset" onclick="tbResetOrder()">إعادة الترتيب الافتراضي</span></div>';
-    if (TB_ARRANGE) h += '<div class="tbhint">وضع الترتيب: اضغط ▲ أو ▼ في أي كارت لنقله خطوة، والترتيب يتسجل فورًا. اضغط «تم» لما تخلص.</div>';
+    if (TB_ARRANGE) h += '<div class="tbhint">وضع الترتيب: اضغط سهم الأعلى أو سهم الأسفل في أي كارت لنقله خطوة، والترتيب يتسجل فورًا. اضغط «تم» لما تخلص.</div>';
   }
   h += '<div id="pane"></div>';
   var dEl = document.getElementById('dash');
@@ -4031,7 +4036,7 @@ function paneSal(){
     arch[ay2] = arch[ay2] || []; arch[ay2].push(kk); hasArch = true;
   }
   if (hasArch){
-    h += '<div style="margin-top:12px"><button onclick="SAL_ARCH=!SAL_ARCH;renderPane()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;font-family:inherit">أرشيف الأعوام السابقة ' + (SAL_ARCH ? '▲' : '▼') + '</button></div>';
+    h += '<div style="margin-top:12px"><button onclick="SAL_ARCH=!SAL_ARCH;renderPane()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;font-family:inherit">أرشيف الأعوام السابقة ' + (SAL_ARCH ? ICO_UP : ICO_DN) + '</button></div>';
     if (SAL_ARCH){
       var ayk = Object.keys(arch).sort();
       for (var a3 = 0; a3 < ayk.length; a3++){
@@ -4786,7 +4791,7 @@ function openAccount(code){
   h += '<span class="chip money">' + moneyH(total) + '</span></div>';
   h += '<div class="search accsearch"><input id="aqacc" type="search" autocomplete="off" inputmode="search" '
      + 'placeholder="ابحث في البيان أو المبلغ أو التاريخ أو رقم القيد أو مكان الصرف" oninput="accQuery(this.value)">'
-     + '<span class="mag">\u2315</span></div>';
+     + '<span class="mag">' + ICO_MAG + '</span></div>';
   h += '<div class="card"><div class="rlist" id="acclist"></div></div>';
   h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
   box.innerHTML = h;
@@ -4832,6 +4837,11 @@ var PAY_LABELS = { '1': 'نقدي', '2': 'شيك', '3': 'تحويلات', '4': '
 /* آخر عمليات سداد: آخر يومين بس، الأحدث أولاً، والمجاميع زي الطبع.
    على الموبايل بتتعرض كروت (كل الحقول مقروءة)، وعلى الشاشة الكبيرة جدول زي الطبع. */
 /* المدى الافتراضي: آخر 7 أيام (النهارده و6 أيام قبله) — بيتغيّر من مربعي التاريخ */
+/* أيقونات مرسومة SVG — لا تعتمد على أي خط أو إيموجي (مربّع فارغ على ويندوز 7) */
+var ICO_CAL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="2.6"/><path d="M3.6 9.8h16.8"/><path d="M8.2 3.4v3.2M15.8 3.4v3.2"/><path d="M7.6 13.4h2.2M11 13.4h2.2M14.4 13.4h2.2M7.6 17h2.2M11 17h2.2"/></svg>';
+var ICO_MAG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.1"/><path d="M15.2 15.2 20 20"/></svg>';
+var ICO_UP = '<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+var ICO_DN = '<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 var REC_FROM = '', REC_TO = '', REC_MODE = 'today', REC_FROM_TXT = '', REC_TO_TXT = '', REC_MSG = '', REC_COLL = '';
 function recDefaults(){
   var now = new Date();
@@ -4987,9 +4997,9 @@ function paneRcpt(){
   h += '<div class="btitle">بحث برقم السند</div>';
   h += '<div style="display:flex;gap:8px;margin:6px 0 8px">'
      + '<label style="flex:1;min-width:0"><div class="mt">من رقم سند</div>'
-     + '<div class="search" style="margin:4px 0 0"><input id="rcptf" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="من" value="' + esc(RCPT_FROM) + '" oninput="setRcptFrom(this.value)" onkeydown="if(event.key===\'Enter\'){runRcptSearch();}"><span class="mag">\u2315</span></div></label>'
+     + '<div class="search" style="margin:4px 0 0"><input id="rcptf" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="من" value="' + esc(RCPT_FROM) + '" oninput="setRcptFrom(this.value)" onkeydown="if(event.key===\'Enter\'){runRcptSearch();}"><span class="mag">' + ICO_MAG + '</span></div></label>'
      + '<label style="flex:1;min-width:0"><div class="mt">إلى رقم سند</div>'
-     + '<div class="search" style="margin:4px 0 0"><input id="rcptt" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="إلى" value="' + esc(RCPT_TO) + '" oninput="setRcptTo(this.value)" onkeydown="if(event.key===\'Enter\'){runRcptSearch();}"><span class="mag">\u2315</span></div></label>'
+     + '<div class="search" style="margin:4px 0 0"><input id="rcptt" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="إلى" value="' + esc(RCPT_TO) + '" oninput="setRcptTo(this.value)" onkeydown="if(event.key===\'Enter\'){runRcptSearch();}"><span class="mag">' + ICO_MAG + '</span></div></label>'
      + '</div>';
   h += '<button class="iconbtn" style="width:100%" onclick="runRcptSearch()">بحث</button>';
   h += '<div class="mt" style="font-size:11px;line-height:1.6;margin-top:8px">اكتب رقم السند في «من» لعرضه وحده، أو رقمين لعرض كل السندات في المدى شاملًا الطرفين. تُقبل الأرقام فقط، مع الأصفار البادئة أو بدونها.</div>';
@@ -5318,11 +5328,11 @@ function paneRecent(){
     h += '<div class="dbar">'
        + '<label class="dfld"><span>من</span><div class="drow">'
        + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(REC_FROM_TXT) + '" oninput="onDateType(\'from\', this.value)">'
-       + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></label>'
+       + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(REC_FROM) + '" onchange="onDatePick(\'from\', this.value)"></label>'
        + '</div></label>'
        + '<label class="dfld"><span>إلى</span><div class="drow">'
        + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(REC_TO_TXT) + '" oninput="onDateType(\'to\', this.value)">'
-       + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></label>'
+       + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(REC_TO) + '" onchange="onDatePick(\'to\', this.value)"></label>'
        + '</div></label>'
        + '</div>';
     h += '<div class="dmsg" id="dmsg" style="' + (REC_MSG ? '' : 'display:none') + '">' + esc(REC_MSG) + '</div>';
@@ -5341,7 +5351,7 @@ function paneRecent(){
   rows.forEach(function(r){ headTot += r.amt; });
   var rangeTxt = (f0 === f1) ? ('يوم ' + f0.split('-').reverse().join('/'))
                              : ('من ' + f0.split('-').reverse().join('/') + ' إلى ' + f1.split('-').reverse().join('/'));
-  h += '<div class="bdate"><span>' + rangeTxt + (REC_MODE === 'coll' ? (' · المحصّل: ' + esc(REC_COLL || 'لم يُحدَّد')) : '') + '</span>'
+  h += '<div class="bdate"><span>' + rangeTxt + '</span>'
      + '<span>' + rows.length + ' سند · ' + money(headTot) + '</span></div>';
 
   if (!rows.length){
@@ -5718,7 +5728,7 @@ function renderAmtList(){
 }
 function paneTopAmount(){
   var h = '<div class="card"><div class="fh">حسب المبلغ</div>';
-  h += '<div class="search" style="margin:0 0 8px"><input id="amtq" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب المبلغ… (مثال 10,000)" value="' + esc(AMT_Q) + '" oninput="setAmtInput(this.value)"><span class="mag">\u2315</span></div>';
+  h += '<div class="search" style="margin:0 0 8px"><input id="amtq" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب المبلغ… (مثال 10,000)" value="' + esc(AMT_Q) + '" oninput="setAmtInput(this.value)"><span class="mag">' + ICO_MAG + '</span></div>';
   h += '<div class="mt" style="font-size:11px;line-height:1.6">اكتب المبلغ (مثال 10,000) لعرض الطلاب المتبقي عليهم هذا المبلغ أو أكثر، من الأكبر إلى الأصغر. تُقبل الأرقام دون فواصل أو بفواصل.</div>';
   h += '</div><div id="amtres"></div>';
   return h;
@@ -6720,7 +6730,7 @@ function dfField(t, key, label){
   return '<label style="flex:1 1 140px;min-width:120px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">' + label + '</div>'
     + '<div style="display:flex;gap:6px;align-items:center">'
     + '<input class="inp" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" style="flex:1 1 auto;min-width:0;text-align:center" value="' + esc(st[key + 'Txt']) + '" oninput="dfType(\'' + t + '\',\'' + key + '\',this.value)">'
-    + '<label class="dcal">\u{1F4C5}<input type="date" tabindex="-1" dir="ltr" value="' + esc(st[key] || '') + '" onchange="dfPick(\'' + t + '\',\'' + key + '\',this.value)"></label>'
+    + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" dir="ltr" value="' + esc(st[key] || '') + '" onchange="dfPick(\'' + t + '\',\'' + key + '\',this.value)"></label>'
     + '</div></label>';
 }
 /* ===== كشف حركة المصروفات حسب مكان الصرف ===== */
@@ -7074,7 +7084,7 @@ function paneEmployees(){
   h += kpi('غير السعوديين', all.length - saud, 'y');
   h += '</div>';
   h += '<div class="card"><div class="fh">الموظفون</div>';
-  h += '<div class="search" style="margin:2px 0 10px"><input id="eq" type="search" placeholder="ابحث باسم الموظف أو رقم الهوية…" oninput="setEmpQ(this.value)" autocomplete="off"><span class="mag">⌕</span></div>';
+  h += '<div class="search" style="margin:2px 0 10px"><input id="eq" type="search" placeholder="ابحث باسم الموظف أو رقم الهوية…" oninput="setEmpQ(this.value)" autocomplete="off"><span class="mag">' + ICO_MAG + '</span></div>';
   h += '<div id="emplist">' + empListHtml() + '</div></div>';
   return h;
 }
@@ -7883,7 +7893,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-48';
+var APP_VER = '2026.12.28-49';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
