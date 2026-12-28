@@ -6263,12 +6263,9 @@ function paneStatus(grp){
   list.forEach(function(st){
     b += '<div class="top-row" onclick="pickStatus(\'' + esc(st.key) + '\')">';
     b += '<div><div class="nm">' + esc(st.name) + '</div>';
-    b += '<div class="mt">' + st.n + ' ' + stuWord(st.n) + ' · متبقي ' + money(st.rest) + ' · ' + st.ratio + '%</div></div>';
+    b += '<div class="mt">' + st.n + ' ' + stuWord(st.n) + ' · مطلوب ' + money(st.req) + ' · مسدد ' + money(st.paid) + ' · <span style="color:var(--red);font-weight:800">متبقي ' + money(st.rest) + '</span> · ' + st.ratio + '%</div></div>';
     b += '<div class="amt money">' + restHtml(st.rest) + '</div></div>';
   });
-  b += '<div class="top-row total"><div><div class="nm">إجمالي ' + (grp === 'out' ? 'خارج المدارس' : 'داخل المدارس') + '</div>';
-  b += '<div class="mt">' + tot.n + ' ' + stuWord(tot.n) + ' · مطلوب ' + money(tot.req) + ' · مسدد ' + money(tot.paid) + ' · ' + tr + '%</div></div>';
-  b += '<div class="amt money">' + restHtml(tot.rest) + '</div></div>';
   h += foldBody('st_' + grp, b);
   h += '</div>';
 
@@ -6283,7 +6280,8 @@ function paneStatus(grp){
       h += '<div class="top-row' + (isOutStu(s2) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
       h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name)
             + (s2.state ? ' <span class="sttag">' + esc(s2.state) + '</span>' : '') + '</div>' + gvLine(s2);
-      h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + (isOutStu(s2) ? ' · ' + stChip(s2) : '') + '</div></div>';
+      h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + (isOutStu(s2) ? ' · ' + stChip(s2) : '') + '</div>';
+      h += '<div class="mt">مطلوب ' + money(s2.req) + ' · مسدد ' + money(s2.paid) + ' · <span style="color:var(--red);font-weight:700">متبقي ' + money(s2.rest) + '</span></div></div>';
       h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
       h += waBtnGreet(s2);
       h += '</div>';
@@ -7927,7 +7925,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-62';
+var APP_VER = '2026.12.28-63';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
