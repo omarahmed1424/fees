@@ -6258,12 +6258,12 @@ function paneStatus(grp){
   /* الكارت مقفول في الأول: العدد والإجمالي في الرأس، والصفوف بتتفتح بالضغط */
   var h = '<div class="card">';
   h += foldHead('st_' + grp, (grp === 'out' ? 'طلاب خارج المدارس' : 'طلاب داخل المدارس') +
-       '<small>' + tot.n + ' ' + stuWord(tot.n) + ' · متبقي ' + moneyH(tot.rest) + '</small>');
+       '<small>عدد الطلاب ' + tot.n + ' · المطلوب ' + moneyH(tot.req) + ' · المسدد ' + moneyH(tot.paid) + ' · المتبقي ' + moneyH(tot.rest) + '</small>');
   var b = '';
   list.forEach(function(st){
     b += '<div class="top-row" onclick="pickStatus(\'' + esc(st.key) + '\')">';
     b += '<div><div class="nm">' + esc(st.name) + '</div>';
-    b += '<div class="mt">عدد الطلاب ' + st.n + ' ' + stuWord(st.n) + ' · مطلوب ' + money(st.req) + ' · <span style="color:var(--green);font-weight:800">مسدد ' + money(st.paid) + '</span> · <span style="color:var(--red);font-weight:800">متبقي ' + money(st.rest) + '</span> · نسبة السداد ' + st.ratio + '%</div></div>';
+    b += '<div class="mt">عدد الطلاب ' + st.n + ' ' + stuWord(st.n) + ' · <span style="color:var(--green);font-weight:800">مسدد ' + money(st.paid) + '</span> · <span style="color:var(--red);font-weight:800">متبقي ' + money(st.rest) + '</span> · نسبة السداد ' + st.ratio + '%</div></div>';
     b += '</div>';
   });
   h += foldBody('st_' + grp, b);
@@ -7925,7 +7925,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-64';
+var APP_VER = '2026.12.28-65';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
