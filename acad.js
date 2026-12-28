@@ -1,3 +1,4 @@
+var ICO_BACK = (typeof window !== 'undefined' && window.ICO_BACK) ? window.ICO_BACK : '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>';
 /* ===== أكاديمية أجيال القيم للتدريب — تاب داخل بوابة الحسابات =====
    البيانات بتيجي من نفس الرفعة: جداول ac_* (ac_student, ac_payment, …)
    المتغيرات العامة المستخدمة من صفحة بوابة الحسابات: RAW, money(), reader(), mapOf(), str(), num() */
@@ -424,7 +425,7 @@ function aPaneMonths(m){
     subs.forEach(function(t){
       bodyM += '<div style="cursor:pointer" onclick="aMonOpen(\'' + k + '\',\'' + encodeURIComponent(t) + '\')">'
              + rrow(t, [['عدد الطلاب', Object.keys(b.map[t].who).length], ['عدد العمليات', b.map[t].n], ['الإجمالي', aMoney(b.map[t].amt)]])
-             + '<div style="text-align:left;font-size:11px;opacity:.75;padding:0 10px 6px">اضغط لعرض طلاب هذا الاشتراك ‹</div></div>';
+             + '<div style="text-align:left;font-size:11px;opacity:.75;padding:0 10px 6px">اضغط لعرض طلاب هذا الاشتراك ' + ICO_BACK + '</div></div>';
     });
     bodyM += '</div>';
     h += '<div class="card">' + foldHead('mon' + k, 'شهر ' + aEsc(k) + '<small>' + b.n + ' عملية · ' + aMoney(b.total) + '</small>') + foldBody('mon' + k, bodyM) + '</div>';
@@ -493,7 +494,7 @@ function aTrView(m){
   list.forEach(function(p){ who[p.ser] = 1; });
   var h = '<div class="card"><div class="fh">' + aEsc(t.name || ('مدرب ' + t.tr)) + ' · ' + aEsc(t.sub) + (t.month ? (' · شهر ' + aEsc(t.month)) : '') + '</div>';
   h += '<div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap">'
-     + '<button class="btn2" onclick="aTrBack()">‹ رجوع للمدربين</button>'
+     + '<button class="btn2" onclick="aTrBack()">' + ICO_BACK + ' رجوع للمدربين</button>'
      + '<button class="btn2" onclick="aTrPdf()">تصدير PDF</button></div>';
   h += aTotRow('إجمالي الاشتراك مع هذا المدرب', Object.keys(who).length, list.length, tot);
   h += '</div>';
@@ -524,7 +525,7 @@ function aMonView(m, byM){
   arr.sort(function(a, c){ return c.amt - a.amt; });
   var h = '<div class="card"><div class="fh">شهر ' + aEsc(mo) + ' · ' + aEsc(sub) + '</div>';
   h += '<div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap">'
-     + '<button class="btn2" onclick="aMonBack()">‹ رجوع للشهور</button>'
+     + '<button class="btn2" onclick="aMonBack()">' + ICO_BACK + ' رجوع للشهور</button>'
      + '<button class="btn2" onclick="aMonPdf()">تصدير PDF</button></div>';
   h += '<div class="rlist">' + rrow('إجمالي الشهر والاشتراك', [['عدد الطلاب', arr.length], ['عدد العمليات', cell.n], ['الإجمالي', aMoney(cell.amt)]]) + '</div>';
   h += '</div>';
@@ -557,7 +558,7 @@ function aCompare(seq, byM){
   var bn = prev ? ((byM[String(prev.m)] || {}).n || 0) : 0;
   var d = a - b, dp = b > 0 ? (d / b * 100) : 0;
   var cls = d > 0 ? ' up' : (d < 0 ? ' dn' : '');
-  var arrow = d > 0 ? '\u2191' : (d < 0 ? '\u2193' : '\u2194');
+  var arrow = d > 0 ? ICO_UP : (d < 0 ? ICO_DN : ICO_FB);
   var h = '<div class="card"><div class="fh">مقارنة بالشهر السابق</div><div class="cmp">';
   h += '<div class="cbox"><div class="ch">' + (prev ? ('شهر ' + prev.m) : 'لا يوجد شهر سابق') + '</div>' +
        '<div class="cl"><span>المبلغ</span><b class="money">' + aMoney(b) + '</b></div>' +
@@ -752,7 +753,7 @@ function aPaneTrainers(m){
           var L = g.lines[k];
           h += '<div style="cursor:pointer" onclick="event.stopPropagation();aTrOpen(\'' + aEsc(c) + '\',\'' + encodeURIComponent(L.sub) + '\',\'' + aEsc(L.month || '') + '\')">'
              + rrow(aEsc(L.sub) + (L.month ? (' · شهر ' + L.month) : ''), [['عدد الطلاب', Object.keys(L.who).length], ['المبلغ', aMoney(L.amt)]])
-             + '<div style="text-align:left;font-size:11px;opacity:.75;padding:0 10px 6px">اضغط لعرض الطلاب ‹</div></div>';
+             + '<div style="text-align:left;font-size:11px;opacity:.75;padding:0 10px 6px">اضغط لعرض الطلاب ' + ICO_BACK + '</div></div>';
         });
         h += '</div>';
       }
