@@ -3713,6 +3713,12 @@ function decorateTabs(root){
     el.insertBefore(svg, el.firstChild);
   }
 }
+/* فتح تاب بدون قلب الحالة: تستخدمه عناصر داخل اللوحة نفسها عند إعادة الرسم */
+function openTab(id){
+  if (!allowedTab(id)) return;
+  TAB = id;
+  renderDash();
+}
 function setTab(id){
   if (!allowedTab(id)) return;
   if (TAB === id && !TB_ARRANGE){
@@ -4070,6 +4076,15 @@ function salGuideHTML(){
   g += '</div>';
   return g;
 }
+/* ===== كشوف الباصات: تقرير مناوب الباص بنفس شكل ورقة المدرسة ===== */
+var BUS = { code: '', from: '', to: '' };
+var BUS_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+var BUS_INSTR = [
+  'يتم وضع علامة ✓ أمام الطالب في الحضور أو الانصراف في حالة حضوره أو انصرافه مع الباص .',
+  'يتم وضع توقيت المرور على الطالب وعدم حضوره للباص ولا توضع علامة ✗ في خانة الحضور .',
+  'يتم وضع كلمة ( إذن ) في خانة الانصراف في حالة حضور الطالب مع الباص وعدم انصرافه معه .',
+  'يتم وضع كلمة ( إذن ) في خانة الحضور في حالة انصراف الطالب مع الباص وعدم حضوره معه إذا لم يمر الباص على الطالب صباحا بعد تبليغ المناوب من إدارة المرحلة ( أن الطالب ينصرف مع الباص فقط ) .'
+];
 function busISO(d){ var p = function(n){ return n < 10 ? '0' + n : '' + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function busDMY(iso){ var a = String(iso || '').split('-'); return a.length === 3 ? (a[2] + '/' + a[1] + '/' + a[0]) : String(iso || ''); }
 function busWeek(){
@@ -7737,7 +7752,9 @@ function goHome(){
   ACC_CODE = null; ACC_Q = '';
   try { if (typeof A_TAB !== 'undefined'){ A_TAB = 'summary'; A_STF = 'all'; } } catch(e){}
   try { if (typeof closeLb === 'function') closeLb(); } catch(e){}
-  setTab('schools');
+  /* «الرئيسية» = كل التابات مقفولة زي أول تحميل، مفيش تاب بيتفتح لوحده */
+  TAB = '';
+  try { renderDash(); } catch(e){}
   window.scrollTo(0, 0);
 }
 /* قايمة طلاب ولي الأمر: الاسم والكود والصف/الفصل واسم ولي الأمر، وكل طالب بيفتح بصفحته */
@@ -7905,7 +7922,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-52';
+var APP_VER = '2026.12.28-53';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
@@ -7967,7 +7984,7 @@ function rbPickLogo2(inp){
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
       var url = cv.toDataURL('image/png');
       if (url.length > 110000) url = cv.toDataURL('image/jpeg', 0.85);
-      rbInit(); RB.logo2 = url; rbSave(); rbLoadLogo2(url); setTab('rbld');
+      rbInit(); RB.logo2 = url; rbSave(); rbLoadLogo2(url); openTab('rbld');
       toast('تم إضافة الشعار');
     };
     im.onerror = function(){ toast('تعذّر قراءة الصورة'); };
@@ -7976,13 +7993,13 @@ function rbPickLogo2(inp){
   rd.onerror = function(){ toast('تعذّر قراءة الملف'); };
   rd.readAsDataURL(f);
 }
-function rbClearLogo2(){ rbInit(); RB.logo2 = ''; rbSave(); RB_LOGO2 = null; setTab('rbld'); }
+function rbClearLogo2(){ rbInit(); RB.logo2 = ''; rbSave(); RB_LOGO2 = null; openTab('rbld'); }
 function rbSave(){
   try { localStorage.setItem('fees_rbld_cfg', JSON.stringify(RB)); } catch(e) {}
 }
 function rbSet(k, v){ rbInit(); RB[k] = v; rbSave(); rbRefresh(); }
-function rbSetUI(k, v){ rbInit(); RB[k] = v; rbSave(); setTab('rbld'); }
-function rbSetColW(i, w){ rbInit(); if (RB.cols[i]) RB.cols[i].w = w; rbSave(); setTab('rbld'); }
+function rbSetUI(k, v){ rbInit(); RB[k] = v; rbSave(); openTab('rbld'); }
+function rbSetColW(i, w){ rbInit(); if (RB.cols[i]) RB.cols[i].w = w; rbSave(); openTab('rbld'); }
 function rbSetCol(i, k, v){ rbInit(); if (!RB.cols[i]) return; RB.cols[i][k] = v; rbSave(); rbRefresh(); }
 var RB_COLERR = false, RB_ACC_OPEN = false;
 /* قائمة طلاب الصف/النطاق المختار — والاختيار بيتخزن كـ «المستبعدين» بس عشان ما يكبرش */
@@ -8014,9 +8031,9 @@ function rbPickAll(on){
   rbInit();
   if (!RB.unpick) RB.unpick = {};
   rbStudents().forEach(function(x){ if (on) delete RB.unpick[x.ser]; else RB.unpick[x.ser] = 1; });
-  rbSave(); setTab('rbld');
+  rbSave(); openTab('rbld');
 }
-function rbAccToggle(){ RB_ACC_OPEN = !RB_ACC_OPEN; setTab('rbld'); }
+function rbAccToggle(){ RB_ACC_OPEN = !RB_ACC_OPEN; openTab('rbld'); }
 function rbColsSoft(v){
   rbInit();
   var n = Number(v);
@@ -8035,7 +8052,7 @@ function rbColsSoft(v){
 function rbColsStep(d){
   rbInit();
   rbColsSoft(RB.cols.length + d);
-  setTab('rbld');
+  openTab('rbld');
 }
 function rbCols(n){
   rbInit();
@@ -8364,7 +8381,7 @@ function rbTplSave(){
   var o = rbTpls(); o[n] = JSON.parse(JSON.stringify(RB));
   try { localStorage.setItem('fees_rbld_tpls', JSON.stringify(o)); } catch(e) { toast('تعذّر حفظ القالب'); return; }
   toast('تم حفظ القالب: ' + n);
-  setTab('rbld');
+  openTab('rbld');
 }
 function rbTplLoad(n){
   var o = rbTpls();
@@ -8372,12 +8389,12 @@ function rbTplLoad(n){
   RB = JSON.parse(JSON.stringify(o[n]));
   Object.keys(RB_DEF).forEach(function(k){ if (RB[k] === undefined) RB[k] = RB_DEF[k]; });
   rbLoadLogo2(RB.logo2 || '');
-  rbSave(); setTab('rbld');
+  rbSave(); openTab('rbld');
 }
 function rbTplDel(n){
   var o = rbTpls(); delete o[n];
   try { localStorage.setItem('fees_rbld_tpls', JSON.stringify(o)); } catch(e) {}
-  setTab('rbld');
+  openTab('rbld');
 }
 function rbTplName(v){ RB_TPL_NAME = v; }
 function paneRbld(){
@@ -8432,7 +8449,7 @@ function paneRbld(){
   h += '<div class="rbrow"><div class="rblbl">عدد الأعمدة بعد «م» و«الاسم» (حتى 12)</div>'
      + '<div class="rbnum">'
      + '<button type="button" class="rbm" onclick="rbColsStep(-1)" aria-label="أقل">\u2212</button>'
-     + '<input class="rbin" id="rbcolcount" type="number" inputmode="numeric" min="0" max="12" step="1" value="' + cfg.cols.length + '" oninput="rbColsSoft(this.value)" onchange="setTab(\'rbld\')">'
+     + '<input class="rbin" id="rbcolcount" type="number" inputmode="numeric" min="0" max="12" step="1" value="' + cfg.cols.length + '" oninput="rbColsSoft(this.value)" onchange="openTab(\'rbld\')">'
      + '<button type="button" class="rbm" onclick="rbColsStep(1)" aria-label="أكثر">+</button>'
      + '</div>'
      + '<div class="rbmsg err" id="rbcolerr" style="margin-top:6px;' + (RB_COLERR ? '' : 'display:none') + '">الحد الأقصى 12 عمودًا — تم ضبط العدد على 12.</div>'
@@ -8528,7 +8545,7 @@ function rbSetGrade(v){
   RB.grade = v;
   var gs = rbGradeSplit();
   if (!String(RB.stage || '').trim() || RB.stage === prev) RB.stage = gs.grade;
-  rbSave(); setTab('rbld');
+  rbSave(); openTab('rbld');
 }
 function rbSetTitle(v){ rbInit(); RB.title = v; rbSave(); rbRefresh(); }
 function rbSetStage(v){ rbInit(); RB.stage = v; rbSave(); rbRefresh(); }
