@@ -3150,8 +3150,8 @@ function ntPaint(){
   var list = ntLoad(), seen = ntSeen(), c = 0;
   for (var i = 0; i < list.length; i++) if (Number(list[i].id) > seen) c++;
   try { c += msgUnread(); } catch (e) {}
-  if (c > 0){ n.textContent = c > 99 ? '99+' : String(c); n.style.display = 'flex'; b.classList.add('ring'); }
-  else { n.style.display = 'none'; b.classList.remove('ring'); }
+  if (c > 0){ n.textContent = c > 99 ? '99+' : String(c); n.style.display = 'flex'; b.classList.add('ring'); b.classList.add('has'); }
+  else { n.style.display = 'none'; b.classList.remove('ring'); b.classList.remove('has'); }
 }
 function ntOpen(){
   var list = ntLoad().slice().reverse(), seen = ntSeen();
@@ -7624,7 +7624,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-19';
+var APP_VER = '2026.12.28-20';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
