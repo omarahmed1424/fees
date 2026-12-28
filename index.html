@@ -6285,7 +6285,7 @@ function paneStatus(grp){
     h += '<div class="mt" style="margin:-4px 2px 8px;font-size:11.5px;line-height:1.5">'
        + 'الأرقام الأربعة أعلاه لحالة «' + esc(ST_SEL) + '» وحدها: ' + st0.n + ' ' + stuWord(st0.n)
        + ' من ' + tot.n + ' ' + stuWord(tot.n) + ' في ' + (grp === 'out' ? 'خارج المدارس' : 'داخل المدارس') + '.'
-       + (gapK > 0.5 ? '<br>فرق ' + money(gapK) + ' ج زيادة سداد (طلاب دفعوا أكثر من المطلوب) — ولهذا المطلوب لا يساوي المسدد + المتبقي.' : '')
+       + (Math.abs(gapK) > 0.5 ? '<br>فرق ' + money(Math.abs(gapK)) + ' ج بين المطلوب والمسدد + المتبقي (تسويات وزيادة سداد على بعض الطلاب) — لذلك لا يتساويان بالضبط.' : '')
        + '</div>';
     h += '<div class="card"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' ' + stuWord(rows.length) + '</div>';
     h += '<button class="back" onclick="pickStatus(\'\')">إلغاء الفلتر</button></div>';
@@ -7937,7 +7937,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-60';
+var APP_VER = '2026.12.28-61';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
