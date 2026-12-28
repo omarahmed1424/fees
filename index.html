@@ -135,17 +135,17 @@
     font-size:11.5px;font-weight:900;font-family:inherit;cursor:pointer}
   .tbgh{font-size:11px;font-weight:800;color:var(--muted);margin:14px 3px 7px}
   .tbg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .tbg .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:104px;
-    padding:9px 6px;border-radius:13px;background:var(--card2);border:1px solid var(--line);font-size:12px;
-    line-height:1.35;color:var(--muted);text-align:center;flex:none;white-space:normal;cursor:pointer}
-  .tbg .tab.arranging{height:136px}
+  .tbg .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:74px;
+    padding:6px 5px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;
+    line-height:1.25;color:var(--muted);text-align:center;flex:none;white-space:normal;cursor:pointer}
+  .tbg .tab.arranging{height:100px}
   .tbg .tab .tbic{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;opacity:.92;
     box-shadow:0 0 0 1px rgba(255,255,255,.10)}
-  .tbg .tab svg.tbic{width:23px;height:23px;border-radius:0;box-shadow:none;object-fit:initial;
+  .tbg .tab svg.tbic{width:21px;height:21px;border-radius:0;box-shadow:none;object-fit:initial;
     stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:1;
     filter:drop-shadow(0 0 5px var(--goldglow))}
   .tbg .tab.on svg.tbic{opacity:1;stroke:#7fb3ff;filter:drop-shadow(0 0 7px rgba(127,179,255,.65))}
-  .tbg .tab .tbtx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  .tbg .tab .tbtx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     max-width:100%;flex:0 0 auto;min-height:0;color:inherit}
   .tbg .tab.on{background:linear-gradient(180deg,rgba(59,130,246,.22),rgba(59,130,246,.06));border-color:#3b82f6;color:var(--ink);font-weight:800}
   .tbg .tab.on .tbic{opacity:1;box-shadow:0 0 0 2px rgba(59,130,246,.55)}
@@ -7607,7 +7607,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-13';
+var APP_VER = '2026.12.28-14';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
