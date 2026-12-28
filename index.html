@@ -1458,7 +1458,7 @@ function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 /* إعدادات الموقع: نصوص الرأس والعام — بتتخزن على السيرفر وتتحمّل مع الدخول */
-var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: 'ابتدائي - متوسط - ثانوي', l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق' };
+var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: 'ابتدائي - متوسط - ثانوي', l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق', attmax: '5' };
 var SITE_LOADED = false;
 function applySiteText(){
   try { var h1 = document.querySelector('header .hd h1'); if (h1) h1.textContent = 'بوابة حسابات ' + SITE.school; } catch(e){}
@@ -3157,7 +3157,7 @@ function ntClose(){ var w = document.getElementById('ntwrap'); if (w) w.remove()
 
 /* ===== الرسائل بين المستخدمين ===== */
 var MSG = { list: null, users: null, box: 'in', open: null, compose: false, to: '', body: '', busy: false, err: '', loading: false, att: null, up: '' };
-var MSG_MAX = 10 * 1024 * 1024, MSG_CH = 2 * 1024 * 1024;
+var MSG_MAX = 5 * 1024 * 1024, MSG_CH = 2 * 1024 * 1024; /* MSG_MAX يُحدَّث من إعدادات الموقع (attmax) */
 var MSG_EXT = ['jpg','jpeg','png','gif','webp','heic','bmp','pdf','doc','docx','xls','xlsx'];
 var MSG_MIME = ['image/jpeg','image/png','image/gif','image/webp','image/heic','image/bmp',
   'application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -3185,6 +3185,7 @@ function msgLoad(quiet){
     MSG.loading = false;
     if (r && r.ok){
       MSG.list = r.msgs || []; MSG.users = r.users || []; MSG.err = '';
+      if (r.attmax != null && Number(r.attmax) >= 1) MSG_MAX = Math.round(Number(r.attmax)) * 1024 * 1024;
       try { localStorage.setItem(msgKey(), JSON.stringify(MSG.list)); } catch (e) {}
     } else if (!MSG.list){
       var legacy = !!(r && r.ok && r.meta && !r.msgs);
@@ -6335,7 +6336,7 @@ function paneSettings(){
   var h = '<div class="pane">';
   h += '<div class="phead">إعدادات الموقع</div>';
   h += '<div class="phint">نصوص رأس الكشوف والتقارير والشاشة الرئيسية؛ يظهر الحفظ فورًا في جميع الكشوف.</div>';
-  var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق']];
+  var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق'],['attmax','أقصى حجم للمرفق (ميجا)']];
   for (var i = 0; i < f.length; i++){
     h += '<label style="display:block;margin:10px 0"><div style="font-size:12px;opacity:.8;margin-bottom:4px">' + f[i][1] + '</div>'
       + '<input id="st_' + f[i][0] + '" class="inp" style="width:100%;max-width:520px" value="' + esc(SITE[f[i][0]] || '') + '"></label>';
@@ -6355,13 +6356,14 @@ function saveSiteSettings(){
   var m = document.getElementById('setMsg');
   if (m) m.textContent = 'جارٍ الحفظ…';
   var q = '&api=setsettings&t=' + encodeURIComponent(TOK);
-  ['school','l1','l2','cur','prev'].forEach(function(k){
+  ['school','l1','l2','cur','prev','attmax'].forEach(function(k){
     var el = document.getElementById('st_' + k);
     q += '&' + k + '=' + encodeURIComponent(el ? el.value : (SITE[k] || ''));
   });
   apiCall(q, function(r){
     if (r && r.ok && r.s){
       for (var k in SITE) if (r.s[k] != null && String(r.s[k]).trim() !== '') SITE[k] = String(r.s[k]);
+      if (SITE.attmax != null && Number(SITE.attmax) >= 1) MSG_MAX = Math.round(Number(SITE.attmax)) * 1024 * 1024;
       applySiteText();
       renderPane();
       var m2 = document.getElementById('setMsg');
@@ -7547,7 +7549,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-8';
+var APP_VER = '2026.12.28-9';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
