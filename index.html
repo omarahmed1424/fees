@@ -4843,6 +4843,8 @@ var ICO_MAG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx
 var ICO_UP = '<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 var ICO_DN = '<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 var REC_FROM = '', REC_TO = '', REC_MODE = 'today', REC_FROM_TXT = '', REC_TO_TXT = '', REC_MSG = '', REC_COLL = '';
+/* خيار «بدون محصّل»: قيمة داخلية فقط، ما بتتقابلش مع أي نص في الجدول */
+var REC_COLL_NONE = '__none__';
 function recDefaults(){
   var now = new Date();
   if (!REC_TO){
@@ -4871,7 +4873,7 @@ function recCollList(){
 /* الاختيار من القائمة فقط؛ أي قيمة خارج القائمة تُلغى */
 function setRecColl(v){
   var t = String(v == null ? '' : v).trim();
-  if (t && recCollList().indexOf(t) < 0) t = '';
+  if (t && t !== REC_COLL_NONE && recCollList().indexOf(t) < 0) t = '';
   REC_COLL = t;
   REC_MODE = 'coll';
   REC_MSG = '';
@@ -5299,7 +5301,12 @@ function paneRecent(){
     if (d < f0 || d > f1) return;
     var ser = str(rp(r, 'student_ser', 0));
     var st = M.bySer[ser];
-    if (REC_MODE === 'coll'){ if (!REC_COLL) return; if (recCollOf(st) !== REC_COLL) return; }
+    if (REC_MODE === 'coll'){
+      if (!REC_COLL) return;
+      var cv = recCollOf(st);
+      if (REC_COLL === REC_COLL_NONE){ if (cv) return; }
+      else if (cv !== REC_COLL) return;
+    }
     rows.push({
       d: d, rec: str(rp(r, 'reciept_no', 1)), amt: num(rp(r, 'amount', 3)),
       t: str(rp(r, 'pay_type_code', 5)), y: str(rp(r, 'year_code', 4)),
@@ -5345,6 +5352,7 @@ function paneRecent(){
     colls.forEach(function(c){
       h += '<option value="' + esc(c) + '"' + (c === REC_COLL ? ' selected' : '') + '>' + esc(c) + '</option>';
     });
+    h += '<option value="' + REC_COLL_NONE + '"' + (REC_COLL === REC_COLL_NONE ? ' selected' : '') + '>بدون محصّل</option>';
     h += '</select></label></div>';
   }
   var headTot = 0;
@@ -5356,7 +5364,11 @@ function paneRecent(){
 
   if (!rows.length){
     var noMsg;
-    if (REC_MODE === 'coll') noMsg = REC_COLL ? 'لا توجد عمليات سداد لهذا المحصّل في المدى المحدد.' : 'اختر المحصّل من القائمة لعرض عمليات السداد.';
+    if (REC_MODE === 'coll'){
+      if (!REC_COLL) noMsg = 'اختر المحصّل من القائمة لعرض عمليات السداد.';
+      else if (REC_COLL === REC_COLL_NONE) noMsg = 'لا توجد عمليات سداد لطلاب بدون محصّل في المدى المحدد.';
+      else noMsg = 'لا توجد عمليات سداد لهذا المحصّل في المدى المحدد.';
+    }
     else noMsg = 'لا توجد عمليات سداد في ' + (REC_MODE === 'today' ? 'اليوم' : 'المدى المحدد') + '.';
     h += '<div class="empty">' + noMsg + '</div></div>';
     return h;
@@ -7893,7 +7905,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-51';
+var APP_VER = '2026.12.28-52';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
