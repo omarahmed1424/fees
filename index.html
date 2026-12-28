@@ -34,6 +34,7 @@
   .search .mag{position:absolute;top:12px;right:14px;color:var(--muted);font-size:17px;pointer-events:none}
   /* كل أيقونات الواجهة SVG — لا خطوط ولا إيموجي */
   .ic{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .ic-xs{width:11px;height:11px;display:inline-block;vertical-align:-1px;stroke-width:2.2}
   .ic-sm{width:15px;height:15px}
   .search .mag .ic{width:17px;height:17px}
   .dcal .ic{width:20px;height:20px;color:var(--muted)}
@@ -2169,7 +2170,7 @@ function openStatement(ser){
   var pays = (M.payBySer[ser] || []).slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; });
   var sum = pays.reduce(function(a, p){ return a + p.amount; }, 0);
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(ser) + '\')">\u2039 رجوع</button>';
+  h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(ser) + '\')">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname">كشف حساب</div>';
   h += '<div class="smeta' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div></div></div>';
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
@@ -4080,9 +4081,12 @@ function salGuideHTML(){
 /* ===== كشوف الباصات: تقرير مناوب الباص بنفس شكل ورقة المدرسة ===== */
 var BUS = { code: '', from: '', to: '' };
 var BUS_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+/* علامتا ✓ و✗ في «تعليمات هامة» بخطوط مرسومة (SVG) بدل الحروف — نفس الحجم والشكل اللي بيتطبع بيهم اليوم */
+var MK_OK = '<svg viewBox="3.07 -2.81 94.32 106.71" width="0.653em" height="0.666em" preserveAspectRatio="none" style="display:inline-block;vertical-align:0.128em;overflow:visible" aria-hidden="true" focusable="false"><path d="M10.6 60.4L18.3 96.2L91.3 1.9" fill="none" stroke="currentColor" stroke-width="15.40" stroke-linecap="butt" stroke-linejoin="round"/></svg>';
+var MK_NO = '<svg viewBox="0.49 -2.03 95.52 101.37" width="0.730em" height="0.934em" preserveAspectRatio="none" style="display:inline-block;vertical-align:-0.017em;overflow:visible" aria-hidden="true" focusable="false"><path d="M34.5 5.4L74.1 78.4M87.9 5.4L8.6 91.9" fill="none" stroke="currentColor" stroke-width="22.00" stroke-linecap="butt" stroke-linejoin="round"/></svg>';
 var BUS_INSTR = [
-  'يتم وضع علامة ✓ أمام الطالب في الحضور أو الانصراف في حالة حضوره أو انصرافه مع الباص .',
-  'يتم وضع توقيت المرور على الطالب وعدم حضوره للباص ولا توضع علامة ✗ في خانة الحضور .',
+  'يتم وضع علامة ' + MK_OK + ' أمام الطالب في الحضور أو الانصراف في حالة حضوره أو انصرافه مع الباص .',
+  'يتم وضع توقيت المرور على الطالب وعدم حضوره للباص ولا توضع علامة ' + MK_NO + ' في خانة الحضور .',
   'يتم وضع كلمة ( إذن ) في خانة الانصراف في حالة حضور الطالب مع الباص وعدم انصرافه معه .',
   'يتم وضع كلمة ( إذن ) في خانة الحضور في حالة انصراف الطالب مع الباص وعدم حضوره معه إذا لم يمر الباص على الطالب صباحا بعد تبليغ المناوب من إدارة المرحلة ( أن الطالب ينصرف مع الباص فقط ) .'
 ];
@@ -4788,7 +4792,7 @@ function openAccount(code){
   var rows = accTrans(code);
   var total = rows.reduce(function(a, r){ return a + r.amt; }, 0);
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
+  h += '<div class="shead"><button class="back" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname">' + esc(line ? line.n : (code ? ('حساب ' + code) : 'حساب غير محدد')) + '</div>';
   h += '<div class="smeta">' + (code ? ('حساب ' + esc(code) + ' · حركات من قائمة الموازنة العامة') : 'افتح الحساب من قائمة الموازنة العامة') + '</div></div></div>';
   if (!code) {
@@ -4830,7 +4834,7 @@ function paneBudget(){
   for (var i = 0; i < rows.length; i++){
     var r = rows[i];
     b += '<tr class="brow" onclick="openAccount(\'' + esc(r.k) + '\')">'
-       + '<td class="bn">' + esc(r.n) + '<span class="bchev">\u2039</span></td>'
+       + '<td class="bn">' + esc(r.n) + '<span class="bchev">' + ICO_BACK + '</span></td>'
        + '<td class="bv">' + fmtB(r.d) + '</td><td class="bv">' + fmtB(r.c) + '</td></tr>';
   }
   b += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + moneyH(B.debit) + '</td><td class="bv">' + moneyH(B.credit) + '</td></tr>';
@@ -4858,6 +4862,10 @@ var ICO_CAL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3
 var ICO_MAG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.1"/><path d="M15.2 15.2 20 20"/></svg>';
 var ICO_UP = '<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 var ICO_DN = '<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+var ICO_BACK = '<svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>';
+var ICO_FB = '<svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
+var ICO_OK = '<svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 12.8l5 5L19.8 6.4" stroke-width="2.9"/></svg>';
+var ICO_NO = '<svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8" stroke-width="2.9"/></svg>';
 var REC_FROM = '', REC_TO = '', REC_MODE = 'today', REC_FROM_TXT = '', REC_TO_TXT = '', REC_MSG = '', REC_COLL = '';
 /* خيار «بدون محصّل»: قيمة داخلية فقط، ما بتتقابلش مع أي نص في الجدول */
 var REC_COLL_NONE = '__none__';
@@ -5582,7 +5590,7 @@ function paneSchools(){
       h += '<div class="grade gtap" onclick="openClass(\'' + esc(s.name) + '\',\'' + esc(g.name) + '\')">' +
            '<div class="grow"><span class="gn">' + esc(g.name) + '</span>';
       h += '<span class="gv">متبقي ' + restHtml(g.rest) + ' · <span class="money">' + g.ratio + '%</span>' +
-           '<span class="gchev">\u2039</span></span></div>';
+           '<span class="gchev">' + ICO_BACK + '</span></span></div>';
       h += '<div class="gc">' + lgN('#facc15','داخل المدارس', g.inN + ' ' + stuWord(g.inN)) + lgN('#f97316','خارج المدارس', g.outN + ' ' + stuWord(g.outN)) + '</div></div>';
     });
     h += '</div></div>';
@@ -6090,7 +6098,7 @@ function openGuardianDue(gid){
   var ph = gtPhone(r.mob);
   var list = r.lateList.concat(r.students.filter(function(s){ return !(s.rest > 0.5); }));
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
+  h += '<div class="shead"><button class="back" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname">' + esc(r.name || 'ولي أمر') + '</div>';
   h += '<div class="smeta">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + (r.occ ? ' · وظيفته: ' + esc(r.occ) : '') + '</div></div></div>';
   h += '<div class="chips"><span class="chip">' + r.n + ' ' + stuWord(r.n) + '</span>';
@@ -6383,7 +6391,7 @@ function reportCompare(){
   var d = a - b;
   var dp = b > 0 ? (d / b * 100) : 0;
   var cls = d > 0 ? ' up' : (d < 0 ? ' dn' : '');
-  var arrow = d > 0 ? '\u2191' : (d < 0 ? '\u2193' : '\u2194');
+  var arrow = d > 0 ? ICO_UP : (d < 0 ? ICO_DN : ICO_FB);
   var h = '<div class="card"><div class="fh">مقارنة بالشهر الماضي</div>';
   h += '<div class="cmp">';
   h += '<div class="cbox"><div class="ch">' + esc(pm) + '</div>' +
@@ -6408,7 +6416,7 @@ function reportCompare(){
     var d2 = cur.amt - pre.amt;
     var p2 = pre.amt > 0 ? (d2 / pre.amt * 100) : 0;
     var c2 = d2 > 0 ? ' up' : (d2 < 0 ? ' dn' : '');
-    h += '<div class="diff' + c2 + '" style="margin-top:7px"><span>' + (d2 > 0 ? '\u2191' : (d2 < 0 ? '\u2193' : '\u2194')) +
+    h += '<div class="diff' + c2 + '" style="margin-top:7px"><span>' + (d2 > 0 ? ICO_UP : (d2 < 0 ? ICO_DN : ICO_FB)) +
          ' مقارنة عادلة (نفس أيام الشهر)</span><b class="money">' +
          (d2 >= 0 ? '+' : '\u2212') + moneyH(Math.abs(d2)) + (pre.amt > 0 ? (' · ' + (p2 >= 0 ? '+' : '\u2212') + Math.abs(p2).toFixed(1) + '%') : '') + '</b></div>';
     h += '<div class="lg" style="margin:6px 2px 0;font-size:11px">' + esc(MONTH_FULL[last.m - 1]) + ' حتى ' + day + ': ' + moneyH(cur.amt) +
@@ -7128,7 +7136,7 @@ function openEmp(code){
   if (!PHOTOS_LOADED && !PHOTOS_FAIL) loadPhotos(function(){ if (CUR_EMP === code) openEmp(code); });
   var nat = e.natCode ? natName(e.natCode) : '';
   var tel = e.phone ? fixPhone(e.phone) : '';
-  var h = '<div class="emphead"><button class="back" onclick="backEmp()">‹ رجوع</button>';
+  var h = '<div class="emphead"><button class="back" onclick="backEmp()">' + ICO_BACK + ' رجوع</button>';
   h += avatarHtml(e, true);
   h += '<div class="sname">' + esc(e.name) + '</div>';
   h += '<div class="smeta">' + esc(e.job) + (e.school ? ' · ' + esc(e.school) : '') + '</div></div>';
@@ -7551,13 +7559,13 @@ function fval(s, key, isMoney, isTel){
     var ov = s.raw ? s.raw['ok'] : undefined;
     if (ov == null || String(ov).trim() === '') return '';
     var oon = ['true','1','-1'].indexOf(String(ov).trim().toLowerCase()) >= 0;
-    return oon ? 'الملف مُراجع ✓' : '—';
+    return oon ? 'الملف مُراجع ' + ICO_OK : '—';
   }
   if (key === 'etesal'){
     var ev = s.raw ? s.raw['etesal'] : undefined;
     if (ev == null || String(ev).trim() === '') return '';
     var eon = ['true','1','-1'].indexOf(String(ev).trim().toLowerCase()) >= 0;
-    return eon ? 'الاتصال مسموح ✓' : 'غير مسموح ✗';
+    return eon ? 'الاتصال مسموح ' + ICO_OK : 'غير مسموح ' + ICO_NO;
   }
   if (key === 'madeum'){
     var mv = s.raw ? s.raw['madeum'] : undefined;
@@ -7650,7 +7658,7 @@ function openStudent(ser){
   var pays = (M.payBySer[ser] || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
   var sum = pays.reduce(function(a,p){ return a + p.amount; }, 0);
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="backHome()">‹ رجوع</button>';
+  h += '<div class="shead"><button class="back" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
   h += '<div class="smeta">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</div></div></div>';
   /* طلاب ولي الأمر: فوق خالص جنب اسم الطالب. طالب لوحده تحت ولي أمره = مفيش زر */
@@ -7720,7 +7728,7 @@ function openClass(school, grade){
   });
   var tot = 0, rest = 0;
   list.forEach(function(x){ tot += x.req; rest += (x.rest > 0.5 ? x.rest : 0); });
-  var h = '<div class="emphead"><button class="back" onclick="backHome()">\u2039 رجوع</button>';
+  var h = '<div class="emphead"><button class="back" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
   h += '<div class="sname">' + esc(grade) + '</div>';
   h += '<div class="smeta">' + esc(school) + ' · ' + list.length + ' ' + stuWord(list.length) + '</div></div>';
   h += '<div class="chips"><span class="chip">مطلوب <b class="money">' + moneyH(tot) + '</b></span>' +
@@ -7767,7 +7775,7 @@ function openGuardian(gid, fromSer){
   if (list.length < 2){ openStudent(fromSer || (list[0] && list[0].ser) || ''); return; }
   var gname = (M.guardianName && M.guardianName[gid]) || '';
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(fromSer || list[0].ser) + '\')">\u2039 رجوع</button>';
+  h += '<div class="shead"><button class="back" onclick="openStudent(\'' + esc(fromSer || list[0].ser) + '\')">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname">طلاب ولي الأمر</div>';
   h += '<div class="smeta">' + (gname ? esc(gname) + ' \u00b7 ' : '') + list.length + ' ' + stuWord(list.length) + '</div></div></div>';
   h += '<div class="card">';
@@ -7923,7 +7931,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-54';
+var APP_VER = '2026.12.28-55';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
