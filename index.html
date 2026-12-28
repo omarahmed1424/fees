@@ -1571,12 +1571,22 @@ function applyChrome(){
   var q = document.querySelector('.search');
   if (q) q.style.display = seesStudents() ? '' : 'none';
   var pb = document.getElementById('pdfbtn');
-  if (pb) pb.style.display = hasPerm('print') ? '' : 'none';
+  if (pb) pb.style.display = pdfAllowed() ? '' : 'none';
   /* التنبيهات للمالك فقط — أصحاب الصلاحيات مالهومش جرس */
   var bb = document.getElementById('bellbtn');
   if (bb) bb.style.display = isOwner() ? '' : 'none';
 }
 function isOwner(){ return hasPerm('users'); }
+/* قرار المستخدم 29/12/2026: زر «حفظ PDF» بيتبع صلاحية العرض مش صلاحية الطباعة.
+   الزر بيطبع الشاشة اللي قدام المستخدم، فاللي مسموح له يشوف الشاشة يلاقي الزر،
+   والملف اللي بيطلع فيه بس اللي هو شايفه. الشاشات اللي مش مسموح له بيها مايفتحهاش أصلًا
+   (allowedTab بتمنعها)، فالزر مايظهرش عليها. */
+function pdfAllowed(){
+  try { if (inWebview()) return false; } catch (e) {}
+  if (!M) return false;
+  if (!TAB) return true;
+  return allowedTab(TAB);
+}
 function secParam(){ return PERMS.length ? ('&sec=' + encodeURIComponent(PERMS.join(','))) : ''; }
 
 function showGate(){ document.getElementById('gate').style.display = 'flex'; }
@@ -7968,7 +7978,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-72';
+var APP_VER = '2026.12.28-73';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
