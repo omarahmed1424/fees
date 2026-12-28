@@ -2918,7 +2918,7 @@ function pdfHost(width){
   w.id = 'pdfhost';
   w.className = 'wrap';   /* نفس كلاس الحاوية الأصلية: قواعد CSS المرتبطة بـ.wrap تفضل شغالة جوه النسخة */
   w.setAttribute('dir', 'rtl');
-  w.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + (width || 900) + 'px;padding:16px;background:#fff;color:#111;'
+  w.style.cssText = 'position:absolute;left:-20000px;top:0;width:' + (width || 900) + 'px;padding:16px;background:#fff;color:#111;height:auto;'
     + 'z-index:-1;font-family:Tahoma,Arial,sans-serif;font-size:12.5px;line-height:1.6;'
     + '--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;'
     + '--green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8;'
@@ -2968,7 +2968,12 @@ function pdfRun(host, name, orient){
     }
     setTimeout(function(){
       try {
-        html2canvas(host, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }).then(function(cv){
+        html2canvas(host, {
+          scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
+          windowWidth: Math.max(host.scrollWidth, host.offsetWidth),
+          windowHeight: Math.max(host.scrollHeight, host.offsetHeight),
+          width: host.scrollWidth, height: host.scrollHeight
+        }).then(function(cv){
           try {
             var pages = pdfSlice(cv, orient);
             var blob = rbPdfFrom(pages, orient === 'l' ? 841.89 : 595.28, orient === 'l' ? 595.28 : 841.89);
@@ -2990,7 +2995,8 @@ function pdfCurrent(lbl, sel){
   lbl = lbl || tabLabel();
   var host = pdfHost(900);
   var hd = document.createElement('div'); hd.innerHTML = pdfHeader(lbl); host.appendChild(hd);
-  var src = document.querySelector(sel || '.wrap');
+  /* المحتوى المطلوب فقط: الرئيسية = #dash، والتاب المفتوح = #pane — مش الصفحة كلها */
+  var src = document.querySelector(sel || (TAB ? '#pane' : '#dash'));
   if (!src){ pdfRun(host, lbl, 'p'); return; }
   var cl = src.cloneNode(true);
   ['.search', '.btn2', '.back', '.wa', '.tabs', '.aq', '#toTop', '#toBottom', '.tabbar', '.tbg', '.dbar', '.mag',
@@ -8152,7 +8158,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-78';
+var APP_VER = '2026.12.28-79';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
