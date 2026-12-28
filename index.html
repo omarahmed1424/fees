@@ -7,7 +7,7 @@
 <title>بوابة حسابات مدارس أجيال الخفجي الأهلية</title>
 <style>
   :root{
-    --gold:#ffc02e;--goldic:#d99a00;--goldglow:rgba(255,193,46,.85);--goldhalo:rgba(255,222,128,.95);
+    --accent:#facc15;--gold:var(--accent);--goldic:var(--accent);--goldglow:rgba(255,193,46,.85);--goldhalo:rgba(255,222,128,.95);
     --bg:#0b1220; --card:#141d30; --card2:#1b2740; --line:#25324d;
     --ink:#e8eefc; --muted:#8fa3c4; --green:#22c55e; --red:#f87171; --blue:#60a5fa; --paid:#22c55e; --unpaid:#2563eb;
   }
@@ -79,7 +79,7 @@
   .mchart .bl{fill:#a9b8d4;font-size:9.5px}
   .mchart .yl{fill:#5f7296;font-size:7px}
   .stamp{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
-  .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:#facc15;margin:-2px 0 0;min-height:16px;line-height:1.4}
+  .topstamp{text-align:center;font-size:11.5px;font-weight:700;color:var(--accent);margin:-2px 0 0;min-height:16px;line-height:1.4}
   /* التنبيهات: جرس + لوحة */
   .tab .tbnum{position:absolute;top:5px;left:6px;min-width:17px;height:17px;border-radius:99px;background:#dc2626;
     color:#fff;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 4px;
@@ -91,7 +91,7 @@
   .mtoast svg{width:15px;height:15px;flex:none;stroke:var(--gold);fill:none;stroke-width:1.9}
   .btn-ic{width:14px;height:14px;display:inline-block;vertical-align:-2px;fill:none;stroke:currentColor;
     stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .bellbtn{position:relative;font-size:15px;line-height:1;padding:7px 9px}
+  .bellbtn{position:relative;font-size:15px;line-height:1;padding:7px 9px;color:var(--accent)}
   .bellic{width:18px;height:18px;display:block;stroke:var(--gold);fill:none;stroke-width:2;
     stroke-linecap:round;stroke-linejoin:round;
     filter:drop-shadow(0 0 3px var(--goldhalo)) drop-shadow(0 0 9px var(--goldglow))}
@@ -7931,7 +7931,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-56';
+var APP_VER = '2026.12.28-57';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
