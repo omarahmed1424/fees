@@ -2895,6 +2895,7 @@ function toggleFold(id){
   var m = document.getElementById('pm_' + id);
   if (b) b.style.display = FOLD[id] ? 'block' : 'none';
   if (m){ m.textContent = FOLD[id] ? '\u2212' : '+'; m.className = 'pm' + (FOLD[id] ? ' on' : ''); }
+  if (FOLD[id]) revealEl(b && b.parentNode ? b.parentNode : b, 10);
 }
 function foldHead(id, html){
   var on = foldOn(id);
@@ -3720,6 +3721,7 @@ function openTab(id){
   if (!allowedTab(id)) return;
   TAB = id;
   renderDash();
+  revealPane();
 }
 function setTab(id){
   if (!allowedTab(id)) return;
@@ -3755,12 +3757,40 @@ function placePane(){
     grid.insertBefore(pane, last.nextSibling);
   }
 }
-function paneScrollTo(pane){
+/* قاعدة المستخدم 29/12/2026: أي تاب أو كارت أو حالة بتتفتح، الصفحة تنزل على أول المحتوى
+   اللي اتفتح بمسافة صغيرة فوقه — عند الفتح بس، ومش بتحرّك الصفحة لو المحتوى ظاهر بالفعل،
+   ومش بتزاحم تمرير المستخدم لو بيسحب بإيده في نفس اللحظة. */
+var LAST_USER_SCROLL = 0;
+function noteUserScroll(){ LAST_USER_SCROLL = Date.now(); }
+try {
+  ['touchmove', 'wheel', 'keydown'].forEach(function(ev){ window.addEventListener(ev, noteUserScroll, { passive: true }); });
+} catch (e) {
+  try { ['touchmove', 'wheel', 'keydown'].forEach(function(ev){ window.addEventListener(ev, noteUserScroll, false); }); } catch (e2) {}
+}
+function headH(){
   var hh = 0;
   try {
     var hd = document.querySelector('header');
     if (hd){ var hp = getComputedStyle(hd).position; if (hp === 'fixed' || hp === 'sticky') hh = hd.offsetHeight; }
   } catch (e) {}
+  return hh;
+}
+function revealEl(el, pad){
+  if (!el || !el.getBoundingClientRect) return;
+  if (Date.now() - LAST_USER_SCROLL < 700) return;
+  var hh = headH(), p = (pad == null ? 12 : pad);
+  var r = el.getBoundingClientRect(), vh = window.innerHeight || 600;
+  if (r.top >= hh + 4 && r.top <= vh * 0.85) return;
+  var y = r.top + (window.pageYOffset || 0) - hh - p;
+  if (y < 0) y = 0;
+  try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+}
+function revealPane(){
+  var p = document.getElementById('pane');
+  if (p) revealEl(p, 10);
+}
+function paneScrollTo(pane){
+  var hh = headH();
   var y = pane.getBoundingClientRect().top + window.pageYOffset - hh - 10;
   if (y < 0) y = 0;
   try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
@@ -5069,7 +5099,7 @@ function paneRcpt(){
 var CH_STAGE = '';
 var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function chartStageName(){ return CH_STAGE || ((M && M.schools && M.schools[0]) ? M.schools[0].name : ''); }
-function setChartStage(v){ CH_STAGE = v; renderPane(); }
+function setChartStage(v){ CH_STAGE = v; renderPane(); revealPane(); }
 /* كل السندات مع المرحلة والصف والسنة، من نفس مصدر تاب عمليات السداد */
 function chartLedger(){
   var out = [];
@@ -6277,14 +6307,15 @@ function paneStatus(grp){
     var rows = bySrc[ST_SEL];
     var st0 = null;
     src.forEach(function(x){ if (x.key === ST_SEL) st0 = x; });
-    h += '<div class="card"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' ' + stuWord(rows.length) + '</div>';
+    h += '<div class="card" id="stdet"><div class="row1"><div class="nm">' + esc(ST_SEL) + ' — ' + rows.length + ' ' + stuWord(rows.length) + '</div>';
     h += '<button class="back" onclick="pickStatus(\'\')">إلغاء الفلتر</button></div>';
     /* كل طلاب الحالة، والعدد في الرأس لازم يطابق الصفوف — وزر واتساب بتحية بس على كل صف */
     rows.forEach(function(s2){
       h += '<div class="top-row' + (isOutStu(s2) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s2.ser) + '\')">';
       h += '<div><div class="nm' + (isOutStu(s2) ? ' stu-out' : '') + '">' + esc(s2.name)
-            + (s2.state ? ' <span class="sttag">' + esc(s2.state) + '</span>' : '') + '</div>' + gvLine(s2);
-      h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + (isOutStu(s2) ? ' · ' + stChip(s2) : '') + '</div>';
+            + (s2.state ? ' <span class="sttag">' + esc(s2.state) + '</span>' : '') + '</div>'
+            + (govChip(s2) ? '<div class="gvline">' + govChip(s2) + '</div>' : '');
+      h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + '</div>';
       h += '<div class="mt">مطلوب ' + money(s2.req) + ' · مسدد ' + money(s2.paid) + ' · <span style="color:var(--red);font-weight:700">متبقي ' + money(s2.rest) + '</span></div></div>';
       h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
       h += waBtnGreet(s2);
@@ -6295,7 +6326,7 @@ function paneStatus(grp){
   return h;
 }
 
-function pickStatus(k){ ST_SEL = k; renderDash(); window.scrollTo(0, 0); }
+function pickStatus(k){ ST_SEL = k; renderDash(); revealEl(document.getElementById('stdet'), 10); }
 
 /* ===== قاعدة ثابتة طول العام الدراسي (قرار المستخدم 26/12/2026) =====
    المتبقي في أي كارت/كشف = مجموع متبقي الطلاب الموجب فقط، بنفس طريقة البوابة الرئيسية
@@ -6567,7 +6598,7 @@ function cardPrint(key){
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 var RTAB = 'fees';
-function setRTab(id){ RTAB = id; renderPane(); }
+function setRTab(id){ RTAB = id; renderPane(); revealPane(); }
 
 /* تقرير صغير: طلاب بدون رقم ولي أمر (الكود والاسم والمتبقي) */
 function reportNoGuardian(){
@@ -7098,7 +7129,7 @@ function empListHtml(){
   return h;
 }
 var EMPTAB = 'list';
-function setEmpTab(t){ EMPTAB = t; renderPane(); }
+function setEmpTab(t){ EMPTAB = t; renderPane(); revealPane(); }
 function paneEmployees(){
   var sub = '<div class="tabs">'
         + '<div class="tab ' + (EMPTAB === 'list' ? 'on' : '') + '" onclick="setEmpTab(\'list\')">الموظفون</div>'
@@ -7929,7 +7960,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-68';
+var APP_VER = '2026.12.28-69';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
