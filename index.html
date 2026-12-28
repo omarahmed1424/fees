@@ -6259,10 +6259,10 @@ function paneStatus(grp){
   var h = '<div class="card">';
   h += foldHead('st_' + grp, (grp === 'out' ? 'طلاب خارج المدارس' : 'طلاب داخل المدارس') +
        '<small>عدد الطلاب ' + tot.n
-       + ' · <span style="color:var(--blue)">المطلوب ' + moneyH(tot.req) + '</span>'
-       + ' · <span style="color:var(--accent)">المسدد ' + moneyH(tot.paid) + '</span>'
-       + ' · <span style="color:var(--red)">المتبقي ' + moneyH(tot.rest) + '</span>'
-       + ' · <b>نسبة السداد العامة ' + tr + '%</b></small>');
+       + ' · المطلوب ' + moneyH(tot.req)
+       + ' · <span style="color:var(--accent);font-weight:800">المسدد ' + moneyH(tot.paid) + '</span>'
+       + ' · <span style="color:var(--red);font-weight:800">المتبقي ' + moneyH(tot.rest) + '</span>'
+       + ' · نسبة السداد العامة ' + tr + '%</small>');
   var b = '';
   list.forEach(function(st){
     b += '<div class="top-row" onclick="pickStatus(\'' + esc(st.key) + '\')">';
@@ -7929,7 +7929,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-67';
+var APP_VER = '2026.12.28-68';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
