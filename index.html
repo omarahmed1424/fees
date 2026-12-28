@@ -2985,11 +2985,11 @@ function pdfSheet(css, html, name, orient){
   var box = document.createElement('div'); box.innerHTML = html; host.appendChild(box);
   pdfRun(host, name, orient);
 }
-function pdfCurrent(lbl){
+function pdfCurrent(lbl, sel){
   lbl = lbl || tabLabel();
   var host = pdfHost(900);
   var hd = document.createElement('div'); hd.innerHTML = pdfHeader(lbl); host.appendChild(hd);
-  var src = document.querySelector('.wrap');
+  var src = document.querySelector(sel || '.wrap');
   if (!src){ pdfRun(host, lbl, 'p'); return; }
   var cl = src.cloneNode(true);
   ['.search', '.btn2', '.back', '.wa', '.tabs', '.aq', '#toTop', '#toBottom', '.tabbar', '.tbg', '.dbar', '.mag'].forEach(function(sel){
@@ -2999,9 +2999,9 @@ function pdfCurrent(lbl){
   host.appendChild(cl);
   pdfRun(host, lbl, 'p');
 }
-function doPdf(lbl){
+function doPdf(lbl, sel){
   lbl = lbl || tabLabel();
-  pdfCurrent(lbl);
+  pdfCurrent(lbl, sel);
 }
 
 
@@ -8070,7 +8070,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-74';
+var APP_VER = '2026.12.28-75';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
