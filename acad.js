@@ -476,7 +476,7 @@ function aTrOpen(tr, sub, month){ A_TRS = { tr: String(tr), sub: decodeURICompon
 function aTrBack(){ A_TRS = null; aPaint(); }
 function aTrPdf(){
   if (typeof doPdf !== 'function' || !A_TRS) return;
-  doPdf('أكاديمية أجيال القيم للتدريب — المدربون — ' + (A_TRS.name || ('مدرب ' + A_TRS.tr)) + ' — ' + A_TRS.sub + (A_TRS.month ? (' — شهر ' + A_TRS.month) : ''), '#apane');
+  doPdf('أكاديمية أجيال القيم للتدريب — المدربون — ' + (A_TRS.name || ('مدرب ' + A_TRS.tr)) + ' — ' + A_TRS.sub + (A_TRS.month ? (' — شهر ' + A_TRS.month) : ''));
 }
 function aTrView(m){
   var t = A_TRS;
@@ -506,10 +506,8 @@ function aTrView(m){
 function aMonOpen(mo, sub){ A_MON = { m: String(mo), sub: decodeURIComponent(String(sub)) }; aPaint(); }
 function aMonBack(){ A_MON = null; aPaint(); }
 function aMonPdf(){
-  if (!A_MON) return;
-  var title = 'أكاديمية أجيال القيم للتدريب — الشهور — شهر ' + A_MON.m + ' — ' + A_MON.sub;
-  if (typeof pdfSheet !== 'function' || typeof acadMonthSheetHTML !== 'function'){ if (typeof doPdf === 'function') doPdf(title); return; }
-  pdfSheet(sheetStyle(), pdfHeader(title) + acadMonthSheetHTML(), 'أكاديمية — شهر ' + A_MON.m, 'p');
+  if (typeof doPdf !== 'function' || !A_MON) return;
+  doPdf('أكاديمية أجيال القيم للتدريب — الشهور — شهر ' + A_MON.m + ' — ' + A_MON.sub);
 }
 function aMonView(m, byM){
   var mo = A_MON.m, sub = A_MON.sub;
