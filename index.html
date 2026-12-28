@@ -2934,7 +2934,18 @@ function tbOrder(def){
   saved.forEach(function(x){
     if (x && byK[x.k] && !seen[x.k]){ out.push({ k: x.k, g: (x.g || byK[x.k].g) }); seen[x.k] = 1; }
   });
-  def.forEach(function(x){ if (!seen[x.k]) out.push({ k: x.k, g: x.g }); });
+  /* أي كارت مش موجود في الترتيب المحفوظ بيتحط في مكانه الافتراضي جوه مجموعته،
+     مش في آخر القائمة بمجموعة مكرّرة (ده اللي كان بيحصل مع «مراجعة الرواتب»). */
+  var pos = function(k){ for (var q = 0; q < out.length; q++){ if (out[q].k === k) return q; } return -1; };
+  def.forEach(function(x, i){
+    if (seen[x.k]) return;
+    var at = -1, j, pj;
+    for (j = i - 1; j >= 0; j--){ if (seen[def[j].k]){ pj = pos(def[j].k); if (pj >= 0){ at = pj + 1; break; } } }
+    if (at < 0){ for (j = i + 1; j < def.length; j++){ if (seen[def[j].k]){ pj = pos(def[j].k); if (pj >= 0){ at = pj; break; } } } }
+    if (at < 0) at = out.length;
+    out.splice(at, 0, { k: x.k, g: x.g });
+    seen[x.k] = 1;
+  });
   return out;
 }
 function tbSaveFromDom(){
@@ -3005,6 +3016,7 @@ function tbIcons(){
     emp: S('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.2"/><path d="M16 14.2c2.8.3 5 2.6 5 5.3"/>'),
     empk: S('<circle cx="8" cy="7" r="2.6"/><path d="M2.5 19c0-3 2.4-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><circle cx="18" cy="13" r="2"/><path d="M14.5 20c0-2 1.6-3.6 3.5-3.6s3.5 1.6 3.5 3.6"/>'),
     sal: S('<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.4"/><path d="M6 7V5h12v2"/>'),
+    payrev: S('<path d="M7 5H5v16h14V5h-2"/><path d="M9 3.5h6v3H9z"/><path d="M9 13.5l2 2 4-4"/>'),
     rbld: S('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/>'),
     reports: S('<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="1.6"/><rect x="7" y="14" width="10" height="6" rx="1"/>'),
     msgs: S('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
@@ -7833,7 +7845,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-46';
+var APP_VER = '2026.12.28-47';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
