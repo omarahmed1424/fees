@@ -6340,6 +6340,11 @@ function paneSettings(){
     + '<button class="btn2" onclick="saveSiteSettings()">حفظ الإعدادات</button>'
     + '<button class="btn2" onclick="loadSiteSettings(function(){ renderPane(); })">استرجاع المحفوظ</button>'
     + '<span id="setMsg" style="font-size:12.5px"></span></div>';
+  h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #2a3342">'
+    + '<div style="font-size:12px;opacity:.8;margin-bottom:6px">نسخة احتياطية من كود السيرفر على درايف (فولدر «نسخ كود البوابة»، آخر 12 نسخة)</div>'
+    + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+    + '<button class="btn2" onclick="scriptBackupNow()">نسخة احتياطية الآن</button>'
+    + '<span id="bkMsg" style="font-size:12.5px"></span></div></div>';
   h += '<div style="margin-top:16px;border:1px dashed #999;border-radius:8px;padding:10px;text-align:center;line-height:1.5">'
     + '<div style="font-weight:900;font-size:16px">' + esc(SITE.school) + '</div>'
     + '<div style="font-size:12px">' + esc(SITE.l1) + '</div><div style="font-size:12px">' + esc(SITE.l2) + '</div></div>';
@@ -6367,6 +6372,19 @@ function saveSiteSettings(){
       var m3 = document.getElementById('setMsg');
       if (m3) m3.textContent = (r && r.error === 'perm') ? 'الحفظ للمالك فقط.' : 'تعذّر الحفظ، أعد المحاولة.';
     }
+  });
+}
+function scriptBackupNow(){
+  if (!isOwner()) return;
+  var m = document.getElementById('bkMsg');
+  if (m) m.textContent = 'جارٍ إنشاء النسخة…';
+  apiCall('&api=scriptbackup&t=' + encodeURIComponent(TOK), function(r){
+    var el = document.getElementById('bkMsg');
+    if (!el) return;
+    if (r && r.ok){ el.textContent = 'تم إنشاء نسخة: ' + (r.name || '') + (r.deleted ? ' (حُذفت ' + r.deleted + ' نسخة قديمة)' : '') + '.'; }
+    else if (r && r.error === 'perm') el.textContent = 'النسخ الاحتياطي للمالك فقط.';
+    else if (r && r.error === 'auth') el.textContent = 'انتهت الجلسة — سجّل الدخول من جديد.';
+    else el.textContent = 'تعذّر إنشاء النسخة — تأكد من نشر تحديث السيرفر (v69).';
   });
 }
 /* عدّ عربي صحيح: حركة واحدة / حركتان / 3 حركات / 11 حركة */
@@ -7544,7 +7562,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-10';
+var APP_VER = '2026.12.28-11';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
