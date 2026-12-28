@@ -6503,7 +6503,7 @@ function paneSettings(){
     + '<button class="btn2" onclick="scriptBackupNow()">نسخة احتياطية الآن</button>'
     + '<span id="bkMsg" style="font-size:12.5px"></span></div></div>';
   h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #2a3342">'
-    + '<div style="font-size:12px;opacity:.8;margin-bottom:6px">تنبيهات تليجرام: الصق توكن البوت، ثم ابعت /start للبوت من تليفونك واضغط «ربط المحادثة»، وبعدها «اختبار».</div>'
+    + '<div style="font-size:12px;opacity:.8;margin-bottom:6px">تنبيهات تليجرام: ألصق توكن البوت، ثم أرسل /start إلى البوت من هاتفك واضغط «ربط المحادثة»، وبعدها «اختبار».</div>'
     + '<input id="tgTok" class="inp" type="password" autocomplete="off" placeholder="توكن البوت (123456789:AA...)" style="width:100%;max-width:520px;margin-bottom:8px">'
     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
     + '<button class="btn2" onclick="tgSave()">حفظ التوكن</button>'
@@ -6560,8 +6560,8 @@ function tgStat_(){
   var e = document.getElementById('tgStat');
   if (!e) return;
   e.textContent = !TG.has ? 'التوكن غير محفوظ بعد.'
-    : (TG.linked ? 'التوكن محفوظ والمحادثة مربوطة — التنبيهات هتوصل على تليجرام.'
-                 : 'التوكن محفوظ. ابعت /start للبوت من تليفونك ثم اضغط «ربط المحادثة».');
+    : (TG.linked ? 'التوكن محفوظ والمحادثة مربوطة، وتصل التنبيهات إلى تليجرام.'
+                 : 'التوكن محفوظ. أرسل /start إلى البوت من هاتفك ثم اضغط «ربط المحادثة».');
 }
 function tgStatus(){
   apiCall('&api=tgstatus&t=' + encodeURIComponent(TOK), function(r){
@@ -6572,28 +6572,40 @@ function tgStatus(){
 function tgSave(){
   var el = document.getElementById('tgTok');
   var v = el ? String(el.value || '').trim() : '';
-  if (!v){ tgMsg_('الصق التوكن الأول.'); return; }
+  if (!v){ tgMsg_('ألصق التوكن أولًا.'); return; }
   tgMsg_('جارٍ الحفظ…');
-  fetch(API + '?k=tgset&t=' + encodeURIComponent(TOK), { method: 'POST', cache: 'no-store',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: v })
-    .then(function(r){ return r.text(); })
-    .then(function(txt){
-      var j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
-      if (j && j.ok){ TG.has = true; TG.linked = false; if (el) el.value = ''; tgMsg_('تم حفظ التوكن.'); }
-      else if (j && j.error === 'bad_token') tgMsg_('شكل التوكن غير صحيح — انسخه كامل من BotFather.');
-      else if (j && j.error === 'perm') tgMsg_('الحفظ للمالك فقط.');
-      else tgMsg_('تعذّر الحفظ، أعد المحاولة.');
-      tgStat_();
-    })
-    .catch(function(){ tgMsg_('تعذّر الحفظ، أعد المحاولة.'); });
+  /* الصفحة لا تستطيع قراءة رد الحفظ (تحويل جوجل)، فالحكم النهائي من حالة السيرفر نفسها */
+  try {
+    fetch(API + '?k=tgset&t=' + encodeURIComponent(TOK), { method: 'POST', mode: 'no-cors', cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: v })
+      .then(function(){ setTimeout(tgAfterSave_, 1200); })
+      .catch(function(){ setTimeout(tgAfterSave_, 1200); });
+  } catch (e) { setTimeout(tgAfterSave_, 1200); }
+}
+function tgAfterSave_(){
+  apiCall('&api=tgstatus&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok && r.hasToken){
+      TG.has = true; TG.linked = !!r.linked;
+      var el = document.getElementById('tgTok'); if (el) el.value = '';
+      tgMsg_('تم حفظ التوكن.');
+    } else if (r && r.ok){
+      TG.has = false; TG.linked = false;
+      tgMsg_('لم يُحفظ التوكن. تأكد من نسخه كاملًا من BotFather ثم أعد المحاولة.');
+    } else {
+      tgMsg_('تعذّر التحقق من الحفظ، أعد المحاولة.');
+    }
+    tgStat_();
+  });
 }
 function tgLink(){
   tgMsg_('جارٍ الربط…');
   apiCall('&api=tgchat&t=' + encodeURIComponent(TOK), function(r){
     if (r && r.ok && r.linked){ TG.linked = true; tgMsg_('تم ربط المحادثة.'); }
-    else if (r && r.error === 'no_start') tgMsg_('مفيش رسالة منك للبوت — ابعت /start من تليفونك ثم اضغط «ربط المحادثة» تاني.');
-    else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن الأول.');
-    else tgMsg_('تعذّر الربط، أعد المحاولة.');
+    else if (r && r.error === 'no_start') tgMsg_('لم تصل رسالة منك إلى البوت. أرسل /start إلى البوت من هاتفك ثم اضغط «ربط المحادثة» مرة أخرى.');
+    else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن أولًا.');
+    else if (r && r.error === 'need_auth') tgMsg_('تفويض الاتصال بتليجرام غير مكتمل على حساب جوجل صاحب البوابة، ويحتاج تفعيلًا مرة واحدة.');
+    else if (r && r.error === 'perm') tgMsg_('الربط للمالك فقط.');
+    else tgMsg_('تعذّر الربط. أعد المحاولة، وإن تكرر فأبلغني برسالة الخطأ: ' + ((r && r.error) || 'غير معروف'));
     tgStat_();
   });
 }
@@ -6601,8 +6613,9 @@ function tgTest(){
   tgMsg_('جارٍ الإرسال…');
   apiCall('&api=tgtest&t=' + encodeURIComponent(TOK), function(r){
     if (r && r.ok && r.sent){ tgMsg_('تم إرسال رسالة تجريبية — شوف تليجرام.'); }
-    else if (r && r.error === 'no_start') tgMsg_('ابعت /start للبوت ثم «ربط المحادثة» الأول.');
-    else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن الأول.');
+    else if (r && r.error === 'no_start') tgMsg_('أرسل /start إلى البوت ثم اضغط «ربط المحادثة» أولًا.');
+    else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن أولًا.');
+    else if (r && r.error === 'need_auth') tgMsg_('تفويض الاتصال بتليجرام غير مكتمل على حساب جوجل صاحب البوابة، ويحتاج تفعيلًا مرة واحدة.');
     else tgMsg_('تعذّر الإرسال: ' + ((r && r.error) || 'خطأ غير معروف'));
   });
 }
@@ -7781,7 +7794,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-26';
+var APP_VER = '2026.12.28-27';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
