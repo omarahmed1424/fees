@@ -2,6 +2,7 @@
    البيانات بتيجي من نفس الرفعة: جداول ac_* (ac_student, ac_payment, …)
    المتغيرات العامة المستخدمة من صفحة بوابة الحسابات: RAW, money(), reader(), mapOf(), str(), num() */
 var A_TAB = 'summary', A_STF = 'all', A_Q = { all: '', in: '', out: '' }, A_M = null, A_SRC = null, A_TR = '';
+var A_MON = null; /* الشهر والاشتراك المفتوحين في تاب الشهور */
 
 function aEsc(s){
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -155,7 +156,7 @@ function aIc(k){
   return p ? ('<svg class="tbic" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>') : '';
 }
 
-function aSetTab(t){ A_TAB = t; aPaint(); }
+function aSetTab(t){ A_TAB = t; A_MON = null; aPaint(); }
 function aSetStf(f){ A_STF = f; aPaint(); }
 function aQ(el){ A_Q[A_STF] = el.value || ''; aPaintList(); }
 
@@ -389,8 +390,8 @@ function aPaneMonths(m){
     if (!byM[k]) byM[k] = { map: {}, total: 0, n: 0 };
     var b = byM[k];
     var t = p.sub || 'غير محدد';
-    if (!b.map[t]) b.map[t] = { n: 0, amt: 0, who: {} };
-    b.map[t].n++; b.map[t].amt += aNum(p.amount); b.map[t].who[p.ser] = 1;
+    if (!b.map[t]) b.map[t] = { n: 0, amt: 0, who: {}, list: [] };
+    b.map[t].n++; b.map[t].amt += aNum(p.amount); b.map[t].who[p.ser] = 1; b.map[t].list.push(p);
     b.total += aNum(p.amount); b.n++;
   });
   var keys = Object.keys(byM).sort(function(a,b){
@@ -399,6 +400,7 @@ function aPaneMonths(m){
     return String(a).localeCompare(String(b));
   });
   if (!keys.length) return '<div class="card"><div class="empty">لا توجد شهور مسجلة.</div></div>';
+  if (A_MON) return aMonView(m, byM);
   var seq = [];
   keys.forEach(function(k){
     var n = parseInt(k, 10);
@@ -419,11 +421,54 @@ function aPaneMonths(m){
     var subs = Object.keys(b.map).sort(function(a,c){ return b.map[c].amt - b.map[a].amt; });
     var bodyM = '<div class="rlist">';
     subs.forEach(function(t){
-      bodyM += rrow(t, [['عدد الطلاب', Object.keys(b.map[t].who).length], ['عدد العمليات', b.map[t].n], ['الإجمالي', aMoney(b.map[t].amt)]]);
+      bodyM += '<div style="cursor:pointer" onclick="aMonOpen(\'' + k + '\',\'' + encodeURIComponent(t) + '\')">'
+             + rrow(t, [['عدد الطلاب', Object.keys(b.map[t].who).length], ['عدد العمليات', b.map[t].n], ['الإجمالي', aMoney(b.map[t].amt)]])
+             + '<div style="text-align:left;font-size:11px;opacity:.75;padding:0 10px 6px">اضغط لعرض طلاب هذا الاشتراك ‹</div></div>';
     });
     bodyM += '</div>';
     h += '<div class="card">' + foldHead('mon' + k, 'شهر ' + aEsc(k) + '<small>' + b.n + ' عملية · ' + aMoney(b.total) + '</small>') + foldBody('mon' + k, bodyM) + '</div>';
   });
+  return h;
+}
+
+
+/* طلاب شهر واحد واشتراك واحد: الاسم وكل عملياته */
+function aMonOpen(mo, sub){ A_MON = { m: String(mo), sub: decodeURIComponent(String(sub)) }; aPaint(); }
+function aMonBack(){ A_MON = null; aPaint(); }
+function aMonView(m, byM){
+  var mo = A_MON.m, sub = A_MON.sub;
+  var b = byM[mo] || { map: {} };
+  var cell = b.map[sub] || { list: [], n: 0, amt: 0, who: {} };
+  var bySer = {}, i;
+  for (i = 0; i < cell.list.length; i++){
+    var p = cell.list[i];
+    if (!bySer[p.ser]) bySer[p.ser] = { s: (m.bySer && m.bySer[p.ser]) || { ser: p.ser, name: 'طالب ' + p.ser, code: '' }, n: 0, amt: 0, pays: [] };
+    bySer[p.ser].n++;
+    bySer[p.ser].amt += aNum(p.amount);
+    bySer[p.ser].pays.push(p);
+  }
+  var arr = Object.keys(bySer).map(function(k){ return bySer[k]; });
+  arr.sort(function(a, c){ return c.amt - a.amt; });
+  var h = '<div class="card"><div class="fh">شهر ' + aEsc(mo) + ' · ' + aEsc(sub) + '</div>';
+  h += '<div style="margin:0 0 8px"><button class="btn2" onclick="aMonBack()">‹ رجوع للشهور</button></div>';
+  h += '<div class="rlist">' + rrow('إجمالي الشهر والاشتراك', [['عدد الطلاب', arr.length], ['عدد العمليات', cell.n], ['الإجمالي', aMoney(cell.amt)]]) + '</div>';
+  h += '</div>';
+  h += '<div class="card"><div class="fh">الطلاب (' + arr.length + ')</div>';
+  if (!arr.length){
+    h += '<div class="empty">لا يوجد طلاب في هذا الشهر لهذا الاشتراك.</div>';
+  }
+  arr.forEach(function(x){
+    var lines = '';
+    x.pays.slice().sort(function(a, c){ return String(c.date).localeCompare(String(a.date)); }).forEach(function(p){
+      var d = aDate(p.date);
+      lines += '<div>' + aEsc(d.d || '—') + (d.t ? (' ' + aEsc(d.t)) : '') + (p.rec ? (' · سند ' + aEsc(p.rec)) : '') + ' · ' + aMoney(p.amount) + (p.method ? (' · ' + aEsc(p.method)) : '') + '</div>';
+    });
+    h += '<div class="rrow" style="align-items:flex-start"><div class="rname">' + aEsc(x.s.name)
+       + '<div style="font-size:10.5px;opacity:.7">كود ' + aEsc(x.s.ser) + (x.s.code ? (' · ' + aEsc(x.s.code)) : '') + ' · ' + x.n + ' عملية</div></div>'
+       + '<div class="rfigs"><span>المبلغ <b>' + aMoney(x.amt) + '</b></span></div></div>'
+       + '<div style="font-size:11px;opacity:.85;line-height:1.8;padding:0 10px 10px">' + lines + '</div>';
+  });
+  h += '</div>';
   return h;
 }
 
