@@ -6465,6 +6465,7 @@ function reportNoGuardian(){
 function paneSettings(){
   var h = '<div class="pane">';
   h += '<div class="phead">إعدادات الموقع</div>';
+  setTimeout(function(){ try { tgStatus(); } catch (e) {} }, 60);
   h += '<div class="phint">نصوص رأس الكشوف والتقارير والشاشة الرئيسية؛ يظهر الحفظ فورًا في جميع الكشوف.</div>';
   var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق'],['attmax','أقصى حجم للمرفق (ميجا)']];
   for (var i = 0; i < f.length; i++){
@@ -6480,6 +6481,15 @@ function paneSettings(){
     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
     + '<button class="btn2" onclick="scriptBackupNow()">نسخة احتياطية الآن</button>'
     + '<span id="bkMsg" style="font-size:12.5px"></span></div></div>';
+  h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #2a3342">'
+    + '<div style="font-size:12px;opacity:.8;margin-bottom:6px">تنبيهات تليجرام: الصق توكن البوت، ثم ابعت /start للبوت من تليفونك واضغط «ربط المحادثة»، وبعدها «اختبار».</div>'
+    + '<input id="tgTok" class="inp" type="password" autocomplete="off" placeholder="توكن البوت (123456789:AA...)" style="width:100%;max-width:520px;margin-bottom:8px">'
+    + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+    + '<button class="btn2" onclick="tgSave()">حفظ التوكن</button>'
+    + '<button class="btn2" onclick="tgLink()">ربط المحادثة</button>'
+    + '<button class="btn2" onclick="tgTest()">اختبار</button>'
+    + '<span id="tgMsg" style="font-size:12.5px"></span></div>'
+    + '<div id="tgStat" style="font-size:12px;opacity:.85;margin-top:6px"></div></div>';
   h += '<div style="margin-top:16px;border:1px dashed #999;border-radius:8px;padding:10px;text-align:center;line-height:1.5">'
     + '<div style="font-weight:900;font-size:16px">' + esc(SITE.school) + '</div>'
     + '<div style="font-size:12px">' + esc(SITE.l1) + '</div><div style="font-size:12px">' + esc(SITE.l2) + '</div></div>';
@@ -6520,6 +6530,59 @@ function scriptBackupNow(){
     else if (r && r.error === 'perm') el.textContent = 'النسخ الاحتياطي للمالك فقط.';
     else if (r && r.error === 'auth') el.textContent = 'انتهت الجلسة — سجّل الدخول من جديد.';
     else el.textContent = 'تعذّر إنشاء النسخة — تأكد من نشر تحديث السيرفر (v69).';
+  });
+}
+/* ===== تنبيهات تليجرام من داخل البوابة (من غير محرر السكربت) ===== */
+var TG = { has: false, linked: false };
+function tgMsg_(t){ var e = document.getElementById('tgMsg'); if (e) e.textContent = t || ''; }
+function tgStat_(){
+  var e = document.getElementById('tgStat');
+  if (!e) return;
+  e.textContent = !TG.has ? 'التوكن غير محفوظ بعد.'
+    : (TG.linked ? 'التوكن محفوظ والمحادثة مربوطة — التنبيهات هتوصل على تليجرام.'
+                 : 'التوكن محفوظ. ابعت /start للبوت من تليفونك ثم اضغط «ربط المحادثة».');
+}
+function tgStatus(){
+  apiCall('&api=tgstatus&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok){ TG.has = !!r.hasToken; TG.linked = !!r.linked; }
+    tgStat_();
+  });
+}
+function tgSave(){
+  var el = document.getElementById('tgTok');
+  var v = el ? String(el.value || '').trim() : '';
+  if (!v){ tgMsg_('الصق التوكن الأول.'); return; }
+  tgMsg_('جارٍ الحفظ…');
+  fetch(API + '?k=tgset&t=' + encodeURIComponent(TOK), { method: 'POST', cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: v })
+    .then(function(r){ return r.text(); })
+    .then(function(txt){
+      var j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+      if (j && j.ok){ TG.has = true; TG.linked = false; if (el) el.value = ''; tgMsg_('تم حفظ التوكن.'); }
+      else if (j && j.error === 'bad_token') tgMsg_('شكل التوكن غير صحيح — انسخه كامل من BotFather.');
+      else if (j && j.error === 'perm') tgMsg_('الحفظ للمالك فقط.');
+      else tgMsg_('تعذّر الحفظ، أعد المحاولة.');
+      tgStat_();
+    })
+    .catch(function(){ tgMsg_('تعذّر الحفظ، أعد المحاولة.'); });
+}
+function tgLink(){
+  tgMsg_('جارٍ الربط…');
+  apiCall('&api=tgchat&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok && r.linked){ TG.linked = true; tgMsg_('تم ربط المحادثة.'); }
+    else if (r && r.error === 'no_start') tgMsg_('مفيش رسالة منك للبوت — ابعت /start من تليفونك ثم اضغط «ربط المحادثة» تاني.');
+    else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن الأول.');
+    else tgMsg_('تعذّر الربط، أعد المحاولة.');
+    tgStat_();
+  });
+}
+function tgTest(){
+  tgMsg_('جارٍ الإرسال…');
+  apiCall('&api=tgtest&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok && r.sent){ tgMsg_('تم إرسال رسالة تجريبية — شوف تليجرام.'); }
+    else if (r && r.error === 'no_start') tgMsg_('ابعت /start للبوت ثم «ربط المحادثة» الأول.');
+    else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن الأول.');
+    else tgMsg_('تعذّر الإرسال: ' + ((r && r.error) || 'خطأ غير معروف'));
   });
 }
 /* عدّ عربي صحيح: حركة واحدة / حركتان / 3 حركات / 11 حركة */
@@ -7697,7 +7760,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-22';
+var APP_VER = '2026.12.28-23';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
