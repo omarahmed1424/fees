@@ -7826,7 +7826,21 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-30';
+var APP_VER = '2026.12.28-31';
+/* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
+function verGuard(){
+  try {
+    fetch('ver.txt?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+      t = String(t || '').trim();
+      if (!t || t === APP_VER) return;
+      var k = 'vg_' + t;
+      try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+      location.replace(location.pathname + '?v=' + encodeURIComponent(t) + (location.hash || ''));
+    }).catch(function(){});
+  } catch (e) {}
+}
+verGuard();
+
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
@@ -8442,7 +8456,7 @@ function rbSetStage(v){ rbInit(); RB.stage = v; rbSave(); rbRefresh(); }
 function rbSetRows(v){ rbInit(); RB.rows = Math.max(0, Math.min(400, Number(v) || 0)); rbSave(); rbRefresh(); }
 </script>
 
-<script src="acad.js?v=53"></script>
+<script src="acad.js?v=54"></script>
 <script src="payrev.js?v=1"></script>
 </body>
 </html>
