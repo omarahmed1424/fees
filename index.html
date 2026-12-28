@@ -106,7 +106,8 @@
   .mbtn.primary{background:rgba(59,130,246,.18);border-color:#3b82f6}
   .mseg{display:flex;gap:6px}
   .msegbtn{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer}
-  .msegbtn.on{background:rgba(59,130,246,.18);border-color:#3b82f6;color:var(--ink)}
+  .mnote{font-size:11.5px;line-height:1.6;opacity:.78;margin:0 0 8px;text-align:center}
+.msegbtn.on{background:rgba(59,130,246,.18);border-color:#3b82f6;color:var(--ink)}
   .mitem{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer}
   .mitem.new{border-color:#3b82f6;background:rgba(59,130,246,.08)}
   .mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800}
@@ -3350,6 +3351,7 @@ function paneMsgs(){
      + '<button class="msegbtn' + (MSG.box === 'in' ? ' on' : '') + '" onclick="msgBox(\'in\')">الوارد' + (un ? ' (' + un + ')' : '') + '</button>'
      + '<button class="msegbtn' + (MSG.box === 'out' ? ' on' : '') + '" onclick="msgBox(\'out\')">المرسل</button>'
      + '</div></div>';
+  h += '<div class="mnote">رسائل داخلية بين مستخدمي البوابة — لا تُرسل خارج النظام، ولا يراها إلا أطراف المحادثة.</div>';
   if (MSG.err) h += '<div class="merr">' + esc(MSG.err) + '</div>';
   if (MSG.compose){
     var us = MSG.users || [];
@@ -7562,7 +7564,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-11';
+var APP_VER = '2026.12.28-12';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
