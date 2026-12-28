@@ -101,6 +101,32 @@
     color:#9dc1f5;font-size:10px;line-height:1;cursor:pointer;font-family:inherit}
   /* شبكة تبويبات الرئيسية: عمودان متساويان + مجموعات بعنوان صغير */
   .tbwrap{margin:14px 0 4px}
+  .msgbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+  .mbtn{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:7px 13px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer}
+  .mbtn.primary{background:rgba(59,130,246,.18);border-color:#3b82f6}
+  .mseg{display:flex;gap:6px}
+  .msegbtn{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .msegbtn.on{background:rgba(59,130,246,.18);border-color:#3b82f6;color:var(--ink)}
+  .mitem{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer}
+  .mitem.new{border-color:#3b82f6;background:rgba(59,130,246,.08)}
+  .mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800}
+  .mtime{font-size:10.5px;color:var(--muted);font-weight:700}
+  .mprev{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.6;max-height:3.2em;overflow:hidden}
+  .mdot{position:absolute;top:10px;left:10px;width:8px;height:8px;border-radius:50%;background:#3b82f6}
+  .mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
+  .mlbl{font-size:11.5px;color:var(--muted);font-weight:800;margin-bottom:5px}
+  .msel,.mtxt{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:12.5px;font-family:inherit}
+  .mtxt{min-height:96px;margin-top:8px;line-height:1.7;resize:vertical}
+  .mact{display:flex;gap:8px;margin-top:9px}
+  .mbody{font-size:12.5px;line-height:1.9;white-space:pre-wrap;margin:6px 0 10px}
+  .mmeta{font-size:11px;color:var(--muted);font-weight:700}
+  .mempty{font-size:12.5px;color:var(--muted);text-align:center;padding:18px 4px}
+  .merr{font-size:11.5px;color:#fca5a5;font-weight:800;margin:6px 0}
+  .mfile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .mhint{font-size:10.5px;color:var(--muted);font-weight:700}
+  .matt{margin:0 0 10px}
+  .mattrow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:11.5px;font-weight:800}
+  .mattrow.gone{color:var(--muted);font-weight:700;border-style:dashed}
   #pane{grid-column:1 / -1;margin:4px 0 12px;scroll-margin-top:56px}
   .paneclose{display:flex;justify-content:flex-start;margin:0 0 8px}
   .paneclose .pbtn{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:5px 12px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer}
@@ -2940,6 +2966,7 @@ function tbIcons(){
     sal: S('<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.4"/><path d="M6 7V5h12v2"/>'),
     rbld: S('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/>'),
     reports: S('<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="1.6"/><rect x="7" y="14" width="10" height="6" rx="1"/>'),
+    msgs: S('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
     set: S('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M4.2 7.5l1.9 1.1M17.9 15.4l1.9 1.1M4.2 16.5l1.9-1.1M17.9 8.6l1.9-1.1"/>')
   };
 }
@@ -3098,6 +3125,7 @@ function ntPaint(){
   if (!b || !n) return;
   var list = ntLoad(), seen = ntSeen(), c = 0;
   for (var i = 0; i < list.length; i++) if (Number(list[i].id) > seen) c++;
+  try { c += msgUnread(); } catch (e) {}
   if (c > 0){ n.textContent = c > 99 ? '99+' : String(c); n.style.display = 'flex'; b.classList.add('ring'); }
   else { n.style.display = 'none'; b.classList.remove('ring'); }
 }
@@ -3105,7 +3133,10 @@ function ntOpen(){
   var list = ntLoad().slice().reverse(), seen = ntSeen();
   var h = '<div class="ntwrap" onclick="if(event.target===this)ntClose()"><div class="ntcard">';
   h += '<div class="nthead"><span class="t">التنبيهات</span><button class="iconbtn" onclick="ntClose()">إغلاق</button></div>';
-  if (!list.length) h += '<div class="ntempty">لا توجد تنبيهات جديدة.</div>';
+  var mUn = 0;
+  try { mUn = msgAll().filter(function(m){ return msgSame(m.to, USR) && !Number(m.rd); }).length; } catch (e) { mUn = 0; }
+  if (mUn) h += '<div class="ntitem" style="background:rgba(59,130,246,.10)">لديك ' + mUn + ' رسالة غير مقروءة<div class="ntacts"><button class="iconbtn" onclick="ntClose();setTab(\'msgs\')">فتح الرسائل</button></div></div>';
+  if (!list.length && !mUn) h += '<div class="ntempty">لا توجد تنبيهات جديدة.</div>';
   list.forEach(function(e){
     var isNew = Number(e.id) > seen;
     h += '<div class="ntitem"' + (isNew ? ' style="background:rgba(59,130,246,.08)"' : '') + '>'
@@ -3120,6 +3151,227 @@ function ntOpen(){
   ntPaint();
 }
 function ntClose(){ var w = document.getElementById('ntwrap'); if (w) w.remove(); ntPaint(); }
+
+/* ===== الرسائل بين المستخدمين ===== */
+var MSG = { list: null, users: null, box: 'in', open: null, compose: false, to: '', body: '', busy: false, err: '', loading: false, att: null, up: '' };
+var MSG_MAX = 50 * 1024 * 1024, MSG_CH = 5 * 1024 * 1024;
+function msgKey(){ return 'fees_msgs:' + (USR || ''); }
+function msgSame(a, b){ return String(a || '').toUpperCase() === String(b || '').toUpperCase(); }
+function msgCached(){ try { var a = JSON.parse(localStorage.getItem(msgKey()) || '[]'); return (a && a.length) ? a : []; } catch (e) { return []; } }
+function msgAll(){ return (MSG.list && MSG.list.length) ? MSG.list : msgCached(); }
+function msgUnread(){
+  var a = msgAll(), n = 0;
+  for (var i = 0; i < a.length; i++) if (a[i] && msgSame(a[i].to, USR) && !Number(a[i].rd)) n++;
+  return n;
+}
+function msgLoad(quiet){
+  if (!TOK || MSG.loading) return;
+  MSG.loading = true;
+  if (!quiet) renderPane();
+  apiCall('&api=msglist&t=' + encodeURIComponent(TOK), function(r){
+    MSG.loading = false;
+    if (r && r.ok){
+      MSG.list = r.msgs || []; MSG.users = r.users || []; MSG.err = '';
+      try { localStorage.setItem(msgKey(), JSON.stringify(MSG.list)); } catch (e) {}
+    } else if (!MSG.list){
+      var legacy = !!(r && r.ok && r.meta && !r.msgs);
+      MSG.err = (r && r.error === 'auth') ? 'انتهت الجلسة — سجّل الدخول من جديد.'
+              : (legacy ? 'الرسائل تحتاج نشر تحديث السيرفر (v69) — السيرفر الحالي لا يعرفها بعد.'
+                        : 'تعذّر تحميل الرسائل من السيرفر.');
+    }
+    try { ntPaint(); } catch (e) {}
+    if (TAB === 'msgs') renderPane();
+  });
+}
+function msgBox(b){ MSG.box = b; MSG.open = null; MSG.compose = false; MSG.err = ''; renderPane(); }
+function msgOpen_(id){
+  MSG.open = id; MSG.compose = false; MSG.err = '';
+  var a = msgAll(), m = null;
+  for (var i = 0; i < a.length; i++) if (Number(a[i].id) === Number(id)) m = a[i];
+  if (m && msgSame(m.to, USR) && !Number(m.rd)){
+    m.rd = 1;
+    try { localStorage.setItem(msgKey(), JSON.stringify(MSG.list || [])); } catch (e) {}
+    apiCall('&api=msgread&t=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(id), function(){ try { ntPaint(); } catch (e) {} });
+  }
+  renderPane();
+}
+function msgCompose(to){ MSG.compose = true; MSG.open = null; MSG.to = to || ''; MSG.body = ''; MSG.err = ''; renderPane(); }
+function msgReply(id){
+  var a = msgAll(), m = null;
+  for (var i = 0; i < a.length; i++) if (Number(a[i].id) === Number(id)) m = a[i];
+  if (!m) return;
+  msgCompose(msgSame(m.from, USR) ? m.to : m.from);
+}
+function msgSetTo(v){ MSG.to = v; }
+function msgSize(n){
+  n = Number(n) || 0;
+  if (n >= 1048576) return (Math.round(n / 1048576 * 10) / 10) + ' ميجا';
+  if (n >= 1024) return Math.round(n / 1024) + ' كيلو';
+  return n + ' بايت';
+}
+function msgPick(el){
+  var f = (el && el.files && el.files[0]) ? el.files[0] : null;
+  MSG.att = f; MSG.err = '';
+  if (f && f.size > MSG_MAX){ MSG.err = 'حجم المرفق ' + msgSize(f.size) + ' وأكبر من الحد المسموح (' + msgSize(MSG_MAX) + ').'; MSG.att = null; }
+  renderPane();
+}
+function msgClearAtt(){ MSG.att = null; MSG.err = ''; renderPane(); }
+function msgB64(file, cb){
+  try {
+    var fr = new FileReader();
+    fr.onload = function(){ var t = String(fr.result || ''); cb(t.slice(t.indexOf(',') + 1)); };
+    fr.onerror = function(){ cb(''); };
+    fr.readAsDataURL(file);
+  } catch (e) { cb(''); }
+}
+function msgPost(body, cb){
+  if (typeof fetch !== 'function'){ cb(null); return; }
+  fetch(API, { method: 'POST', cache: 'no-store',
+               headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: body })
+    .then(function(r){ return r.text(); })
+    .then(function(txt){
+      var m = txt.match(/^[^(]*\(([\s\S]*)\)\s*;?\s*$/);
+      try { cb(JSON.parse(m ? m[1] : txt)); } catch (e) { cb(null); }
+    })
+    .catch(function(){ cb(null); });
+}
+function msgUpload(file, cb){
+  var n = Math.max(1, Math.ceil(file.size / MSG_CH));
+  var uid = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  MSG.busy = true; MSG.err = ''; MSG.up = 'جارٍ رفع المرفق… 0/' + n; renderPane();
+  var i = 0;
+  function fail(m){ MSG.busy = false; MSG.up = ''; MSG.err = m; renderPane(); cb(null); }
+  function fin(){
+    var body = 'k=msgfin&t=' + encodeURIComponent(TOK) + '&uid=' + uid + '&n=' + n
+             + '&name=' + encodeURIComponent(file.name || 'ملف')
+             + '&mime=' + encodeURIComponent(file.type || 'application/octet-stream');
+    msgPost(body, function(r){
+      if (!r || !r.ok){ fail(r && r.error === 'missing' ? 'وصل جزء ناقص من الملف — أعد المحاولة.' : 'تعذّر تجميع الملف على السيرفر.'); return; }
+      MSG.up = '';
+      cb({ id: r.id, name: r.name, size: r.size, mime: r.mime, url: r.url });
+    });
+  }
+  function step(){
+    if (i >= n){ fin(); return; }
+    var part = file.slice(i * MSG_CH, Math.min(file.size, (i + 1) * MSG_CH));
+    msgB64(part, function(b64){
+      if (!b64){ fail('تعذّر قراءة الملف من الجهاز.'); return; }
+      var body = 'k=msgup&t=' + encodeURIComponent(TOK) + '&uid=' + uid + '&i=' + i + '&n=' + n + '&d=' + encodeURIComponent(b64);
+      msgPost(body, function(r){
+        if (!r || !r.ok){
+          fail(r && r.error === 'big' ? 'الجزء أكبر من المسموح على السيرفر.' : (r && r.error === 'auth' ? 'انتهت الجلسة — سجّل الدخول من جديد.' : 'تعذّر رفع جزء من الملف.'));
+          return;
+        }
+        i++; MSG.up = 'جارٍ رفع المرفق… ' + i + '/' + n; renderPane();
+        step();
+      });
+    });
+  }
+  step();
+}
+function msgDown(id, aid){
+  apiCall('&api=msgdl&t=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(id) + '&aid=' + encodeURIComponent(aid), function(r){
+    if (r && r.ok && r.b64){
+      try {
+        var bin = atob(r.b64), n = bin.length, arr = new Uint8Array(n);
+        for (var i = 0; i < n; i++) arr[i] = bin.charCodeAt(i);
+        var blob = new Blob([arr], { type: r.mime || 'application/octet-stream' });
+        var u = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = u; a.download = r.name || 'file';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 4000);
+        toast('نُزّل المرفق وحُذف من السيرفر');
+      } catch (e) { toast('تعذّر تنزيل المرفق'); }
+      msgLoad(true);
+      return;
+    }
+    if (r && r.error === 'big' && r.url){ window.open(r.url, '_blank'); toast('الملف كبير — فُتح في الدرايف ولم يُحذف'); return; }
+    if (r && r.error === 'gone'){ toast('المرفق لم يعد موجودًا'); msgLoad(true); return; }
+    toast('تعذّر تنزيل المرفق');
+  });
+}
+function msgSetBody(v){ MSG.body = v; }
+function msgCancel(){ MSG.compose = false; MSG.err = ''; MSG.body = ''; renderPane(); }
+function msgSend(){
+  if (MSG.busy) return;
+  var to = String(MSG.to || '').trim(), b = String(MSG.body || '').trim();
+  if (!to){ MSG.err = 'اختر المستخدم الذي ستُرسل إليه.'; renderPane(); return; }
+  if (!b && !MSG.att){ MSG.err = 'اكتب نص الرسالة أو أرفق ملفًا.'; renderPane(); return; }
+  MSG.err = '';
+  if (MSG.att){ var f = MSG.att; msgUpload(f, function(att){ if (att) msgSendFinal(to, b, att); }); return; }
+  msgSendFinal(to, b, null);
+}
+function msgSendFinal(to, b, att){
+  MSG.busy = true; renderPane();
+  var q = '&api=msgsend&t=' + encodeURIComponent(TOK) + '&to=' + encodeURIComponent(to) + '&b=' + encodeURIComponent(b);
+  if (att) q += '&att=' + encodeURIComponent(JSON.stringify([att]));
+  apiCall(q, function(r){
+    MSG.busy = false;
+    if (r && r.ok){ MSG.compose = false; MSG.body = ''; MSG.att = null; MSG.up = ''; toast('أُرسلت الرسالة إلى ' + to); msgLoad(true); return; }
+    MSG.err = (r && r.error === 'nouser') ? 'المستخدم غير موجود أو موقوف.' : ((r && r.error === 'store') ? 'تعذّر حفظ الرسالة على السيرفر.' : 'تعذّر إرسال الرسالة.');
+    renderPane();
+  });
+}
+function msgAttHtml(m){
+  var a = m.att || [];
+  if (!a.length) return '';
+  var h = '<div class="matt">';
+  for (var i = 0; i < a.length; i++){
+    var x = a[i];
+    if (Number(x.del)) h += '<div class="mattrow gone">' + esc(x.name) + ' — حُذف المرفق بعد تنزيله</div>';
+    else h += '<div class="mattrow"><span>' + esc(x.name) + ' · ' + msgSize(x.size) + '</span>'
+            + '<button class="mbtn primary" onclick="msgDown(' + Number(m.id) + ', \'' + esc(x.id) + '\')">تنزيل</button></div>';
+  }
+  return h + '</div>';
+}
+function paneMsgs(){
+  if (MSG.list === null && !MSG.loading) msgLoad(true);
+  var me = USR, un = msgUnread(), a = msgAll();
+  var h = '<div class="msgbar">';
+  h += '<button class="mbtn primary" onclick="msgCompose()">\u2709 رسالة جديدة</button>';
+  h += '<div class="mseg">'
+     + '<button class="msegbtn' + (MSG.box === 'in' ? ' on' : '') + '" onclick="msgBox(\'in\')">الوارد' + (un ? ' (' + un + ')' : '') + '</button>'
+     + '<button class="msegbtn' + (MSG.box === 'out' ? ' on' : '') + '" onclick="msgBox(\'out\')">المرسل</button>'
+     + '</div></div>';
+  if (MSG.err) h += '<div class="merr">' + esc(MSG.err) + '</div>';
+  if (MSG.compose){
+    var us = MSG.users || [];
+    h += '<div class="mcard"><div class="mlbl">إلى</div><select class="msel" onchange="msgSetTo(this.value)"><option value="">اختر المستخدم…</option>';
+    for (var i = 0; i < us.length; i++) h += '<option value="' + esc(us[i]) + '"' + (msgSame(us[i], MSG.to) ? ' selected' : '') + '>' + esc(us[i]) + '</option>';
+    h += '</select><textarea class="mtxt" placeholder="نص الرسالة" oninput="msgSetBody(this.value)">' + esc(MSG.body) + '</textarea>';
+    h += '<div class="mfile">';
+    if (MSG.att) h += '<div class="mattrow"><span>' + esc(MSG.att.name) + ' · ' + msgSize(MSG.att.size) + '</span><button class="mbtn" onclick="msgClearAtt()">إزالة</button></div>';
+    else h += '<label class="mbtn">إرفاق ملف<input type="file" style="display:none" onchange="msgPick(this)"></label>';
+    h += '<span class="mhint">صورة أو ملف أو فيديو — حتى ' + msgSize(MSG_MAX) + '</span></div>';
+    if (MSG.up) h += '<div class="mhint">' + esc(MSG.up) + '</div>';
+    h += '<div class="mact"><button class="mbtn primary" onclick="msgSend()">' + (MSG.busy ? 'جارٍ الإرسال…' : 'إرسال') + '</button><button class="mbtn" onclick="msgCancel()">إلغاء</button></div></div>';
+    return h;
+  }
+  if (MSG.open !== null && MSG.open !== undefined){
+    var m = null;
+    for (var j = 0; j < a.length; j++) if (Number(a[j].id) === Number(MSG.open)) m = a[j];
+    if (m){
+      h += '<div class="mcard"><div class="mrow"><span>' + (msgSame(m.to, me) ? 'من: ' + esc(m.from) : 'إلى: ' + esc(m.to)) + '</span><span class="mtime">' + (m.d ? stamp(m.d) : '—') + '</span></div>'
+        + '<div class="mmeta">' + (msgSame(m.to, me) ? 'رسالة مستلمة' : 'رسالة مُرسلة') + '</div>'
+        + '<div class="mbody">' + esc(m.b) + '</div>'
+        + msgAttHtml(m)
+        + '<div class="mact"><button class="mbtn primary" onclick="msgReply(' + Number(m.id) + ')">رد</button><button class="mbtn" onclick="msgOpen_(null)">رجوع</button></div></div>';
+      return h;
+    }
+  }
+  var items = a.filter(function(x){ return MSG.box === 'in' ? msgSame(x.to, me) : msgSame(x.from, me); });
+  if (!items.length){ h += '<div class="mempty">' + (MSG.box === 'in' ? 'لا توجد رسائل واردة.' : 'لم تُرسل أي رسالة بعد.') + '</div>'; return h; }
+  items.forEach(function(x){
+    var other = MSG.box === 'in' ? x.from : x.to;
+    var unread = (MSG.box === 'in') && !Number(x.rd);
+    var pv = String(x.b || '').replace(/\s+/g, ' ').slice(0, 90);
+    h += '<div class="mitem' + (unread ? ' new' : '') + '" onclick="msgOpen_(' + Number(x.id) + ')">'
+      + (unread ? '<span class="mdot"></span>' : '')
+      + '<div class="mrow"><span>' + esc(other) + '</span><span class="mtime">' + (x.d ? stamp(x.d) : '—') + '</span></div>'
+      + '<div class="mprev">' + esc(pv) + '</div></div>';
+  });
+  return h;
+}
 function ntClear(){ ntSaveAll([]); ntSetSeen(0); ntClose(); }
 function renderDash(){
   if (!M) return;
@@ -3188,7 +3440,8 @@ function renderDash(){
     { g: 'التقارير والإعدادات', k: 'rbld', t: 'بناء تقرير/شيت', on: hasPerm('rbld') },
     { g: 'التقارير والإعدادات', k: 'reports', t: 'التقارير', on: hasPerm('print') },
     { g: 'التقارير والإعدادات', k: 'acad', t: 'أكاديمية أجيال القيم للتدريب', on: hasPerm('academy'), ic: 'acad-logo.jpg' },
-    { g: 'التقارير والإعدادات', k: 'set', t: 'إعدادات الموقع', on: isOwner() }
+    { g: 'التقارير والإعدادات', k: 'set', t: 'إعدادات الموقع', on: isOwner() },
+    { g: 'التواصل', k: 'msgs', t: 'الرسائل', on: true }
   ];
   var TBI = tbIcons();
   var tvis = tbOrder(TB).map(function(o){
@@ -3227,6 +3480,7 @@ function renderDash(){
   if (dEl) { dEl.className = ''; dEl.innerHTML = h; }
   try { placePane(); } catch (e) {}
   try { ntScan(); } catch (e) {}
+  try { if (TOK && MSG.list === null && !MSG.loading) msgLoad(true); } catch (e) {}
   try { tbOrderPull(); } catch (e) {}
   var ts = document.getElementById('topstamp');
   if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated) + ' · نسخة ' + APP_VER;
@@ -3339,6 +3593,7 @@ function renderPane(){
   else if (TAB === 'rbld' && hasPerm('rbld')) p.innerHTML = paneRbld();
   else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
   else if (TAB === 'set') p.innerHTML = paneSettings();
+  else if (TAB === 'msgs') p.innerHTML = paneMsgs();
   else p.innerHTML = '';
   if (TAB && p.innerHTML){
     var cb = document.createElement('div');
@@ -7267,7 +7522,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-4';
+var APP_VER = '2026.12.28-5';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
