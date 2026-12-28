@@ -155,7 +155,7 @@
     font-size:11.5px;font-weight:900;font-family:inherit;cursor:pointer}
   .tbgh{font-size:11px;font-weight:800;color:var(--muted);margin:14px 3px 7px}
   .tbg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .tbg .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:74px;
+  .tbg .tab{color:var(--goldic);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:74px;
     padding:6px 5px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:11.5px;
     line-height:1.25;color:var(--muted);text-align:center;flex:none;white-space:normal;cursor:pointer}
   .tbg .tab.arranging{height:100px}
@@ -168,13 +168,13 @@
   .tbg .tab.on svg.tbic{opacity:1;stroke:#7fb3ff;filter:drop-shadow(0 0 4px rgba(127,179,255,.45))}
   .tbg .tab .tbtx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     max-width:100%;flex:0 0 auto;min-height:0;color:inherit}
-  .tbg .tab.on{background:linear-gradient(180deg,rgba(59,130,246,.22),rgba(59,130,246,.06));border-color:#3b82f6;color:var(--ink);font-weight:800}
+  .tbg .tab.on{background:linear-gradient(180deg,rgba(59,130,246,.22),rgba(59,130,246,.06));border-color:#3b82f6;color:#fff;font-weight:800}
   .tbg .tab.on .tbic{opacity:1;box-shadow:0 0 0 2px rgba(59,130,246,.55)}
   @media (min-width:560px){ .tbg{grid-template-columns:repeat(3,1fr)} }
   @media (min-width:860px){ .tbg{grid-template-columns:repeat(4,1fr)} }
   .tabs{display:flex;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin:10px 0}
   .tab{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer}
-  .tab.on{background:var(--card2);color:var(--ink);font-weight:700}
+  .tab.on{background:var(--card2);color:#fff;font-weight:700}
   .tab .tbic{width:15px;height:15px;border-radius:50%;object-fit:cover;display:block;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
   .tabs{flex-wrap:nowrap;row-gap:0;align-items:center;overflow-x:auto;overflow-y:hidden;
     -webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -7931,7 +7931,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-55';
+var APP_VER = '2026.12.28-56';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
