@@ -161,6 +161,10 @@
   /* صف تابات الأكاديمية: كان كروت طويلة بأيقونة صورة فوق النص — بقى سطر واحد رفيع بأيقونة ذهبية */
   .tabs.amin .tab{flex-direction:row;height:auto;min-height:0;padding:4px 9px;gap:5px;font-size:11.5px;line-height:1.2}
   .tabs.amin .tab img.tbic{display:none}
+  /* قاعدة واحدة لكل صفوف التابات الداخلية: سطر واحد رفيع، أيقونة بجانب النص */
+  .tabs .tab{flex-direction:row;align-items:center;justify-content:center;height:auto;max-height:34px;
+    padding:4px 9px;font-size:11.5px;line-height:1.2;gap:5px}
+  .tabs .tab svg.tbic{width:14px;height:14px;flex:none}
   .tab{flex:0 0 auto;white-space:nowrap;padding:4px 9px;font-size:11.5px;line-height:1.2;display:inline-flex;align-items:center;gap:5px}
   .tab svg.tbic{width:14px;height:14px;border-radius:0;box-shadow:none;object-fit:initial;stroke:var(--gold);fill:none;
     stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--goldglow))}
@@ -7612,7 +7616,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-17';
+var APP_VER = '2026.12.28-18';
 var RB_MM = 96 / 25.4;
 var RB_FONT = '"Tahoma","Arial","Segoe UI",sans-serif';
 var RB_DEF = { grade: '', scope: 'in', title: '', stage: '', cols: [{ n: '', w: 1 }], orient: 'p', rows: 0, fill: false, unpick: {},
