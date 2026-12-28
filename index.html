@@ -2879,217 +2879,18 @@ function initPdfBtn(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPdfBtn);
 else initPdfBtn();
 
-/* ===== توليد PDF حقيقي جوه الصفحة (قرار المستخدم 29/12/2026) =====
-   كل أزرار الـPDF كانت بتنادي window.print()، وده مابيعملش حاجة جوه تطبيق الأندرويد.
-   دلوقتي بنرسم الشاشة على canvas (html2canvas) ونحوّلها بايتات PDF بنفس كاتب الـPDF
-   الموجود في «بناء تقرير/شيت» (rbPdfFrom)، فالملف بينزل/بيتفتح على الموبايل والتابلت
-   وجوه التطبيق، وفيه ترويسة المدرسة باللوجو وتاريخ الطباعة وأرقام الصفحات. */
-var PDF_LIB_P = null;
-function pdfLib(cb){
-  if (window.html2canvas){ cb(true); return; }
-  if (!PDF_LIB_P){
-    PDF_LIB_P = new Promise(function(res){
-      var sc = document.createElement('script');
-      sc.src = 'html2canvas.min.js';
-      sc.onload = function(){ res(!!window.html2canvas); };
-      sc.onerror = function(){ res(false); };
-      document.head.appendChild(sc);
-    });
-  }
-  PDF_LIB_P.then(function(ok){ cb(!!ok); });
-}
-function pdfStamp(){
-  var d = new Date();
-  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear()
-       + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-}
-function pdfHeader(title){
-  return '<div style="display:flex;align-items:center;gap:10px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px">'
-    + '<img src="school-logo.png" alt="" style="width:52px;height:52px;object-fit:contain">'
-    + '<div style="flex:1 1 auto;min-width:0">'
-    + '<div style="font-weight:900;font-size:15px">بوابة حسابات ' + esc(SITE.school) + '</div>'
-    + '<div style="font-weight:800;font-size:13px;margin-top:2px">' + esc(title) + '</div>'
-    + '<div style="font-size:10.5px;color:#444;margin-top:2px">آخر تحديث للبيانات: '
-    + (M && M.updated ? esc(stamp(M.updated)) : '—') + ' · طُبع في: ' + esc(pdfStamp()) + '</div>'
-    + '</div></div>';
-}
-function pdfHost(width){
-  var w = document.createElement('div');
-  w.id = 'pdfhost';
-  w.className = 'wrap';   /* نفس كلاس الحاوية الأصلية: قواعد CSS المرتبطة بـ.wrap تفضل شغالة جوه النسخة */
-  w.setAttribute('dir', 'rtl');
-  w.style.cssText = 'position:absolute;left:-20000px;top:0;width:' + (width || 900) + 'px;padding:16px;background:#fff;color:#111;height:auto;'
-    + 'z-index:-1;font-family:Tahoma,Arial,sans-serif;font-size:12.5px;line-height:1.6;'
-    + '--bg:#fff;--card:#fff;--card2:#fff;--line:#c8c8c8;--ink:#111;--muted:#444;'
-    + '--green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8;'
-    + '--accent:#a86b00;--gold:#a86b00;--goldic:#8f5c00;';
-  document.body.appendChild(w);
-  return w;
-}
-function pdfSlice(cv, orient){
-  var W = cv.width;
-  var H = Math.round(W * (orient === 'l' ? 0.7071 : 1.4142));
-  var out = [], y = 0, total = Math.max(1, Math.ceil(cv.height / H));
-  for (var i = 0; y < cv.height; i++){
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
-    var h = Math.min(H, cv.height - y);
-    g.drawImage(cv, 0, y, W, h, 0, 0, W, h);
-    g.fillStyle = '#555'; g.font = Math.round(W * 0.015) + 'px Tahoma,Arial,sans-serif'; g.textAlign = 'center';
-    g.fillText('صفحة ' + (i + 1) + ' من ' + total, W / 2, H - Math.round(H * 0.015));
-    out.push(c);
-    y += H;
-  }
-  return out;
-}
-function pdfDeliver(blob, name){
-  var u = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = u;
-  a.download = (String(name || 'بوابة الحسابات').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'بوابة الحسابات') + '.pdf';
-  a.target = '_blank';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(function(){ try { URL.revokeObjectURL(u); } catch (e) {} }, 30000);
-  toast('تم تجهيز ملف PDF');
-}
-function pdfRun(host, name, orient){
-  pdfLib(function(ok){
-    if (!ok){
-      try { host.parentNode.removeChild(host); } catch (e) {}
-      toast('تعذّر تجهيز ملف PDF');
-      return;
-    }
-    var done = false;
-    function finish(good){
-      if (done) return; done = true;
-      try { host.parentNode.removeChild(host); } catch (e) {}
-      if (!good) toast('تعذّر تجهيز ملف PDF');
-    }
-    setTimeout(function(){
-      try {
-        html2canvas(host, {
-          scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
-          windowWidth: Math.max(host.scrollWidth, host.offsetWidth),
-          windowHeight: Math.max(host.scrollHeight, host.offsetHeight),
-          width: host.scrollWidth, height: host.scrollHeight
-        }).then(function(cv){
-          try {
-            var pages = pdfSlice(cv, orient);
-            var blob = rbPdfFrom(pages, orient === 'l' ? 841.89 : 595.28, orient === 'l' ? 595.28 : 841.89);
-            pdfDeliver(blob, name);
-            finish(true);
-          } catch (e) { finish(false); }
-        }).catch(function(){ finish(false); });
-      } catch (e) { finish(false); }
-    }, 60);
-  });
-}
-function pdfSheet(css, html, name, orient){
-  var host = pdfHost(orient === 'l' ? 1180 : 900);
-  var st = document.createElement('style'); st.textContent = css; host.appendChild(st);
-  var box = document.createElement('div'); box.innerHTML = html; host.appendChild(box);
-  pdfRun(host, name, orient);
-}
-function pdfCurrent(lbl, sel){
+function doPdf(lbl){
   lbl = lbl || tabLabel();
-  var host = pdfHost(900);
-  var hd = document.createElement('div'); hd.innerHTML = pdfHeader(lbl); host.appendChild(hd);
-  /* المحتوى كله (الكروت + التابات + محتوى التاب)، وبعدين نشيل بلوك الأكاديمية اللي بيتحشر في النسخة */
-  var src = document.querySelector(sel || '.wrap');
-  if (!src){ pdfRun(host, lbl, 'p'); return; }
-  var cl = src.cloneNode(true);
-  ['.search', '.btn2', '.back', '.wa', '.tabs', '.aq', '#toTop', '#toBottom', '.tabbar', '.tbg', '.dbar', '.mag',
-   '.topstamp', '.stamp', '.pm', '.bchev', '.ahero', '#apane', '#acadapp', '.acadnav', '#pane'].forEach(function(sel){
-    var els = cl.querySelectorAll(sel);
-    for (var i = 0; i < els.length; i++){ if (els[i].parentNode) els[i].parentNode.removeChild(els[i]); }
-  });
-  host.appendChild(cl);
-  pdfRun(host, lbl, 'p');
-}
-
-/* ===== شيت مستقل للتصدير: جدول حقيقي بعرض الورقة، مش نسخة من الشاشة ===== */
-function sheetStyle(){
-  return 'table.sht{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;margin-top:8px;direction:rtl}'
-   + 'table.sht th{background:#eef2f8;border:1px solid #9aa7b8;padding:5px 4px;font-weight:800;text-align:right;white-space:nowrap;overflow:hidden;font-size:11px}'
-   + 'table.sht td{border:1px solid #b9c2d0;padding:4px;text-align:right;vertical-align:top;overflow-wrap:anywhere;font-size:11px}'
-   + 'table.sht td.num{direction:ltr;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}'
-   + 'table.sht tr.grp td{border-top:2px solid #6b7a90}'
-   + 'table.sht tbody tr:nth-child(even) td{background:#fafbfd}'
-   + '.shtsum{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;padding:7px 9px;border:1px solid #9aa7b8;background:#f3f6fb;font-size:12px;font-weight:800}'
-   + '.shtsum span b{direction:ltr;display:inline-block}'
-   + '.shtnote{font-size:10.5px;color:#444;margin-top:6px}';
-}
-function sheetTable(headers, widths, rows, footHtml){
-  var h = '<table class="sht"><colgroup>';
-  widths.forEach(function(w){ h += '<col style="width:' + w + '">'; });
-  h += '</colgroup><thead><tr>';
-  headers.forEach(function(x){ h += '<th>' + esc(x) + '</th>'; });
-  h += '</tr></thead><tbody>';
-  rows.forEach(function(r){
-    h += '<tr' + (r.grp ? ' class="grp"' : '') + '>';
-    r.cells.forEach(function(c, i){
-      var num = (i === r.numFrom);
-      h += '<td' + (num ? ' class="num"' : '') + '>' + (c == null ? '' : c) + '</td>';
-    });
-    h += '</tr>';
-  });
-  h += '</tbody></table>';
-  if (footHtml) h += '<div class="shtsum">' + footHtml + '</div>';
-  return h;
-}
-/* تصدير شهر الأكاديمية: جدول بعمود واحد لكل بيان، والاسم مرة واحدة لكل طالب */
-function acadMonthSheetHTML(){
-  if (typeof aModel !== 'function' || !A_MON) return '<div class="shtnote">لا يوجد شهر محدد.</div>';
-  var m = aModel(); if (!m) return '<div class="shtnote">لا توجد بيانات أكاديمية.</div>';
-  var mo = String(A_MON.m).trim(), sub = String(A_MON.sub);
-  var pays = (m.payments || []).filter(function(p){
-    var pm = String(p.month == null ? '' : p.month).trim();
-    if (/^[0-9]+$/.test(pm)) pm = String(parseInt(pm, 10));
-    return pm === mo && String(p.sub || 'غير محدد') === sub;
-  });
-  var bySer = {}, order = [];
-  pays.forEach(function(p){
-    if (!bySer[p.ser]){ bySer[p.ser] = { s: (m.bySer && m.bySer[p.ser]) || { ser: p.ser, name: '', code: '' }, pays: [] }; order.push(p.ser); }
-    bySer[p.ser].pays.push(p);
-  });
-  var rows = [], n = 0, tot = 0;
-  order.forEach(function(ser){
-    var g = bySer[ser];
-    var sorted = g.pays.slice().sort(function(a, b){ return String(a.date || '').localeCompare(String(b.date || '')); });
-    sorted.forEach(function(p, j){
-      n++;
-      var amt = aNum(p.amount); tot += amt;
-      var d = (typeof aDate === 'function') ? aDate(p.date) : { d: String(p.date || ''), t: '' };
-      rows.push({
-        grp: (j === 0 && n > 1),
-        numFrom: 4,
-        cells: [
-          String(n),
-          j === 0 ? esc(g.s.name || '') : '',
-          j === 0 ? esc(g.s.ser || ser) : '',
-          j === 0 ? esc(g.s.phone || '') : '',
-          aMoney(amt),
-          esc(p.method || ''),
-          esc((d.d || '') + (d.t ? (' ' + d.t) : '')),
-          esc(p.rec || '')
-        ]
-      });
-    });
-  });
-  if (!rows.length) return '<div class="shtnote">لا توجد عمليات مسجلة لهذا الشهر والاشتراك.</div>';
-  var head = sheetTable(
-    ['م', 'اسم الطالب', 'الكود', 'الجوال', 'المبلغ', 'نوع السداد', 'التاريخ', 'رقم السند'],
-    ['6%', '27%', '9%', '13%', '10%', '10%', '13%', '12%'],
-    rows,
-    '<span>عدد الطلاب <b>' + order.length + '</b></span><span>عدد العمليات <b>' + n + '</b></span><span>الإجمالي <b>' + aMoney(tot) + '</b></span>'
-  );
-  return '<div class="shtnote">شهر ' + esc(mo) + ' — ' + esc(sub) + '</div>' + head;
-}
-
-function doPdf(lbl, sel){
-  lbl = lbl || tabLabel();
-  pdfCurrent(lbl, sel);
+  var ph = document.getElementById('printhead');
+  if (ph){
+    ph.innerHTML = '<div class="pt">بوابة حسابات ' + esc(lbl) + '</div>' +
+      '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
+      '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
+  }
+  var t0 = document.title;
+  document.title = 'بوابة حسابات الرسوم — ' + lbl;
+  window.onafterprint = function(){ document.title = t0; window.onafterprint = null; };
+  window.print();
 }
 
 
@@ -4499,11 +4300,15 @@ function busPrint(){
     sheet = document.getElementById('busSheet');
   }
   if (!sheet) return;
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '#busSheet{margin:0!important} #busSheet>div:last-child{margin-bottom:0!important}';
-  pdfSheet(css, pdfHeader('كشف باص ' + (BUS.code || '')) + sheet.outerHTML, 'كشف باص ' + (BUS.code || ''), 'l');
+    + '@page{size:A4 landscape;margin:4mm} #busSheet{margin:0!important} #busSheet>div:last-child{margin-bottom:0!important}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف باص ' + (BUS.code || '') + '</title><style>' + css + '</style></head><body>' + sheet.outerHTML + '</body></html>');
+  w.document.close();
   if (tmp) setTimeout(function(){ try { tmp.parentNode.removeChild(tmp); } catch(e){} }, 1500);
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 
 /* ===== كشف حساب مستلم نقدية: نفس تقرير الأكسس بدون رقم السند ومستند وفواتير ===== */
@@ -4740,12 +4545,17 @@ function cashCardsHTML(){
 }
 function cashPrint(){
   if (!CASH.code){ toast('اختر مستلم النقدية أولًا'); return; }
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '#cashSheet{margin:0!important;padding:0!important} html,body{overflow-x:hidden}'
+    + '@page{size:A4 landscape;margin:4mm} #cashSheet{margin:0!important;padding:0!important} html,body{overflow-x:hidden}'
+    + 'thead{display:table-header-group} tr{page-break-inside:avoid}'
     + '#cashSheet td,#cashSheet th{white-space:nowrap!important}'
-    + '.cashPage{overflow:visible!important}';
-  pdfSheet(css, pdfHeader('كشف حساب مستلم نقدية' + (CASH.code ? ' — ' + CASH.code : '')) + cashSheetHTML('print'), 'كشف مستلم نقدية ' + (CASH.code || ''), 'l');
+    + '.cashPage{page-break-inside:avoid;overflow:visible!important} .cashPage:last-child{page-break-after:auto!important}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب مستلم نقدية</title><style>' + css + '</style></head><body>' + cashSheetHTML('print') + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 
 function fmtB(v){
@@ -6777,7 +6587,10 @@ function cardPrint(key){
   var title = ACC_TITLE[key] || '';
   var d = new Date();
   var today = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+    + '@page{size:A4 portrait;margin:8mm}'
     + '*{color:#000!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important}'
     + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
     + 'th,td{border:1px solid #000!important;padding:2px 4px;font-size:11px}'
@@ -6798,7 +6611,9 @@ function cardPrint(key){
     + '<div class="s">' + esc(SITE.l1) + '</div><div class="s">' + esc(SITE.l2) + '</div></div>'
     + '<div class="ttl">' + esc(title) + '</div>'
     + '<div class="dt">تاريخ طباعة: ' + today + '</div>';
-  pdfSheet(css, pdfHeader(title) + head + box.innerHTML, title, 'p');
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + head + box.innerHTML + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 var RTAB = 'fees';
 function setRTab(id){ RTAB = id; renderPane(); revealPane(); }
@@ -7234,9 +7049,14 @@ function expSheetHTML(){
 }
 function expPrint(){
   if (!EXP_CODE_READY()) return;
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
   var css = 'html,body{margin:0;padding:0;height:auto;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl;overflow-x:hidden}'
-    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}';
-  pdfSheet(css, pdfHeader('حركة المصروفات حسب مكان الصرف') + expSheetHTML(), 'حركة المصروفات', 'l');
+    + 'table{width:100%;border-collapse:collapse;table-layout:fixed}'
+    + '@page{size:A4 landscape;margin:5mm} thead{display:table-header-group} tr{page-break-inside:avoid}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>حركة المصروفات حسب مكان الصرف</title><style>' + css + '</style></head><body>' + expSheetHTML() + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 function EXP_CODE_READY(){ return true; }
 function paneReports(){
@@ -8158,7 +7978,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-80';
+var APP_VER = '2026.12.28-81';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
@@ -8788,7 +8608,7 @@ function rbSetStage(v){ rbInit(); RB.stage = v; rbSave(); rbRefresh(); }
 function rbSetRows(v){ rbInit(); RB.rows = Math.max(0, Math.min(400, Number(v) || 0)); rbSave(); rbRefresh(); }
 </script>
 
-<script src="acad.js?v=59"></script>
+<script src="acad.js?v=58"></script>
 <script src="payrev.js?v=7"></script>
 </body>
 </html>
