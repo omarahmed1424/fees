@@ -4832,7 +4832,7 @@ var PAY_LABELS = { '1': 'نقدي', '2': 'شيك', '3': 'تحويلات', '4': '
 /* آخر عمليات سداد: آخر يومين بس، الأحدث أولاً، والمجاميع زي الطبع.
    على الموبايل بتتعرض كروت (كل الحقول مقروءة)، وعلى الشاشة الكبيرة جدول زي الطبع. */
 /* المدى الافتراضي: آخر 7 أيام (النهارده و6 أيام قبله) — بيتغيّر من مربعي التاريخ */
-var REC_FROM = '', REC_TO = '', REC_MODE = 'today', REC_FROM_TXT = '', REC_TO_TXT = '', REC_MSG = '';
+var REC_FROM = '', REC_TO = '', REC_MODE = 'today', REC_FROM_TXT = '', REC_TO_TXT = '', REC_MSG = '', REC_COLL = '';
 function recDefaults(){
   var now = new Date();
   if (!REC_TO){
@@ -4844,6 +4844,29 @@ function recDefaults(){
   if (!REC_TO_TXT) REC_TO_TXT = REC_TO.split('-').reverse().join('/');
 }
 function setRecMode(m){ REC_MODE = m; REC_MSG = ''; renderPane(); }
+/* المحصّل: حقل mohasel في جدول الطلاب — نص حر، والقائمة تُبنى من القيم الموجودة فعلًا في البيانات */
+function recCollOf(st){
+  return st ? String((st.raw && st.raw.mohasel) == null ? '' : st.raw.mohasel).trim() : '';
+}
+function recCollList(){
+  var seen = {}, out = [];
+  ((M && M.students) ? M.students : []).forEach(function(s){
+    var v = recCollOf(s);
+    if (!v || seen[v]) return;
+    seen[v] = 1; out.push(v);
+  });
+  out.sort(function(a, b){ return a.localeCompare(b, 'ar'); });
+  return out;
+}
+/* الاختيار من القائمة فقط؛ أي قيمة خارج القائمة تُلغى */
+function setRecColl(v){
+  var t = String(v == null ? '' : v).trim();
+  if (t && recCollList().indexOf(t) < 0) t = '';
+  REC_COLL = t;
+  REC_MODE = 'coll';
+  REC_MSG = '';
+  renderPane();
+}
 function recIso(y, mo, d){
   if (!(y > 1900 && y < 2200) || !(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return '';
   var dt = new Date(y, mo - 1, d);
@@ -4871,7 +4894,7 @@ function setRecRange(f, t){
   REC_FROM_TXT = REC_FROM.split('-').reverse().join('/');
   REC_TO_TXT = REC_TO.split('-').reverse().join('/');
   REC_MSG = '';
-  REC_MODE = 'range';
+  REC_MODE = (REC_MODE === 'coll') ? 'coll' : 'range';
   renderPane();
 }
 /* قناع الكتابة: أرقام لاتينية بس، والشرطات بتتحط لوحدها → DD/MM/YYYY دائمًا */
@@ -4901,7 +4924,7 @@ function onDateType(which, v){
   if (which === 'from') REC_FROM = iso; else REC_TO = iso;
   if (REC_FROM > REC_TO){ var x = REC_FROM; REC_FROM = REC_TO; REC_TO = x;
     var a = REC_FROM_TXT; REC_FROM_TXT = REC_TO_TXT; REC_TO_TXT = a; }
-  REC_MODE = 'range';
+  REC_MODE = (REC_MODE === 'coll') ? 'coll' : 'range';
   REC_MSG = '';
   renderPane();
 }
@@ -5266,6 +5289,7 @@ function paneRecent(){
     if (d < f0 || d > f1) return;
     var ser = str(rp(r, 'student_ser', 0));
     var st = M.bySer[ser];
+    if (REC_MODE === 'coll' && recCollOf(st) !== REC_COLL) return;
     rows.push({
       d: d, rec: str(rp(r, 'reciept_no', 1)), amt: num(rp(r, 'amount', 3)),
       t: str(rp(r, 'pay_type_code', 5)), y: str(rp(r, 'year_code', 4)),
@@ -5284,8 +5308,9 @@ function paneRecent(){
   h += '<div class="tabs">'
      + '<div class="tab ' + (REC_MODE === 'today' ? 'on' : '') + '" onclick="setRecMode(\'today\')">اليوم</div>'
      + '<div class="tab ' + (REC_MODE === 'range' ? 'on' : '') + '" onclick="setRecMode(\'range\')">مدى تاريخ</div>'
+     + '<div class="tab ' + (REC_MODE === 'coll' ? 'on' : '') + '" onclick="setRecMode(\'coll\')">مدى التاريخ مع المحصّل</div>'
      + '</div>';
-  if (REC_MODE === 'range'){
+  if (REC_MODE === 'range' || REC_MODE === 'coll'){
     /* مربع واحد لكل تاريخ: تقويم الجوال + الكتابة المباشرة، والقيمة اللي بتتعرض هي
        نفس القيمة اللي بيتفلتر بيها (مفيش مربع نص فوقه يلخبط الأرقام) */
     /* خانة نص بقناع ثابت DD/MM/YYYY (أرقام لاتينية) + زر تقويم منفصل.
@@ -5302,15 +5327,28 @@ function paneRecent(){
        + '</div>';
     h += '<div class="dmsg" id="dmsg" style="' + (REC_MSG ? '' : 'display:none') + '">' + esc(REC_MSG) + '</div>';
   }
+  if (REC_MODE === 'coll'){
+    var colls = recCollList();
+    h += '<div class="dbar"><label class="dfld" style="flex:1 1 100%"><span>المحصّل</span>'
+       + '<select class="inp" style="width:100%;margin-top:4px" onchange="setRecColl(this.value)">'
+       + '<option value="">— اختر المحصّل —</option>';
+    colls.forEach(function(c){
+      h += '<option value="' + esc(c) + '"' + (c === REC_COLL ? ' selected' : '') + '>' + esc(c) + '</option>';
+    });
+    h += '</select></label></div>';
+  }
   var headTot = 0;
   rows.forEach(function(r){ headTot += r.amt; });
   var rangeTxt = (f0 === f1) ? ('يوم ' + f0.split('-').reverse().join('/'))
                              : ('من ' + f0.split('-').reverse().join('/') + ' إلى ' + f1.split('-').reverse().join('/'));
-  h += '<div class="bdate"><span>' + rangeTxt + '</span>'
+  h += '<div class="bdate"><span>' + rangeTxt + (REC_MODE === 'coll' ? (' · المحصّل: ' + esc(REC_COLL || 'لم يُحدَّد')) : '') + '</span>'
      + '<span>' + rows.length + ' سند · ' + money(headTot) + '</span></div>';
 
   if (!rows.length){
-    h += '<div class="empty">لا توجد عمليات سداد في ' + (REC_MODE === 'today' ? 'اليوم' : 'المدى المحدد') + '.</div></div>';
+    var noMsg;
+    if (REC_MODE === 'coll') noMsg = REC_COLL ? 'لا توجد عمليات سداد لهذا المحصّل في المدى المحدد.' : 'اختر المحصّل من القائمة لعرض عمليات السداد.';
+    else noMsg = 'لا توجد عمليات سداد في ' + (REC_MODE === 'today' ? 'اليوم' : 'المدى المحدد') + '.';
+    h += '<div class="empty">' + noMsg + '</div></div>';
     return h;
   }
 
@@ -7845,7 +7883,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-47';
+var APP_VER = '2026.12.28-48';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
