@@ -435,6 +435,10 @@ function aPaneMonths(m){
 /* طلاب شهر واحد واشتراك واحد: الاسم وكل عملياته */
 function aMonOpen(mo, sub){ A_MON = { m: String(mo), sub: decodeURIComponent(String(sub)) }; aPaint(); }
 function aMonBack(){ A_MON = null; aPaint(); }
+function aMonPdf(){
+  if (typeof doPdf !== 'function' || !A_MON) return;
+  doPdf('أكاديمية أجيال القيم للتدريب — الشهور — شهر ' + A_MON.m + ' — ' + A_MON.sub);
+}
 function aMonView(m, byM){
   var mo = A_MON.m, sub = A_MON.sub;
   var b = byM[mo] || { map: {} };
@@ -450,7 +454,9 @@ function aMonView(m, byM){
   var arr = Object.keys(bySer).map(function(k){ return bySer[k]; });
   arr.sort(function(a, c){ return c.amt - a.amt; });
   var h = '<div class="card"><div class="fh">شهر ' + aEsc(mo) + ' · ' + aEsc(sub) + '</div>';
-  h += '<div style="margin:0 0 8px"><button class="btn2" onclick="aMonBack()">‹ رجوع للشهور</button></div>';
+  h += '<div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap">'
+     + '<button class="btn2" onclick="aMonBack()">‹ رجوع للشهور</button>'
+     + '<button class="btn2" onclick="aMonPdf()">تصدير PDF</button></div>';
   h += '<div class="rlist">' + rrow('إجمالي الشهر والاشتراك', [['عدد الطلاب', arr.length], ['عدد العمليات', cell.n], ['الإجمالي', aMoney(cell.amt)]]) + '</div>';
   h += '</div>';
   h += '<div class="card"><div class="fh">الطلاب (' + arr.length + ')</div>';
