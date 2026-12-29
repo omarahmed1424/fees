@@ -5536,7 +5536,7 @@ function paneRangeCash(){
     h += rcSection('لا توجد سدادات في الفترة', '<div class="empty">لا توجد سدادات في هذه الفترة.</div>');
     return h;
   }
-  h += rcSection('المراحل والمحصل نقدي فقط', rcSecCash(rows, pct));
+  h += rcSection('المحصل النقدي فقط', rcSecCash(rows, pct));
   h += rcSection('المبالغ المحصلة حسب الطريقة', rcSecMethod(rows));
   h += rcSection('إجمالي المبالغ المحولة للبنوك', rcSecBanks(rows));
   h += rcSection('المبالغ المحصلة حسب طريقة السداد في المطلق', rcSecMethodAll(rows));
@@ -5637,7 +5637,7 @@ function rcPrint(){
   var body = '<div class="hd">على حسب الاختيار</div>'
     + '<div class="sub">' + esc(SITE.school || '') + '</div>'
     + '<div class="sub">من ' + esc(rcTxt(RC_FROM)) + ' إلى ' + esc(rcTxt(RC_TO)) + ' — نسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '%</div>'
-    + '<h3>المراحل والمحصل نقدي فقط</h3>' + rcSecCash(rows, pct)
+    + '<h3>المحصل النقدي فقط</h3>' + rcSecCash(rows, pct)
     + '<h3>المبالغ المحصلة حسب الطريقة</h3>' + rcSecMethod(rows)
     + '<h3>إجمالي المبالغ المحولة للبنوك</h3>' + rcSecBanks(rows)
     + '<h3>المبالغ المحصلة حسب طريقة السداد في المطلق</h3>' + rcSecMethodAll(rows)
@@ -8282,7 +8282,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-86';
+var APP_VER = '2026.12.29-87';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
