@@ -5592,6 +5592,9 @@ function paneTopZero(kind){
 
 /* ===== حسب المبلغ: كل الطلاب اللي متبقي عليهم مبلغ معيّن أو أكثر ===== */
 var AMT_Q = '';
+/* «حسب المبلغ»: g = أولياء الأمور، s = الطلاب */
+var AMT_MODE = 's';
+function setAmtMode(m){ AMT_MODE = (m === 'g') ? 'g' : 's'; renderPane(); }
 function setAmtInput(v){ AMT_Q = v; renderAmtList(); }
 function amtVal(){ var d = normId(AMT_Q); return d ? Number(d) : 0; }
 function amtRows(){
@@ -5600,11 +5603,46 @@ function amtRows(){
   return (M.students || []).filter(function(s){ return s.rest > 0.5 && s.rest >= th; })
     .sort(function(a, b){ return b.rest - a.rest; });
 }
+/* نفس المبلغ بس على مستوى ولي الأمر: مجموع متبقي أبنائه >= المبلغ */
+function amtGuardianRows(){
+  var th = amtVal();
+  if (!th) return [];
+  return gtRows().filter(function(r){ return r.tot >= th; })
+    .sort(function(a, b){ return b.tot - a.tot; });
+}
 function renderAmtList(){
   var box = document.getElementById('amtres');
   if (!box || !M) return;
   var th = amtVal();
   if (!th){ box.innerHTML = ''; return; }
+  if (AMT_MODE === 'g'){
+    var gl = amtGuardianRows();
+    if (!gl.length){
+      box.innerHTML = '<div class="res"><div class="mt">لا يوجد ولي أمر متبقٍّ عليه ' + moneyH(th) + ' أو أكثر.</div></div>';
+      return;
+    }
+    var gtot = 0, glate = 0;
+    gl.forEach(function(r){ gtot += r.tot; glate += r.late; });
+    var gh = '<div class="card"><div class="nums" style="margin:0">'
+           + '<span>' + gl.length + ' ' + gdWord(gl.length) + ' متبقٍّ عليه ' + moneyH(th) + ' أو أكثر</span>'
+           + '<span>' + glate + ' ' + stuWord(glate) + ' · مجموع المتبقي <b class="money">' + moneyH(gtot) + '</b></span>'
+           + '</div></div>';
+    gh += '<div class="card">';
+    gl.forEach(function(r, i){
+      var ph = gtPhone(r.mob);
+      gh += '<div class="arow" onclick="openGuardianDue(\'' + esc(r.gno) + '\')">';
+      gh += '<div class="rn">' + (i + 1) + '</div>';
+      gh += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '—') + '</div>';
+      gh += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
+      gh += '<div class="mt">' + r.late + ' ' + stuWord(r.late) + ' متأخر' + (r.occ ? ' · وظيفته: ' + esc(r.occ) : '') + '</div></div>';
+      gh += '<div class="amt money">' + moneyH(r.tot) + '</div>';
+      var gNoCall = (r.lateList || []).some(function(x){ return !allowedContact(x); });
+      gh += waAnchor(waNumber(r.mob), gtMsg(r), gNoCall);
+      gh += '</div>';
+    });
+    box.innerHTML = gh + '</div>';
+    return;
+  }
   var list = amtRows();
   if (!list.length){
     box.innerHTML = '<div class="res"><div class="mt">لا يوجد طالب متبقٍّ عليه ' + moneyH(th) + ' أو أكثر.</div></div>';
@@ -5631,8 +5669,16 @@ function renderAmtList(){
 }
 function paneTopAmount(){
   var h = '<div class="card"><div class="fh">حسب المبلغ</div>';
+  h += '<div class="tabs" style="margin:0 0 10px">'
+     + '<div class="tab ' + (AMT_MODE === 'g' ? 'on' : '') + '" onclick="setAmtMode(\'g\')">أولياء الأمور</div>'
+     + '<div class="tab ' + (AMT_MODE === 's' ? 'on' : '') + '" onclick="setAmtMode(\'s\')">الطلاب</div>'
+     + '</div>';
   h += '<div class="search" style="margin:0 0 8px"><input id="amtq" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب المبلغ… (مثال 10,000)" value="' + esc(AMT_Q) + '" oninput="setAmtInput(this.value)"><span class="mag">' + ICO_MAG + '</span></div>';
-  h += '<div class="mt" style="font-size:11px;line-height:1.6">اكتب المبلغ (مثال 10,000) لعرض الطلاب المتبقي عليهم هذا المبلغ أو أكثر، من الأكبر إلى الأصغر. تُقبل الأرقام دون فواصل أو بفواصل.</div>';
+  h += '<div class="mt" style="font-size:11px;line-height:1.6">'
+     + (AMT_MODE === 'g'
+        ? 'اكتب المبلغ (مثال 10,000) لعرض أولياء الأمور المتبقي عليهم هذا المبلغ أو أكثر (مجموع متبقي أبنائه)، من الأكبر إلى الأصغر. تُقبل الأرقام دون فواصل أو بفواصل.'
+        : 'اكتب المبلغ (مثال 10,000) لعرض الطلاب المتبقي عليهم هذا المبلغ أو أكثر، من الأكبر إلى الأصغر. تُقبل الأرقام دون فواصل أو بفواصل.')
+     + '</div>';
   h += '</div><div id="amtres"></div>';
   return h;
 }
@@ -7796,7 +7842,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-97';
+var APP_VER = '2026.12.29-98';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
