@@ -27,7 +27,7 @@
   .herohome .hero-logo{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 2px #c9a227,0 6px 24px rgba(201,162,39,.18)}
   .herohome .hero-name{width:min(300px,72vw);height:auto;display:block}
   @media (max-width:560px){ .homebtn{height:38px;padding:0 10px;font-size:11.5px;gap:5px} .homeic{width:17px;height:17px} .herohome{gap:8px;margin:2px 0 10px} .herohome .hero-logo{width:84px;height:84px} .herohome .hero-name{width:min(240px,68vw)} }
-  .hd h1{font-size:13px;margin:0;font-weight:700;line-height:1.25;white-space:normal}
+  .hd h1{font-size:13px;margin:0;font-weight:700;line-height:1.25;white-space:normal;color:var(--gold)}
   .hd .sub{font-size:11px;color:var(--muted);margin-top:-2px}
   .hd .sp{flex:1}
   .iconbtn{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;
@@ -763,6 +763,9 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
 <header>
   <div class="hd">
     <button class="homebtn" onclick="goHome()" title="الرئيسية" aria-label="الرئيسية"><svg class="homeic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.7 12 3.8l8.4 6.9"/><path d="M6.2 10.4V20h11.6v-9.6"/><path d="M10.2 20v-5.1h3.6V20"/></svg><span>الرئيسية</span></button>
+    <div>
+      <h1 onclick="goHome()" title="الرئيسية">بوابة حسابات مدارس أجيال الخفجي الأهلية</h1>
+    </div>
     <div class="sp"></div>
     <button class="iconbtn bellbtn" id="bellbtn" onclick="ntOpen()" title="التنبيهات" aria-label="التنبيهات"><svg class="bellic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.2 5.2 0 0 1 5.2 5.2v3.9l1.7 3.1H5.1l1.7-3.1V8.4A5.2 5.2 0 0 1 12 3.2z"/><path d="M9.8 18.2a2.3 2.3 0 0 0 4.4 0"/><path d="M12 1.6v1.6"/></svg><span class="belln" id="belln" style="display:none">0</span></button>
     <button class="iconbtn" id="pdfbtn" onclick="doPdf()">حفظ PDF</button>
@@ -8129,7 +8132,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-113';
+var APP_VER = '2026.12.29-114';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
