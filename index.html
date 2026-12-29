@@ -3021,6 +3021,38 @@ function ntClear(){ ntSaveAll([]); ntSetSeen(0); ntClose(); }
 /* ===== شريطان متحركان تحت البحث: أحدث عمليات السداد + آخر 10 عمليات صرف ===== */
 var TK_DONE = false;
 function tkDate(d){ return d ? d.split('-').reverse().join('/') : ''; }
+/* فلترة شريط الصرف: مصروفات فقط — تُستبعد حركات الصناديق والحسابات، والإيرادات والسدادات.
+   الفلترة على مستوى البيانات (تُستبعد الحركة نفسها) لا إخفاء بصري. */
+var TK_FUND_ACC = { '411': 1, '201': 1, '101': 1, '102': 1 };
+var TK_REV_ACC = { '401': 1, '402': 1, '403': 1, '444': 1, '462': 1, '466': 1 };
+var TK_CH_WORDS = ['نقدي', 'شبكة', 'تحويل', 'شيك', 'خصم راتب', 'تمارا'];
+var TK_REV_DESC = [/رسوم\s+دراسية\s+محصلة/, /رسوم\s+تسجيل\s+مبكر\s+محصلة/, /مبيعات\s+نقدية/,
+                   /مبيعات\s+شبكة/, /دفعة\s+ضيافة\s+من\s+المقصف/, /طلب\s+تمارا/];
+function tkFundAcc(code, name){
+  /* حسابات الصناديق والمالك: حركات حساب مش مصروفات */
+  var c = String(code || ''), n = String(name || '');
+  if (TK_FUND_ACC[c]) return true;
+  if (n.indexOf('صندوق') === 0) return true;
+  if (n === 'خزينة' || n === 'البنك') return true;
+  if (n.indexOf('مالك المدارس') >= 0) return true;
+  return false;
+}
+function tkRevAcc(code, name){
+  /* حسابات الإيراد وقنوات التحصيل: السداد مش صرف */
+  var c = String(code || ''), n = String(name || '');
+  if (TK_REV_ACC[c]) return true;
+  if (n.indexOf('ايراد') === 0 || n.indexOf('إيراد') === 0) return true;
+  for (var i = 0; i < TK_CH_WORDS.length; i++){ if (n.indexOf(TK_CH_WORDS[i]) >= 0) return true; }
+  return false;
+}
+function tkRevDesc(desc){
+  for (var i = 0; i < TK_REV_DESC.length; i++){ if (TK_REV_DESC[i].test(desc)) return true; }
+  return false;
+}
+function tkTrim(s){
+  s = String(s || '').replace(/\s+/g, ' ').trim();
+  return s.length > 70 ? (s.slice(0, 69) + '…') : s;
+}
 function tkItems(){
   var out = { pay: [], exp: [] };
   if (!RAW) return out;
@@ -3039,14 +3071,19 @@ function tkItems(){
   }
   if (RAW.trans && RAW.trans.rows && RAW.trans.rows.length){
     var i = expIdx(), l2 = [];
-    RAW.trans.rows.forEach(function(r){
+    RAW.trans.rows.forEach(function(r, ix){
       var d = str(r[i.date]).slice(0, 10);
       if (!d) return;
       var code = str(r[i.acc_code]);
-      l2.push({ d: d, no: Number(str(r[i.tr_no])) || 0, amt: num(r[i.amount]),
-                desc: str(r[i.descr]), acc: expAccountName(code) });
+      var nm = expAccountName(code), desc = str(r[i.descr]);
+      if (tkFundAcc(code, nm)) return;
+      if (tkRevAcc(code, nm)) return;
+      if (tkRevDesc(desc)) return;
+      var amt = num(r[i.amount]);
+      if (!(amt > 0)) return;
+      l2.push({ d: d, ix: ix, amt: amt, desc: desc });
     });
-    l2.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.no - a.no; });
+    l2.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.ix - a.ix; });
     out.exp = l2.slice(0, 10);
   }
   return out;
@@ -3068,7 +3105,7 @@ function renderTickers(){
     return '<b>' + esc(x.n) + '</b> ' + moneyH(x.amt) + ' <span class="tk-sep">·</span> ' + tkDate(x.d);
   });
   h += tkRow('exp', 'الصرف', t.exp, function(x){
-    return '<b>' + esc(x.acc || x.desc || 'مصروف') + '</b> ' + moneyH(x.amt) + ' <span class="tk-sep">·</span> ' + tkDate(x.d);
+    return '<b>' + moneyH(x.amt) + '</b> ' + esc(tkTrim(x.desc));
   });
   box.innerHTML = h;
   TK_DONE = true;
@@ -8241,7 +8278,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-126';
+var APP_VER = '2026.12.29-127';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
