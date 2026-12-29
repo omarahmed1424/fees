@@ -1198,8 +1198,8 @@ function toast(msg, el){
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
-  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],
-  ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
+  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],
+  ['print','الطباعة والتصدير'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
 var SRV_PERMS = [];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
@@ -1475,7 +1475,7 @@ var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'
                   budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
-function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
+function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount') || hasPerm('lastpay'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 /* إعدادات الموقع: نصوص الرأس والعام — بتتخزن على السيرفر وتتحمّل مع الدخول */
 /* ===== أسماء المراحل: مصدر واحد في الكود، مأخوذة حرفيًا من جدول school في قاعدة البيانات =====
    الابتدائية بنين · المتوسطة بنين · الثانوية بنين. لما يبقى في مراحل بنات بطلاب، تتضاف هنا في سطر واحد. */
@@ -4388,7 +4388,7 @@ function recDefaults(){
   if (!REC_FROM_TXT) REC_FROM_TXT = REC_FROM.split('-').reverse().join('/');
   if (!REC_TO_TXT) REC_TO_TXT = REC_TO.split('-').reverse().join('/');
 }
-function setRecMode(m){ REC_MODE = m; REC_MSG = ''; renderPane(); }
+function setRecMode(m){ if (m === 'rng' && !hasPerm('rngcash')) return; REC_MODE = m; REC_MSG = ''; renderPane(); }
 /* المحصّل: حقل mohasel في جدول الطلاب — نص حر، والقائمة تُبنى من القيم الموجودة فعلًا في البيانات */
 function recCollOf(st){
   return st ? String((st.raw && st.raw.mohasel) == null ? '' : st.raw.mohasel).trim() : '';
@@ -5195,11 +5195,12 @@ function recShell(close){
         + '<div class="tab ' + (REC_MODE === 'today' ? 'on' : '') + '" onclick="setRecMode(\'today\')">اليوم</div>'
         + '<div class="tab ' + (REC_MODE === 'range' ? 'on' : '') + '" onclick="setRecMode(\'range\')">مدى تاريخ</div>'
         + '<div class="tab ' + (REC_MODE === 'coll' ? 'on' : '') + '" onclick="setRecMode(\'coll\')">مدى التاريخ مع المحصّل</div>'
-        + '<div class="tab ' + (REC_MODE === 'rng' ? 'on' : '') + '" onclick="setRecMode(\'rng\')">على حسب الاختيار</div>'
+        + (hasPerm('rngcash') ? '<div class="tab ' + (REC_MODE === 'rng' ? 'on' : '') + '" onclick="setRecMode(\'rng\')">على حسب الاختيار</div>' : '')
         + '</div>';
   return close ? (h + '</div>') : h;
 }
 function paneRecent(){
+  if (REC_MODE === 'rng' && !hasPerm('rngcash')) REC_MODE = 'today';
   if (REC_MODE === 'rng') return recShell(true) + paneRangeCash();
   if (!RAW || !RAW.payment || !RAW.payment.rows) return '<div class="empty">لا توجد بيانات بعد.</div>';
   var rp = reader(RAW.payment);
@@ -5501,14 +5502,14 @@ function paneTop(){
   if (TOP_SUB === 's' && !hasPerm('late')) TOP_SUB = hasPerm('guardians') ? 'g' : 'a';
   if (TOP_SUB === 'a' && !hasPerm('amount')) TOP_SUB = hasPerm('late') ? 's' : 'g';
   if ((TOP_SUB === 'z1' || TOP_SUB === 'z2') && !hasPerm('zpay')) TOP_SUB = hasPerm('guardians') ? 'g' : 's';
-  if (TOP_SUB === 'd' && !hasPerm('late') && !hasPerm('guardians')) TOP_SUB = 'a';
+  if (TOP_SUB === 'd' && !hasPerm('lastpay')) TOP_SUB = hasPerm('amount') ? 'a' : (hasPerm('late') ? 's' : 'g');
   var h = '<div class="tabs">';
   if (hasPerm('guardians')) h += '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>';
   if (hasPerm('late')) h += '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>';
   if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z1' ? 'on' : '') + '" onclick="setTopSub(\'z1\')">طلاب لم يسددوا أي رسوم</div>';
   if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z2' ? 'on' : '') + '" onclick="setTopSub(\'z2\')">أولياء أمور لم يسددوا أي رسوم</div>';
   if (hasPerm('amount')) h += '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>';
-  if (hasPerm('late') || hasPerm('guardians')) h += '<div class="tab ' + (TOP_SUB === 'd' ? 'on' : '') + '" onclick="setTopSub(\'d\')">على حسب تاريخ آخر سداد</div>';
+  if (hasPerm('lastpay')) h += '<div class="tab ' + (TOP_SUB === 'd' ? 'on' : '') + '" onclick="setTopSub(\'d\')">على حسب تاريخ آخر سداد</div>';
   h += '</div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
   if (TOP_SUB === 'd') return h + paneTopLastDate();
@@ -7212,7 +7213,8 @@ function openEmp(code){
     }
     if (rows) h += '<div class="card"><div class="fh">' + g.t + '</div>' + rows + '</div>';
   });
-  /* مواقف الموظف: الزرار يظهر للي عنده مواقف بس، واللي مالهوش تظهر رسالة واضحة */
+  /* مواقف الموظف: صلاحية مستقلة، والزرار يظهر للي عنده مواقف بس، واللي مالهوش تظهر رسالة واضحة */
+  if (hasPerm('empmok')){
   var mq = moqRowsFor(e.name);
   h += '<div class="card"><div class="fh">مواقف الموظف</div>';
   if (mq.length){
@@ -7221,6 +7223,7 @@ function openEmp(code){
     h += '<div class="empty">لا توجد مواقف مسجلة.</div>';
   }
   h += '</div>';
+  }
   box.innerHTML = h;
   window.scrollTo(0, 0);
 }
@@ -7274,6 +7277,7 @@ function empByCode(code){
   return e;
 }
 function openMoq(code){
+  if (!hasPerm('empmok')) return;
   var e = empByCode(code), box = document.getElementById('empcard');
   if (!e || !box) return;
   var rows = moqRowsFor(e.name);
@@ -7305,6 +7309,7 @@ function openMoq(code){
 }
 /* PDF بنفس حقول تقرير الأكسس: م، تاريخ الموقف، نوع الموقف، الموقف، ما تم بشأنه، ملاحظات + توقيع وكيل وقائد المدرسة */
 function moqPdf(code){
+  if (!hasPerm('empmok')) return;
   var e = empByCode(code);
   if (!e) return;
   var rows = moqRowsFor(e.name);
@@ -8106,7 +8111,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-105';
+var APP_VER = '2026.12.29-106';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
