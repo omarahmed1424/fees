@@ -5385,7 +5385,10 @@ var RC_FROM = '', RC_TO = '', RC_FROM_TXT = '', RC_TO_TXT = '', RC_MSG = '';
 var RC_STAGE = '';
 var RC_STAGES = STAGE_NAMES;
 function rcStages(){ return RC_STAGE ? [RC_STAGE] : RC_STAGES; }
-function rcStageSet(v){ RC_STAGE = (RC_STAGES.indexOf(v) >= 0) ? v : ''; renderPane(); }
+/* اختيار التقرير: فاضي = كافة الأقسام (الخاصة بالفلتر الحالي) */
+var RC_REPORT = '';
+function rcStageSet(v){ RC_STAGE = (RC_STAGES.indexOf(v) >= 0) ? v : ''; if (RC_REPORT === 'all') RC_REPORT = ''; renderPane(); }
+function rcReportSet(v){ RC_REPORT = v || ''; renderPane(); }
 var RC_STATE_ORDER = ['مرفع', 'منقطع', 'سحب ملفه', 'مستجد'];
 
 function rcPct(){
@@ -5497,7 +5500,7 @@ function rcTbl(head, body, foot){
   h += '</tr></thead><tbody>';
   body.forEach(function(row){
     if (row.sep){ h += '<tr class="sep"><td colspan="' + head.length + '">' + esc(row.sep) + '</td></tr>'; return; }
-    if (row.title){ h += '<tr class="stitle"><td colspan="' + head.length + '" style="text-align:center;font-weight:900;font-size:14px;letter-spacing:.2px;padding:10px 6px;color:#e8eefb;background:rgba(255,255,255,.04);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">' + esc(row.title) + '</td></tr>'; return; }
+    if (row.title){ var tc = row.c || '#e8eefb'; h += '<tr class="stitle"><td colspan="' + head.length + '" style="text-align:center;font-weight:900;font-size:14px;letter-spacing:.2px;padding:10px 6px;color:' + tc + ';background:rgba(255,255,255,.04);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">' + esc(row.title) + '</td></tr>'; return; }
     var rc0 = row.c || rcColor(row.cells[0]);
     var cs = ' style="color:' + rc0 + (row.sum ? ';font-weight:900' : ';font-weight:800') + '"';
     h += '<tr' + (row.sum ? ' class="sum"' : '') + '>';
@@ -5517,8 +5520,30 @@ function rcTbl(head, body, foot){
   h += '</table>';
   return h;
 }
-function rcSection(title, html){
-  return '<div class="card bcard rccard"><div class="btitle">' + esc(title) + '</div>' + html + '</div>';
+/* أقسام اللسان: مصدر واحد للأسماء والترتيب — بيستخدمه العرض والاختيار والطباعة */
+var RC_SECTIONS = [
+  { k: 'cash',   t: 'المحصل النقدي فقط',                                   fn: function(r, p){ return rcSecCash(r, p); } },
+  { k: 'method', t: 'المبالغ المحصلة حسب الطريقة',                          fn: function(r){ return rcSecMethod(r); } },
+  { k: 'banks',  t: 'إجمالي المبالغ المحولة للبنوك',                         fn: function(r){ return rcSecBanks(r); } },
+  { k: 'all',    t: 'ملخص المبالغ المحصلة حسب طريقة السداد لكافة المراحل الدراسية', fn: function(r){ return rcSecMethodAll(r); }, allOnly: true },
+  { k: 'state',  t: 'الرسوم المحصلة حسب الحالة الدراسية',                    fn: function(r){ return rcSecState(r); } }
+];
+/* لون ثابت لكل عنوان قسم */
+var RC_SEC_COLORS = { cash: '#34d399', method: '#60a5fa', banks: '#c084fc', all: '#fbbf24', state: '#f472b6' };
+/* لون ثابت لكل مرحلة — نفس اللون في كل الأقسام */
+var RC_STAGE_COLORS = { 'الابتدائية بنين': '#7dd3fc', 'المتوسطة بنين': '#a3e635', 'الثانوية بنين': '#f0abfc' };
+function rcStageColor(s){ return RC_STAGE_COLORS[s] || rcColor(s); }
+function rcSection(title, html, key){
+  var c = (key && RC_SEC_COLORS[key]) ? RC_SEC_COLORS[key] : rcColor(title);
+  return '<div class="card bcard rccard"><div class="btitle" style="color:' + c + '">' + esc(title) + '</div>' + html + '</div>';
+}
+/* الأقسام المعروضة حسب اختيار التقرير وفلتر المرحلة */
+function rcShownSections(){
+  return RC_SECTIONS.filter(function(sc){
+    if (sc.allOnly && RC_STAGE) return false;
+    if (RC_REPORT && RC_REPORT !== sc.k) return false;
+    return true;
+  });
 }
 function rcStageRows(fn){
   var rows = rcRows(), out = {};
@@ -5546,6 +5571,11 @@ function paneRangeCash(){
      + '<option value="">كافة المراحل</option>'
      + RC_STAGES.map(function(sg){ return '<option value="' + esc(sg) + '"' + (RC_STAGE === sg ? ' selected' : '') + '>المرحلة ' + esc(sg) + '</option>'; }).join('')
      + '</select></label>'
+     + '<label class="dfld" style="flex:1 1 240px;max-width:420px"><span>التقرير</span>'
+     + '<select class="inp rptsel" style="width:100%;margin-top:4px;background:#16233b;color:#e8eefb;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:13px" onchange="rcReportSet(this.value)">'
+     + '<option value="">كافة الأقسام</option>'
+     + RC_SECTIONS.filter(function(sc){ return !(sc.allOnly && RC_STAGE); }).map(function(sc){ return '<option value="' + sc.k + '"' + (RC_REPORT === sc.k ? ' selected' : '') + '>' + esc(sc.t) + '</option>'; }).join('')
+     + '</select></label>'
      + '</div>';
   h += '<div class="dmsg" style="' + (RC_MSG ? '' : 'display:none') + '">' + esc(RC_MSG) + '</div>';
   h += '<div class="bdate"><span>' + esc(rcTxt(RC_FROM) + ' — ' + rcTxt(RC_TO)) + '</span><span>' + rows.length + ' سند</span></div>';
@@ -5556,12 +5586,7 @@ function paneRangeCash(){
     h += rcSection('لا توجد سدادات في الفترة', '<div class="empty">لا توجد سدادات في هذه الفترة.</div>');
     return h;
   }
-  h += rcSection('المحصل النقدي فقط', rcSecCash(rows, pct));
-  h += rcSection('المبالغ المحصلة حسب الطريقة', rcSecMethod(rows));
-  h += rcSection('إجمالي المبالغ المحولة للبنوك', rcSecBanks(rows));
-  /* القسم ده للمجموع الكلي بس: بيظهر في وضع «كافة المراحل» ويختفي لو اتختارت مرحلة */
-  if (!RC_STAGE) h += rcSection('ملخص المبالغ المحصلة حسب طريقة السداد لكافة المراحل الدراسية', rcSecMethodAll(rows));
-  h += rcSection('الرسوم المحصلة حسب الحالة الدراسية', rcSecState(rows));
+  rcShownSections().forEach(function(sc){ h += rcSection(sc.t, sc.fn(rows, pct), sc.k); });
   return h;
 }
 function rcSecCash(rows, pct){
@@ -5571,7 +5596,7 @@ function rcSecCash(rows, pct){
     var dep = Math.round(c * (100 - pct)) / 100;
     var pc = Math.round((c - dep) * 100) / 100;
     tCol += c; tDep += dep; tPct += pc;
-    body.push({ title: s });
+    body.push({ title: s, c: rcStageColor(s) });
     body.push({ cells: ['المودع على حساب المرحلة بالبنك بعد خصم النسبة', dep] });
     body.push({ cells: ['حساب النسبة', pc] });
   });
@@ -5587,7 +5612,7 @@ function rcSecMethod(rows){
     var tm = rcSum(rows, function(r){ return r.stage === s && r.pt === '7'; });
     var tot = tr + nq + ca + tm;
     grand += tot;
-    body.push({ title: s });
+    body.push({ title: s, c: rcStageColor(s) });
     body.push({ cells: ['تحويل', tr] });
     if (tm) body.push({ cells: ['تمارا', tm] });
     body.push({ cells: ['شبكة', nq] });
@@ -5667,7 +5692,7 @@ function rcSecState(rows){
     var stRows = rows.filter(function(r){ return r.stage === s; });
     var total = rcSum(stRows);
     grand += total;
-    body.push({ title: s });
+    body.push({ title: s, c: rcStageColor(s) });
     body.push({ cells: ['إجمالي المرحلة', total], sum: true, c: rcStateColor('إجمالي المرحلة') });
     var groups = [
       { grp: 'prev', label: 'رسوم العام السابق', order: ['مرفع', 'منقطع', 'سحب ملفه'] },
@@ -5697,11 +5722,7 @@ function rcPrint(){
     + '<div class="sub">' + esc(SITE.school || '') + '</div>'
     + '<div class="sub">من ' + esc(rcTxt(RC_FROM)) + ' إلى ' + esc(rcTxt(RC_TO)) + ' — نسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '%</div>'
     + '<div class="sub">المرحلة: ' + esc(RC_STAGE ? ('المرحلة ' + RC_STAGE) : 'كافة المراحل') + '</div>'
-    + '<h3>المحصل النقدي فقط</h3>' + rcSecCash(rows, pct)
-    + '<h3>المبالغ المحصلة حسب الطريقة</h3>' + rcSecMethod(rows)
-    + '<h3>إجمالي المبالغ المحولة للبنوك</h3>' + rcSecBanks(rows)
-    + (RC_STAGE ? '' : ('<h3>ملخص المبالغ المحصلة حسب طريقة السداد لكافة المراحل الدراسية</h3>' + rcSecMethodAll(rows)))
-    + '<h3>الرسوم المحصلة حسب الحالة الدراسية</h3>' + rcSecState(rows);
+    + rcShownSections().map(function(sc){ return '<h3>' + esc(sc.t) + '</h3>' + sc.fn(rows, pct); }).join('');
   var css = 'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;padding:18px;color:#111}'
     + '.hd{font-size:18px;font-weight:900;text-align:center}.sub{font-size:12px;text-align:center;margin-bottom:6px}'
     + 'h3{font-size:14px;margin:16px 0 6px}'
@@ -8343,7 +8364,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-94';
+var APP_VER = '2026.12.29-95';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
