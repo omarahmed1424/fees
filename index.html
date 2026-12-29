@@ -2272,6 +2272,24 @@ function waAnchor(num, text, noCall){
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
 }
 
+/* زر واتساب بتحية بس: للمسارات اللي مش كل طلابها متأخرين (صفحة الصف) */
+function waBtnGreet(o){
+  var n = o.phone || waNumber(o.mobil);
+  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
+  return waAnchor(n, WA_GREET);
+}
+
+function waBtn(o, org){
+  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
+  var n = o.phone || waNumber(o.mobil);
+  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
+  var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
+            'الطالب: ' + o.name + '\n' +
+            'المتبقي عليه: ' + money(o.rest) + ' ريال\n' +
+            'نرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
+  return waAnchor(n, msg);
+}
+
 /* ===== تصدير PDF: نفس التاب زي ما هو + اسم بوابة الحسابات وتاريخ البيانات ===== */
 function tabLabel(){
   if (TAB === 'acad'){
@@ -7778,7 +7796,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-96';
+var APP_VER = '2026.12.29-97';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
