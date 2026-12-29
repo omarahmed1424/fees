@@ -5688,50 +5688,74 @@ function paneTopAmount(){
   return h;
 }
 
-/* ===== «على حسب تاريخ آخر سداد»: المتأخرون اللي آخر سداد لهم قبل التاريخ المحدد (أو لم يسددوا أبدًا) ===== */
-var LD_DATE = '', LD_MODE = 's';
-function ldDefault(){ if (!LD_DATE) LD_DATE = ymdLocal(new Date()); return LD_DATE; }
-function ldSetDate(v){ if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(v || ''))) LD_DATE = v; renderPane(); }
+/* ===== «على حسب تاريخ آخر سداد»: اللي ما سدّدوش خلال الفترة (من/إلى) ===== */
+var LD_FROM = '', LD_TO = '', LD_MODE = 's';
+function ldDefaults(){
+  if (!LD_TO) LD_TO = ymdLocal(new Date());
+  if (!LD_FROM){
+    var t = LD_TO.split('-'), y = Number(t[0]), m = Number(t[1]);
+    LD_FROM = ((m >= 9) ? y : (y - 1)) + '-09-01';
+  }
+}
+function ldSetRange(which, v){
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(v || ''))) return;
+  if (which === 'from') LD_FROM = v; else LD_TO = v;
+  if (LD_FROM > LD_TO){ var t = LD_FROM; LD_FROM = LD_TO; LD_TO = t; }
+  renderPane();
+}
+function ldSetRangeTxt(which, v){
+  var m = String(v || '').replace(/[^0-9]/g, '');
+  if (m.length === 8) ldSetRange(which, m.slice(4) + '-' + m.slice(2, 4) + '-' + m.slice(0, 2));
+  else renderPane();
+}
 function ldSetMode(m){ LD_MODE = (m === 'g') ? 'g' : 's'; renderPane(); }
+function ldTxt(d){ return d ? d.split('-').reverse().join('/') : '—'; }
 function ldStuLast(ser){
   var d = '';
   (M.payBySer[ser] || []).forEach(function(p){ if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(p.date) && p.date.slice(0,10) > d) d = p.date.slice(0,10); });
   return d;
 }
+/* هل عنده أي سداد جوه المدى؟ */
+function ldPaidIn(ser){
+  return (M.payBySer[ser] || []).some(function(p){
+    var d = String(p.date || '').slice(0, 10);
+    return d >= LD_FROM && d <= LD_TO;
+  });
+}
 function ldRowsStu(){
-  var cut = ldDefault();
-  return (M.students || []).filter(function(s){
-    if (!(s.rest > 0.5)) return false;
-    var d = ldStuLast(s.ser);
-    return !d || d <= cut;
-  }).sort(function(a, b){ return b.rest - a.rest; });
+  return (M.students || []).filter(function(s){ return (s.rest > 0.5) && !ldPaidIn(s.ser); })
+    .sort(function(a, b){ return b.rest - a.rest; });
 }
 function ldRowsGua(){
-  var cut = ldDefault();
-  return gtRows().filter(function(r){ return !r.lastD || r.lastD <= cut; })
-    .sort(function(a, b){ return b.tot - a.tot; });
+  return gtRows().filter(function(r){
+    return !(r.students || []).some(function(x){ return ldPaidIn(x.ser); });
+  }).sort(function(a, b){ return b.tot - a.tot; });
 }
-function ldDateTxt(d){ return d ? d.split('-').reverse().join('/') : '—'; }
 function paneTopLastDate(){
-  var cut = ldDefault();
+  ldDefaults();
   var h = '<div class="card"><div class="fh">على حسب تاريخ آخر سداد</div>';
   h += '<div class="tabs" style="margin:0 0 10px">'
      + '<div class="tab ' + (LD_MODE === 'g' ? 'on' : '') + '" onclick="ldSetMode(\'g\')">أولياء أمور</div>'
      + '<div class="tab ' + (LD_MODE === 's' ? 'on' : '') + '" onclick="ldSetMode(\'s\')">طلاب</div>'
      + '</div>';
-  h += '<div class="dbar"><label class="dfld" style="flex:1 1 220px;max-width:280px"><span>التاريخ</span><div class="drow">'
-     + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(ldDateTxt(cut)) + '" onchange="ldSetDateTxt(this.value)">'
-     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(cut) + '" onchange="ldSetDate(this.value)"></label>'
+  h += '<div class="dbar">'
+     + '<label class="dfld" style="flex:1 1 220px;max-width:280px"><span>من تاريخ</span><div class="drow">'
+     + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(ldTxt(LD_FROM)) + '" onchange="ldSetRangeTxt(\'from\', this.value)">'
+     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(LD_FROM) + '" onchange="ldSetRange(\'from\', this.value)"></label>'
+     + '</div></label>'
+     + '<label class="dfld" style="flex:1 1 220px;max-width:280px"><span>إلى تاريخ</span><div class="drow">'
+     + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(ldTxt(LD_TO)) + '" onchange="ldSetRangeTxt(\'to\', this.value)">'
+     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(LD_TO) + '" onchange="ldSetRange(\'to\', this.value)"></label>'
      + '</div></label></div>';
-  h += '<div class="mt" style="font-size:11px;line-height:1.6;margin-top:6px">يعرض المتأخرين اللي آخر سداد لهم في ' + esc(ldDateTxt(cut)) + ' أو قبلها، ومن لم يسدد أي رسوم أصلًا، من الأكبر مبلغًا إلى الأصغر.</div>';
+  h += '<div class="mt" style="font-size:11px;line-height:1.6;margin-top:6px">يعرض المتأخرين اللي ليس لهم أي سداد في الفترة من ' + esc(ldTxt(LD_FROM)) + ' إلى ' + esc(ldTxt(LD_TO)) + '، من الأكبر مبلغًا إلى الأصغر.</div>';
   h += '</div>';
   var list, tot = 0;
   if (LD_MODE === 'g'){
     list = ldRowsGua();
     list.forEach(function(r){ tot += r.tot; });
-    h += '<div class="card"><div class="nums" style="margin:0"><span>' + list.length + ' ' + gdWord(list.length) + ' آخر سداد قبل ' + esc(ldDateTxt(cut)) + '</span>'
+    h += '<div class="card"><div class="nums" style="margin:0"><span>' + list.length + ' ' + gdWord(list.length) + ' بدون سداد في الفترة</span>'
        + '<span>مجموع المتبقي <b class="money">' + moneyH(tot) + '</b></span></div></div>';
-    if (!list.length){ return h + '<div class="res"><div class="mt">لا يوجد ولي أمر متبقٍّ عليه آخر سداده قبل هذا التاريخ.</div></div>'; }
+    if (!list.length){ return h + '<div class="res"><div class="mt">لا يوجد ولي أمر متبقٍّ عليه بدون سداد في هذه الفترة.</div></div>'; }
     h += '<div class="card">';
     list.forEach(function(r, i){
       var ph = gtPhone(r.mob);
@@ -5739,7 +5763,7 @@ function paneTopLastDate(){
       h += '<div class="rn">' + (i + 1) + '</div>';
       h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '—') + '</div>';
       h += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
-      h += '<div class="mt">آخر سداد: ' + (r.lastD ? esc(ldDateTxt(r.lastD)) : 'لا يوجد') + ' · ' + r.late + ' ' + stuWord(r.late) + ' متأخر</div></div>';
+      h += '<div class="mt">آخر سداد: ' + (r.lastD ? esc(ldTxt(r.lastD)) : 'لا يوجد') + ' · ' + r.late + ' ' + stuWord(r.late) + ' متأخر</div></div>';
       h += '<div class="amt money">' + moneyH(r.tot) + '</div>';
       var gNoCall = (r.lateList || []).some(function(x){ return !allowedContact(x); });
       h += waAnchor(waNumber(r.mob), gtMsg(r), gNoCall);
@@ -5749,29 +5773,21 @@ function paneTopLastDate(){
   }
   list = ldRowsStu();
   list.forEach(function(s){ tot += s.rest; });
-  h += '<div class="card"><div class="nums" style="margin:0"><span>' + list.length + ' ' + stuWord(list.length) + ' آخر سداد قبل ' + esc(ldDateTxt(cut)) + '</span>'
+  h += '<div class="card"><div class="nums" style="margin:0"><span>' + list.length + ' ' + stuWord(list.length) + ' بدون سداد في الفترة</span>'
      + '<span>مجموع المتبقي <b class="money">' + moneyH(tot) + '</b></span></div></div>';
-  if (!list.length){ return h + '<div class="res"><div class="mt">لا يوجد طالب متبقٍّ عليه آخر سداده قبل هذا التاريخ.</div></div>'; }
+  if (!list.length){ return h + '<div class="res"><div class="mt">لا يوجد طالب متبقٍّ عليه بدون سداد في هذه الفترة.</div></div>'; }
   h += '<div class="card">';
   list.forEach(function(s, i){
     var d = ldStuLast(s.ser);
     h += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     h += '<div class="rn">' + (i + 1) + '</div>';
     h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
-    h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + ' · آخر سداد: ' + (d ? esc(ldDateTxt(d)) : 'لا يوجد') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
+    h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + ' · آخر سداد: ' + (d ? esc(ldTxt(d)) : 'لا يوجد') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
     h += '<div class="amt money">' + moneyH(s.rest) + '</div>';
     h += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
     h += '</div>';
   });
   return h + '</div>';
-}
-function ldSetDateTxt(v){
-  var m = String(v || '').replace(/[^0-9]/g, '');
-  if (m.length === 8){
-    var d = m.slice(0, 2), mo = m.slice(2, 4), y = m.slice(4);
-    LD_DATE = y + '-' + mo + '-' + d;
-  }
-  renderPane();
 }
 
 /* حالة القيد: القيم المخزّنة هي متخرج / سحب ملف / منقطع (من جدول status) */
@@ -7933,7 +7949,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-100';
+var APP_VER = '2026.12.29-101';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
