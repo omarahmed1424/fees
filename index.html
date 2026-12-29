@@ -52,7 +52,7 @@
   .tk-exp .tk-it{color:#fca5a5}
   .tk-exp .tk-it .hal{color:#fca5a5}
   .tk-exp .tk-it b{color:#fecaca}
-  @keyframes tkMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes tkMove{from{transform:translateX(0)}to{transform:translateX(var(--tkw,-50%))}}
   @media (max-width:560px){ .tk{height:23px} .tk .tk-it{font-size:10.5px;padding:0 10px} .tk .tk-lb{font-size:9.5px;padding:0 7px} }
   @media (prefers-reduced-motion: reduce){
     .tk .tk-in{position:static;animation:none;transform:none}
@@ -3040,7 +3040,7 @@ function tkItems(){
                n: st ? st.name : ('طالب ' + ser) });
     });
     l.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.no - a.no; });
-    out.pay = l.slice(0, 12);
+    out.pay = l.slice(0, 10);
   }
   if (RAW.trans && RAW.trans.rows && RAW.trans.rows.length){
     var i = expIdx(), l2 = [];
@@ -3059,9 +3059,8 @@ function tkItems(){
 function tkRow(kind, label, items, fmt){
   if (!items.length) return '';
   var one = items.map(fmt).join('<span class="tk-sep">•</span>');
-  var dur = Math.max(24, items.length * 6);
   return '<div class="tk tk-' + kind + '"><span class="tk-lb">' + esc(label) + '</span>'
-    + '<div class="tk-vp"><div class="tk-in" style="--tkd:' + dur + 's">'
+    + '<div class="tk-vp"><div class="tk-in">'
     + '<span class="tk-it">' + one + '</span>'
     + '<span class="tk-it tk-dup" aria-hidden="true">' + one + '</span>'
     + '</div></div></div>';
@@ -3078,7 +3077,23 @@ function renderTickers(){
   });
   box.innerHTML = h;
   TK_DONE = true;
+  tkStart();
 }
+/* الحركة بمقاس البكسل الحقيقي لنسخة واحدة — نسبة مئوية بتتلخبط لو العرض اتغير بعد الرسم */
+function tkStart(){
+  var els = document.querySelectorAll('.tk-in');
+  for (var i = 0; i < els.length; i++){
+    (function(el){
+      var one = el.firstElementChild;
+      if (!one) return;
+      var w = one.getBoundingClientRect().width;
+      if (!w) return;
+      el.style.setProperty('--tkw', (-w) + 'px');
+      el.style.animationDuration = Math.max(22, Math.round(w / 62)) + 's';
+    })(els[i]);
+  }
+}
+window.addEventListener('resize', function(){ try { if (TK_DONE) tkStart(); } catch (e) {} });
 function renderDash(){
   if (!M) return;
   if (TAB && !allowedTab(TAB)) TAB = firstAllowedTab();
@@ -8212,7 +8227,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-123';
+var APP_VER = '2026.12.29-124';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
