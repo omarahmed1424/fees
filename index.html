@@ -3122,9 +3122,11 @@ function renderTickers(){
 }
 /* الحركة بـ JS (transform) مش بـ CSS animation: بتشتغل حتى لو المتصفح موقّف الحركة.
    سرعة أهدى لو النظام طالب تقليل الحركة، لكن الحركة نفسها بتفضل شغالة. */
-var TK_RAF = 0, TK_X = [], TK_W = [], TK_SPEED = 62, TK_HOLD = 0, TK_HOLD_MS = 4500;
-/* الضغط على الشريط (لمس أو ماوس) بيوقف الحركة مؤقتًا، وبعد ٤.٥ ثانية بترجع تكمل لوحدها */
-function tkHold(){ try { TK_HOLD = new Date().getTime() + TK_HOLD_MS; } catch (e) {} }
+var TK_RAF = 0, TK_X = [], TK_W = [], TK_SPEED = 62, TK_HOLD = 0, TK_DOWN = false, TK_HOLD_MS = 2000;
+/* الإصبع أو الماوس على الشريط: الحركة واقفة. أول ما يشيله: تكمل بعد ثانيتين.
+   لو ضغط تاني وهو شغال: تقف تاني، وبعد ما يشيل تكمّل من نفس الحساب بعد ثانيتين. */
+function tkDown(){ try { TK_DOWN = true; TK_HOLD = 0; } catch (e) {} }
+function tkUp(){ try { TK_DOWN = false; TK_HOLD = new Date().getTime() + TK_HOLD_MS; } catch (e) {} }
 function tkBindHold(){
   var list = document.querySelectorAll('.tk');
   for (var i = 0; i < list.length; i++){
@@ -3132,13 +3134,18 @@ function tkBindHold(){
     if (el.getAttribute('data-hold') === '1') continue;
     el.setAttribute('data-hold', '1');
     el.style.cursor = 'pointer';
-    var evs = ['touchstart', 'mousedown', 'pointerdown', 'click'];
-    for (var k = 0; k < evs.length; k++){
-      try { el.addEventListener(evs[k], tkHold, { passive: true }); }
-      catch (e) { try { el.addEventListener(evs[k], tkHold, false); } catch (e2) {} }
+    var downs = ['touchstart', 'mousedown', 'pointerdown'], ups = ['touchend', 'touchcancel', 'mouseup', 'pointerup', 'pointercancel', 'mouseleave'];
+    for (var k = 0; k < downs.length; k++){
+      try { el.addEventListener(downs[k], tkDown, { passive: true }); }
+      catch (e) { try { el.addEventListener(downs[k], tkDown, false); } catch (e2) {} }
+    }
+    for (var u = 0; u < ups.length; u++){
+      try { el.addEventListener(ups[u], tkUp, { passive: true }); }
+      catch (e) { try { el.addEventListener(ups[u], tkUp, false); } catch (e2) {} }
     }
   }
 }
+window.addEventListener('blur', function(){ try { if (TK_DOWN) tkUp(); } catch (e) {} });
 function tkStart(){
   var els = document.querySelectorAll('.tk-in');
   TK_X = []; TK_W = [];
@@ -3162,6 +3169,7 @@ function tkStart(){
     var list = document.querySelectorAll('.tk-in');
     for (var j = 0; j < list.length && j < TK_W.length; j++){
       if (!TK_W[j]) continue;
+      if (TK_DOWN) continue;
       if (TK_HOLD && new Date().getTime() < TK_HOLD) continue;
       TK_X[j] += TK_SPEED * dt;
       if (TK_X[j] >= 0) TK_X[j] -= TK_W[j];
@@ -8406,7 +8414,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-135';
+var APP_VER = '2026.12.29-136';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
