@@ -433,6 +433,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .top-row .amt{margin-inline-start:auto;color:var(--red);font-weight:800;font-size:13px;white-space:nowrap}
   .shead{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
   .back{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
+  .back.warnback{background:#facc15;border-color:#facc15;color:#0b1a33;font-weight:800}
+  .sibbtn{background:#dc2626;border:1px solid #dc2626;color:#facc15;font-weight:800;border-radius:10px;padding:8px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}
   .sname{font-size:16px;font-weight:800}
   .smeta{font-size:12px;color:var(--muted)}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
@@ -6100,7 +6102,7 @@ function openGuardianDue(gid){
   var ph = gtPhone(r.mob);
   var list = r.lateList.concat(r.students.filter(function(s){ return !(s.rest > 0.5); }));
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
+  h += '<div class="shead"><button class="back warnback" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname">' + esc(r.name || 'ولي أمر') + '</div>';
   h += '<div class="smeta">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + (r.occ ? ' · وظيفته: ' + esc(r.occ) : '') + '</div></div></div>';
   h += '<div class="chips"><span class="chip">' + r.n + ' ' + stuWord(r.n) + '</span>';
@@ -7658,12 +7660,12 @@ function openStudent(ser){
   var pays = (M.payBySer[ser] || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
   var sum = pays.reduce(function(a,p){ return a + p.amount; }, 0);
   var h = '';
-  h += '<div class="shead"><button class="back" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
+  h += '<div class="shead"><button class="back warnback" onclick="backHome()">' + ICO_BACK + ' رجوع</button>';
   h += '<div><div class="sname' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>';
   h += '<div class="smeta">' + esc(s.school) + ' · ' + esc(s.grade) + (s.klass ? ' · ' + esc(s.klass) : '') + '</div></div></div>';
   /* طلاب ولي الأمر: فوق خالص جنب اسم الطالب. طالب لوحده تحت ولي أمره = مفيش زر */
   var gsib = (s.gno && M && M.guardians && M.guardians[s.gno]) ? M.guardians[s.gno] : [];
-  if (gsib.length > 1) h += '<div class="chips" style="margin:0 0 10px"><button class="iconbtn" onclick="openGuardian(\'' + esc(s.gno) + '\',\'' + esc(ser) + '\')">طلاب مشتركون معه في ولي الأمر (' + gsib.length + ')</button></div>';
+  if (gsib.length > 1) h += '<div class="chips" style="margin:0 0 10px"><button class="sibbtn" onclick="openGuardian(\'' + esc(s.gno) + '\',\'' + esc(ser) + '\')">طلاب مشتركون معه في ولي الأمر (' + gsib.length + ')</button></div>';
   h += '<div class="chips"><span class="chip">كود ' + esc(s.ser) + '</span>';
   if (s.state) h += stChip(s);
   h += govChip(s);
@@ -7931,7 +7933,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-99';
+var APP_VER = '2026.12.29-100';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
