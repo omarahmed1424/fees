@@ -6832,7 +6832,7 @@ function paneSettings(){
   h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #2a3342">'
     + '<div style="font-size:12.5px;font-weight:800;margin-bottom:4px">أرقام إشعارات تليجرام</div>'
     + '<div style="font-size:11.5px;opacity:.75;line-height:1.6;margin-bottom:8px">'
-    + 'كل رقم يضيفه صاحبه إلى البوت أولًا (start/)، ثم يرسل رقم جواله إلى البوت في رسالة، وبعدها اضغط «ربط الأرقام». '
+    + 'كل رقم يضيفه صاحبه إلى البوت أولًا بالأمر ‎/start‎، ثم يرسل رقم جواله إلى البوت في رسالة، وبعدها اضغط «ربط الأرقام». '
     + 'التنبيهات تصل إلى حسابك وإلى كل رقم مفعّل ومربوط، مرة واحدة لكل رقم.</div>'
     + '<div id="tgRcWrap"></div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">'
@@ -6978,7 +6978,7 @@ function tgRcPaint(){
            : (r.on ? ['مفعّل', '#34d399', 'rgba(52,211,153,.12)', 'rgba(52,211,153,.4)']
                    : ['معطّل', '#94a3b8', 'rgba(148,163,184,.12)', 'rgba(148,163,184,.4)']);
     h += '<div style="' + rowCss + '">'
-      + '<span style="font-weight:800;font-size:12.5px" dir="rtl">' + esc(r.ph) + (r.nm ? ' — ' + esc(r.nm) : '') + '</span>'
+      + '<span style="font-weight:800;font-size:12.5px"><span dir="ltr" style="unicode-bidi:isolate">' + esc(r.ph) + '</span>' + (r.nm ? ' — ' + esc(r.nm) : '') + '</span>'
       + '<span style="font-size:11px;font-weight:800;color:' + st[1] + ';background:' + st[2] + ';border:1px solid ' + st[3] + ';border-radius:99px;padding:2px 8px">' + st[0] + '</span>'
       + '<span style="margin-inline-start:auto;display:flex;gap:6px">'
       + '<button class="btn2" style="padding:6px 10px;font-size:12px" onclick="tgRcToggle(\'' + esc(r.id) + '\',' + (r.on ? '0' : '1') + ')">' + (r.on ? 'تعطيل' : 'تفعيل') + '</button>'
@@ -8388,7 +8388,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-132';
+var APP_VER = '2026.12.29-133';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
