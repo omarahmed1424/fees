@@ -3601,7 +3601,7 @@ function renderDash(){
     { g: 'المالية', k: 'budget', t: 'قائمة الموازنة العامة', on: hasPerm('budget') },
     { g: 'المالية', k: 'exp', t: 'حركة المصروفات حسب مكان الصرف', on: hasPerm('budget') },
     { g: 'المالية', k: 'recent', t: 'آخر عمليات سداد الرسوم', on: hasPerm('payments') },
-    { g: 'المالية', k: 'rngcash', t: 'مدى التاريخ مع المحصل', on: hasPerm('payments') },
+    { g: 'المالية', k: 'rngcash', t: 'على حسب الاختيار', on: hasPerm('payments') },
     { g: 'المالية', k: 'rcpt', t: 'بحث برقم السند', on: hasPerm('receipt') },
     { g: 'المالية', k: 'charts', t: 'رسومات بيانية', on: hasPerm('charts') },
     { g: 'الموظفين', k: 'emp', t: 'الموظفين', on: hasPerm('employees') },
@@ -8277,7 +8277,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-83';
+var APP_VER = '2026.12.29-84';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
