@@ -2336,9 +2336,13 @@ function doPdf(lbl){
   lbl = lbl || tabLabel();
   var ph = document.getElementById('printhead');
   if (ph){
-    ph.innerHTML = '<div class="pt">بوابة حسابات ' + esc(lbl) + '</div>' +
-      '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>' +
-      '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>';
+    /* الشعار شمال صفحة الـPDF (قرار المستخدم 29/12/2026) */
+    ph.innerHTML = '<div style="position:relative;padding-inline-start:86px;min-height:70px">'
+      + '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:70px;height:70px;object-fit:contain">'
+      + '<div class="pt">بوابة حسابات ' + esc(lbl) + '</div>'
+      + '<div class="ps">آخر تحديث للبيانات: ' + (M && M.updated ? esc(stamp(M.updated)) : '—') + '</div>'
+      + '<div class="ps">طُبع في: ' + esc(stamp(new Date().toISOString())) + '</div>'
+      + '</div>';
   }
   var t0 = document.title;
   document.title = 'بوابة حسابات الرسوم — ' + lbl;
@@ -5157,10 +5161,13 @@ function rcSecState(rows){
 function rcPrint(){
   var rows = rcRows(), pct = rcPct();
   if (!rows.length){ return; }
-  var body = '<div class="hd">على حسب الاختيار</div>'
+  var body = '<div style="position:relative;padding-inline-start:82px;min-height:66px">'
+    + '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:66px;height:66px;object-fit:contain">'
+    + '<div class="hd">على حسب الاختيار</div>'
     + '<div class="sub">' + esc(SITE.school || '') + '</div>'
     + '<div class="sub">من ' + esc(rcTxt(RC_FROM)) + ' إلى ' + esc(rcTxt(RC_TO)) + ' — نسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '%</div>'
     + '<div class="sub">المرحلة: ' + esc(RC_STAGE ? ('المرحلة ' + RC_STAGE) : 'كافة المراحل') + '</div>'
+    + '</div>'
     + rcShownSections().map(function(sc){ return '<h3>' + esc(sc.t) + '</h3>' + sc.fn(rows, pct); }).join('');
   var css = 'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;padding:18px;color:#111}'
     + '.hd{font-size:18px;font-weight:900;text-align:center}.sub{font-size:12px;text-align:center;margin-bottom:6px}'
@@ -7966,7 +7973,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-103';
+var APP_VER = '2026.12.29-104';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
