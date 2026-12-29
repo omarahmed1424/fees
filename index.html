@@ -5040,7 +5040,7 @@ function rcSecCash(rows, pct){
     body.push({ cells: ['حساب النسبة', pc] });
   });
   tDep = Math.round(tDep * 100) / 100; tPct = Math.round(tPct * 100) / 100;
-  return rcTbl(['المرحلة / البند', 'المبلغ'], body, [{ cells: ['مجموع المودع في البنك', tDep] }, { cells: ['مجموع النسب', tPct] }, { cells: ['جملة المحصل النقدي', tCol] }]);
+  return rcTbl(['المرحلة', 'المبلغ'], body, [{ cells: ['مجموع المودع في البنك', tDep] }, { cells: ['مجموع النسب', tPct] }, { cells: ['جملة المحصل النقدي', tCol] }]);
 }
 function rcSecMethod(rows){
   var body = [], grand = 0;
@@ -7966,7 +7966,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-102';
+var APP_VER = '2026.12.29-103';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
