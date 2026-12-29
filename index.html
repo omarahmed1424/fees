@@ -5376,7 +5376,7 @@ function chCompare(title, rows, skipped){
   return h;
 }
 
-/* ===== لسان «مدى التاريخ نقدي»: خمسة أقسام محسوبة من سدادات الفترة ===== */
+/* ===== لسان «على حسب الاختيار»: خمسة أقسام محسوبة من سدادات الفترة ===== */
 var RC_FROM = '', RC_TO = '', RC_FROM_TXT = '', RC_TO_TXT = '', RC_MSG = '';
 var RC_STAGES = ['الابتدائية', 'المتوسطة', 'الثانوية'];
 var RC_STATE_ORDER = ['مرفع', 'منقطع', 'سحب ملفه', 'مستجد'];
@@ -5517,7 +5517,7 @@ function paneRangeCash(){
   var rows = rcRows();
   var pct = rcPct();
   var h = '<div class="card bcard">';
-  h += '<div class="btitle">مدى التاريخ نقدي</div>';
+  h += '<div class="btitle">على حسب الاختيار</div>';
   h += '<div class="phint">كل الأرقام محسوبة من سدادات الفترة حسب تاريخ السند، ونسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '% من إعدادات الموقع.</div>';
   h += '<div class="dbar">'
      + '<label class="dfld"><span>من تاريخ</span><div class="drow">'
@@ -5636,7 +5636,7 @@ function rcSecState(rows){
 function rcPrint(){
   var rows = rcRows(), pct = rcPct();
   if (!rows.length){ return; }
-  var body = '<div class="hd">مدى التاريخ نقدي</div>'
+  var body = '<div class="hd">على حسب الاختيار</div>'
     + '<div class="sub">' + esc(SITE.school || '') + '</div>'
     + '<div class="sub">من ' + esc(rcTxt(RC_FROM)) + ' إلى ' + esc(rcTxt(RC_TO)) + ' — نسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '%</div>'
     + '<h3>المراحل والمحصل نقدي فقط</h3>' + rcSecCash(rows, pct)
@@ -5657,7 +5657,7 @@ function rcPrint(){
     + '@media print{body{padding:0}}';
   var w = window.open('', '_blank');
   if (!w) return;
-  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>مدى التاريخ نقدي</title><style>' + css + '</style></head><body>' + body + '</body></html>');
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>على حسب الاختيار</title><style>' + css + '</style></head><body>' + body + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch (e) {} }, 350);
 }
@@ -8277,7 +8277,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-84';
+var APP_VER = '2026.12.29-85';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
