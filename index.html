@@ -45,8 +45,8 @@
   .tk .tk-lb{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 9px;font-size:10.5px;font-weight:800;letter-spacing:.2px;border-inline-end:1px solid var(--line);background:rgba(45,212,191,.10);color:#2dd4bf;white-space:nowrap}
   .tk-exp .tk-lb{background:rgba(239,68,68,.12);color:#f87171}
   .tk .tk-vp{position:relative;flex:1 1 auto;height:100%;overflow:hidden}
-  .tk .tk-in{position:absolute;top:0;right:0;height:100%;display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;animation:tkMove var(--tkd,40s) linear infinite}
-  .tk .tk-it{display:inline-flex;align-items:center;gap:5px;padding:0 14px;font-size:11.5px;font-weight:700;color:#dbe6f7;white-space:nowrap}
+  .tk .tk-in{position:absolute;top:0;left:0;height:100%;display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;animation:tkMove var(--tkd,40s) linear infinite;direction:ltr}
+  .tk .tk-it{display:inline-flex;align-items:center;gap:5px;padding:0 14px;font-size:11.5px;font-weight:700;color:#dbe6f7;white-space:nowrap;direction:rtl;unicode-bidi:isolate}
   .tk .tk-it b{font-weight:900;color:#fff}
   .tk .tk-sep{color:#64748b;font-weight:400;padding:0 2px}
   .tk-exp .tk-it{color:#fca5a5}
@@ -8227,7 +8227,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-124';
+var APP_VER = '2026.12.29-125';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
