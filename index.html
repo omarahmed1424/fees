@@ -3122,16 +3122,33 @@ function renderTickers(){
 }
 /* الحركة بـ JS (transform) مش بـ CSS animation: بتشتغل حتى لو المتصفح موقّف الحركة.
    سرعة أهدى لو النظام طالب تقليل الحركة، لكن الحركة نفسها بتفضل شغالة. */
-var TK_RAF = 0, TK_X = [], TK_W = [], TK_SPEED = 62;
+var TK_RAF = 0, TK_X = [], TK_W = [], TK_SPEED = 62, TK_HOLD = 0, TK_HOLD_MS = 4500;
+/* الضغط على الشريط (لمس أو ماوس) بيوقف الحركة مؤقتًا، وبعد ٤.٥ ثانية بترجع تكمل لوحدها */
+function tkHold(){ try { TK_HOLD = new Date().getTime() + TK_HOLD_MS; } catch (e) {} }
+function tkBindHold(){
+  var list = document.querySelectorAll('.tk');
+  for (var i = 0; i < list.length; i++){
+    var el = list[i];
+    if (el.getAttribute('data-hold') === '1') continue;
+    el.setAttribute('data-hold', '1');
+    el.style.cursor = 'pointer';
+    var evs = ['touchstart', 'mousedown', 'pointerdown', 'click'];
+    for (var k = 0; k < evs.length; k++){
+      try { el.addEventListener(evs[k], tkHold, { passive: true }); }
+      catch (e) { try { el.addEventListener(evs[k], tkHold, false); } catch (e2) {} }
+    }
+  }
+}
 function tkStart(){
   var els = document.querySelectorAll('.tk-in');
   TK_X = []; TK_W = [];
   for (var i = 0; i < els.length; i++){
     var el = els[i], one = el.firstElementChild;
-    el.style.transform = 'translateX(0px)';
     TK_W[i] = one ? (one.getBoundingClientRect().width || 0) : 0;
-    TK_X[i] = 0;
+    TK_X[i] = -TK_W[i];
+    el.style.transform = 'translateX(' + Math.round(TK_X[i]) + 'px)';
   }
+  try { tkBindHold(); } catch (e) {}
   var rm = false;
   try { rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
   TK_SPEED = rm ? 26 : 62;
@@ -3145,8 +3162,9 @@ function tkStart(){
     var list = document.querySelectorAll('.tk-in');
     for (var j = 0; j < list.length && j < TK_W.length; j++){
       if (!TK_W[j]) continue;
-      TK_X[j] -= TK_SPEED * dt;
-      if (TK_X[j] <= -TK_W[j]) TK_X[j] += TK_W[j];
+      if (TK_HOLD && new Date().getTime() < TK_HOLD) continue;
+      TK_X[j] += TK_SPEED * dt;
+      if (TK_X[j] >= 0) TK_X[j] -= TK_W[j];
       list[j].style.transform = 'translateX(' + Math.round(TK_X[j]) + 'px)';
     }
     TK_RAF = (window.requestAnimationFrame ? window.requestAnimationFrame(step) : setTimeout(function(){ step(0); }, 40));
@@ -8388,7 +8406,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-134';
+var APP_VER = '2026.12.29-135';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
