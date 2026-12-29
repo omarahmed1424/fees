@@ -5376,7 +5376,11 @@ function chCompare(title, rows, skipped){
 
 /* ===== لسان «على حسب الاختيار»: خمسة أقسام محسوبة من سدادات الفترة ===== */
 var RC_FROM = '', RC_TO = '', RC_FROM_TXT = '', RC_TO_TXT = '', RC_MSG = '';
+/* فلتر المرحلة في لسان «على حسب الاختيار» — فاضي = كافة المراحل */
+var RC_STAGE = '';
 var RC_STAGES = ['الابتدائية', 'المتوسطة', 'الثانوية'];
+function rcStages(){ return RC_STAGE ? [RC_STAGE] : RC_STAGES; }
+function rcStageSet(v){ RC_STAGE = (RC_STAGES.indexOf(v) >= 0) ? v : ''; renderPane(); }
 var RC_STATE_ORDER = ['مرفع', 'منقطع', 'سحب ملفه', 'مستجد'];
 
 function rcPct(){
@@ -5457,6 +5461,8 @@ function rcRows(){
     var st = M.bySer[ser];
     if (!st) return;
     var yc = str(rp(r, 'year_code', 4)).trim();
+    var sg = rcStageFold(stageOf(st.grade));
+    if (RC_STAGE && sg !== RC_STAGE) return;
     out.push({
       d: d,
       amt: num(rp(r, 'amount', 3)),
@@ -5464,7 +5470,7 @@ function rcRows(){
       grp: (yc === '1') ? 'prev' : 'cur',
       pt: str(rp(r, 'pay_type_code', 5)).trim(),
       bk: str(rp(r, 'bank_code', 6)).trim(),
-      stage: rcStageFold(stageOf(st.grade)),
+      stage: sg,
       state: rcStateName(st)
     });
   });
@@ -5526,6 +5532,11 @@ function paneRangeCash(){
      + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(RC_TO_TXT) + '" oninput="rcType(\'to\', this.value)">'
      + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(RC_TO) + '" onchange="rcPick(\'to\', this.value)"></label>'
      + '</div></label>'
+     + '<label class="dfld" style="flex:1 1 220px;max-width:320px"><span>المرحلة</span>'
+     + '<select class="inp rngsel" style="width:100%;margin-top:4px;background:#16233b;color:#e8eefb;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:13px" onchange="rcStageSet(this.value)">'
+     + '<option value="">كافة المراحل</option>'
+     + RC_STAGES.map(function(sg){ return '<option value="' + esc(sg) + '"' + (RC_STAGE === sg ? ' selected' : '') + '>المرحلة ' + esc(sg) + '</option>'; }).join('')
+     + '</select></label>'
      + '</div>';
   h += '<div class="dmsg" style="' + (RC_MSG ? '' : 'display:none') + '">' + esc(RC_MSG) + '</div>';
   h += '<div class="bdate"><span>' + esc(rcTxt(RC_FROM) + ' — ' + rcTxt(RC_TO)) + '</span><span>' + rows.length + ' سند</span></div>';
@@ -5545,7 +5556,7 @@ function paneRangeCash(){
 }
 function rcSecCash(rows, pct){
   var body = [], tCol = 0, tDep = 0, tPct = 0;
-  RC_STAGES.forEach(function(s){
+  rcStages().forEach(function(s){
     var c = rcSum(rows, function(r){ return r.stage === s && r.pt === '1'; });
     var dep = Math.round(c * (100 - pct)) / 100;
     var pc = Math.round((c - dep) * 100) / 100;
@@ -5559,7 +5570,7 @@ function rcSecCash(rows, pct){
 }
 function rcSecMethod(rows){
   var body = [], grand = 0;
-  RC_STAGES.forEach(function(s){
+  rcStages().forEach(function(s){
     var tr = rcSum(rows, function(r){ return r.stage === s && r.pt === '3'; });
     var nq = rcSum(rows, function(r){ return r.stage === s && r.pt === '5'; });
     var ca = rcSum(rows, function(r){ return r.stage === s && r.pt === '1'; });
@@ -5604,7 +5615,7 @@ function rcSecMethodAll(rows){
 }
 function rcSecState(rows){
   var body = [], grand = 0;
-  RC_STAGES.forEach(function(s){
+  rcStages().forEach(function(s){
     var stRows = rows.filter(function(r){ return r.stage === s; });
     var total = rcSum(stRows);
     grand += total;
@@ -5637,6 +5648,7 @@ function rcPrint(){
   var body = '<div class="hd">على حسب الاختيار</div>'
     + '<div class="sub">' + esc(SITE.school || '') + '</div>'
     + '<div class="sub">من ' + esc(rcTxt(RC_FROM)) + ' إلى ' + esc(rcTxt(RC_TO)) + ' — نسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '%</div>'
+    + '<div class="sub">المرحلة: ' + esc(RC_STAGE ? ('المرحلة ' + RC_STAGE) : 'كافة المراحل') + '</div>'
     + '<h3>المحصل النقدي فقط</h3>' + rcSecCash(rows, pct)
     + '<h3>المبالغ المحصلة حسب الطريقة</h3>' + rcSecMethod(rows)
     + '<h3>إجمالي المبالغ المحولة للبنوك</h3>' + rcSecBanks(rows)
@@ -8282,7 +8294,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-87';
+var APP_VER = '2026.12.29-88';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
