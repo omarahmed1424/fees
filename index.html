@@ -6804,7 +6804,7 @@ function reportNoGuardian(){
 function paneSettings(){
   var h = '<div class="pane">';
   h += '<div class="phead">إعدادات الموقع</div>';
-  setTimeout(function(){ try { tgStatus(); } catch (e) {} }, 60);
+  setTimeout(function(){ try { tgStatus(); } catch (e) {} try { tgRcLoad(); } catch (e2) {} }, 60);
   h += '<div class="phint">نصوص رأس الكشوف والتقارير والشاشة الرئيسية؛ يظهر الحفظ فورًا في جميع الكشوف.</div>';
   var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق'],['attmax','أقصى حجم للمرفق (ميجا)'],['cashdep','نسبة الخصم النقدي عند الإيداع (%)']];
   for (var i = 0; i < f.length; i++){
@@ -6829,6 +6829,20 @@ function paneSettings(){
     + '<button class="btn2" onclick="tgTest()">اختبار</button>'
     + '<span id="tgMsg" style="font-size:12.5px"></span></div>'
     + '<div id="tgStat" style="font-size:12px;opacity:.85;margin-top:6px"></div></div>';
+  h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #2a3342">'
+    + '<div style="font-size:12.5px;font-weight:800;margin-bottom:4px">أرقام إشعارات تليجرام</div>'
+    + '<div style="font-size:11.5px;opacity:.75;line-height:1.6;margin-bottom:8px">'
+    + 'كل رقم يضيفه صاحبه إلى البوت أولًا (start/)، ثم يرسل رقم جواله إلى البوت في رسالة، وبعدها اضغط «ربط الأرقام». '
+    + 'التنبيهات تصل إلى حسابك وإلى كل رقم مفعّل ومربوط، مرة واحدة لكل رقم.</div>'
+    + '<div id="tgRcWrap"></div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">'
+    + '<input id="tgRcPh" class="inp" type="tel" dir="ltr" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" style="max-width:150px">'
+    + '<input id="tgRcNm" class="inp" type="text" autocomplete="off" placeholder="اسم الرقم (اختياري)" style="max-width:170px">'
+    + '<button class="btn2" onclick="tgRcAdd()">إضافة رقم</button>'
+    + '<button class="btn2" onclick="tgRcLink()">ربط الأرقام</button>'
+    + '<button class="btn2" onclick="tgRcTest()">تجربة للكل</button>'
+    + '</div>'
+    + '<div id="tgRcMsg" style="font-size:12px;margin-top:6px"></div></div>';
   h += '<div style="margin-top:16px;border:1px dashed #999;border-radius:8px;padding:10px;text-align:center;line-height:1.5">'
     + '<div style="font-weight:900;font-size:16px">' + esc(SITE.school) + '</div>'
     + '<div style="font-size:12px">' + esc(SITE.l1) + '</div><div style="font-size:12px">' + esc(SITE.l2) + '</div></div>';
@@ -6935,6 +6949,91 @@ function tgTest(){
     else if (r && r.error === 'no_token') tgMsg_('احفظ التوكن أولًا.');
     else if (r && r.error === 'need_auth') tgMsg_('تفويض الاتصال بتليجرام غير مكتمل على حساب جوجل صاحب البوابة، ويحتاج تفعيلًا مرة واحدة.');
     else tgMsg_('تعذّر الإرسال: ' + ((r && r.error) || 'خطأ غير معروف'));
+  });
+}
+/* ===== إدارة أرقام إشعارات تليجرام ===== */
+var TGRC = { rows: [] };
+function tgRcMsg_(t){ var e = document.getElementById('tgRcMsg'); if (e) e.textContent = t || ''; }
+function tgRcErr_(r){
+  var e = (r && r.error) || '';
+  if (e === 'perm') return 'الشاشة للمالك فقط.';
+  if (e === 'bad_phone') return 'رقم غير صحيح — اكتبه بالشكل 05xxxxxxxx.';
+  if (e === 'dup') return 'الرقم مضاف بالفعل.';
+  if (e === 'full') return 'الحد الأقصى عشرون رقمًا.';
+  if (e === 'no_token') return 'احفظ توكن البوت أولًا.';
+  if (e === 'need_auth') return 'تفويض الاتصال بتليجرام غير مكتمل على حساب جوجل صاحب البوابة.';
+  return 'تعذّر التنفيذ، أعد المحاولة.';
+}
+function tgRcPaint(){
+  var w = document.getElementById('tgRcWrap');
+  if (!w) return;
+  var rowCss = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid rgba(37,50,77,.5)';
+  var h = '<div style="' + rowCss + '"><span style="font-weight:800;font-size:12.5px">حسابك (المالك)</span>'
+        + '<span style="font-size:11px;font-weight:800;color:#34d399;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);border-radius:99px;padding:2px 8px">مربوط</span></div>';
+  if (!TGRC.rows.length){
+    h += '<div style="font-size:12px;opacity:.7;padding:8px 0">لا توجد أرقام مضافة بعد.</div>';
+  }
+  TGRC.rows.forEach(function(r){
+    var st = !r.linked ? ['بانتظار الربط', '#facc15', 'rgba(250,204,21,.12)', 'rgba(250,204,21,.4)']
+           : (r.on ? ['مفعّل', '#34d399', 'rgba(52,211,153,.12)', 'rgba(52,211,153,.4)']
+                   : ['معطّل', '#94a3b8', 'rgba(148,163,184,.12)', 'rgba(148,163,184,.4)']);
+    h += '<div style="' + rowCss + '">'
+      + '<span style="font-weight:800;font-size:12.5px" dir="rtl">' + esc(r.ph) + (r.nm ? ' — ' + esc(r.nm) : '') + '</span>'
+      + '<span style="font-size:11px;font-weight:800;color:' + st[1] + ';background:' + st[2] + ';border:1px solid ' + st[3] + ';border-radius:99px;padding:2px 8px">' + st[0] + '</span>'
+      + '<span style="margin-inline-start:auto;display:flex;gap:6px">'
+      + '<button class="btn2" style="padding:6px 10px;font-size:12px" onclick="tgRcToggle(\'' + esc(r.id) + '\',' + (r.on ? '0' : '1') + ')">' + (r.on ? 'تعطيل' : 'تفعيل') + '</button>'
+      + '<button class="btn2" style="padding:6px 10px;font-size:12px" onclick="tgRcDel(\'' + esc(r.id) + '\')">حذف</button>'
+      + '</span></div>';
+  });
+  w.innerHTML = h;
+}
+function tgRcApply(r){
+  if (r && r.ok && r.rows){ TGRC.rows = r.rows; tgRcPaint(); return true; }
+  return false;
+}
+function tgRcLoad(){
+  apiCall('&api=tgrcpts&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok){ TGRC.rows = r.rows || []; tgRcPaint(); }
+  });
+}
+function tgRcAdd(){
+  var ph = document.getElementById('tgRcPh'), nm = document.getElementById('tgRcNm');
+  var v = ph ? String(ph.value || '').trim() : '';
+  if (!v){ tgRcMsg_('اكتب رقم الجوال أولًا.'); return; }
+  tgRcMsg_('جارٍ الإضافة…');
+  apiCall('&api=tgrcptadd&t=' + encodeURIComponent(TOK) + '&ph=' + encodeURIComponent(v) + '&nm=' + encodeURIComponent(nm ? nm.value : ''), function(r){
+    if (tgRcApply(r)){ if (ph) ph.value = ''; if (nm) nm.value = ''; tgRcMsg_('تمت الإضافة — اطلب من صاحب الرقم يبعت رقمه للبوت ثم اضغط «ربط الأرقام».'); }
+    else tgRcMsg_(tgRcErr_(r));
+  });
+}
+function tgRcToggle(id, on){
+  tgRcMsg_('جارٍ التحديث…');
+  apiCall('&api=tgrcptset&t=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(id) + '&on=' + encodeURIComponent(on), function(r){
+    if (tgRcApply(r)) tgRcMsg_(on === '1' ? 'تم تفعيل الرقم.' : 'تم تعطيل الرقم — مش هيوصله تنبيه.');
+    else tgRcMsg_(tgRcErr_(r));
+  });
+}
+function tgRcDel(id){
+  tgRcMsg_('جارٍ الحذف…');
+  apiCall('&api=tgrcptdel&t=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(id), function(r){
+    if (tgRcApply(r)) tgRcMsg_('تم حذف الرقم.');
+    else tgRcMsg_(tgRcErr_(r));
+  });
+}
+function tgRcLink(){
+  tgRcMsg_('جارٍ الربط…');
+  apiCall('&api=tgrcptlink&t=' + encodeURIComponent(TOK), function(r){
+    if (tgRcApply(r)){
+      var b = (r && r.bound) || [];
+      tgRcMsg_(b.length ? ('تم ربط: ' + b.join(' · ')) : 'لا توجد أرقام جديدة — اتأكد إن صاحب الرقم بعت رقمه للبوت.');
+    } else tgRcMsg_(tgRcErr_(r));
+  });
+}
+function tgRcTest(){
+  tgRcMsg_('جارٍ الإرسال…');
+  apiCall('&api=tgrcpttest&t=' + encodeURIComponent(TOK), function(r){
+    if (r && r.ok){ tgRcMsg_('تم إرسال رسالة تجريبية إلى ' + r.sent + ' من ' + r.total + ' — شوف تليجرام.'); }
+    else tgRcMsg_(tgRcErr_(r));
   });
 }
 /* عدّ عربي صحيح: حركة واحدة / حركتان / 3 حركات / 11 حركة */
@@ -8287,7 +8386,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-130';
+var APP_VER = '2026.12.29-131';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
