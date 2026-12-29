@@ -7314,7 +7314,7 @@ function openMoq(code){
   box.innerHTML = h;
   window.scrollTo(0, 0);
 }
-/* PDF بنفس حقول تقرير الأكسس: م، تاريخ الموقف، نوع الموقف، الموقف، ما تم بشأنه، ملاحظات + توقيع وكيل وقائد المدرسة */
+/* PDF بنفس حقول تقرير الأكسس: م، تاريخ الموقف، نوع الموقف، الموقف، ما تم بشأنه، ملاحظات + توقيع وكيل ومدير المدرسة */
 function moqPdf(code){
   if (!hasPerm('empmok')) return;
   var e = empByCode(code);
@@ -7323,8 +7323,8 @@ function moqPdf(code){
   if (!rows.length){ toast('لا توجد مواقف مسجلة'); return; }
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
-  var th = 'background:#ffef9e;border:1px solid #b3a24a;padding:5px 4px;font-size:11px;font-weight:700;text-align:center';
-  var td = 'border:1px solid #9a9a9a;padding:4px 5px;font-size:11px;vertical-align:middle';
+  var th = 'background:#ffef9e;border:1px solid #b3a24a;padding:5px 4px;font-size:11px;font-weight:700;text-align:center;word-wrap:break-word;overflow-wrap:anywhere';
+  var td = 'border:1px solid #9a9a9a;padding:4px 5px;font-size:11px;vertical-align:middle;line-height:1.45;word-wrap:break-word;overflow-wrap:anywhere';
   var h = '<div style="position:relative;padding-bottom:8px">'
     + '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:76px;height:76px;object-fit:contain">'
     + '<div style="padding-left:88px;text-align:right;line-height:1.55">'
@@ -7352,15 +7352,16 @@ function moqPdf(code){
       + '<td style="' + td + '">' + esc(o.rem) + '</td></tr>';
   });
   h += '</tbody></table>';
-  h += '<div style="display:flex;gap:24px;margin-top:22px;font-size:12px">'
+  h += '<div class="sig" style="display:flex;gap:24px;margin-top:18px;font-size:12px">'
     + '<div style="flex:1;text-align:center"><div style="display:inline-block;background:#ffef9e;border:1px solid #b3a24a;padding:3px 14px;font-weight:700">وكيل المدرسة</div>'
     + '<div style="border-bottom:1px dotted #555;margin:26px 10px 0"></div></div>'
-    + '<div style="flex:1;text-align:center"><div style="display:inline-block;background:#ffef9e;border:1px solid #b3a24a;padding:3px 14px;font-weight:700">قائد المدرسة</div>'
+    + '<div style="flex:1;text-align:center"><div style="display:inline-block;background:#ffef9e;border:1px solid #b3a24a;padding:3px 14px;font-weight:700">مدير المدرسة</div>'
     + '<div style="border-bottom:1px dotted #555;margin:26px 10px 0"></div></div>'
     + '</div>';
   var css = 'html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
-    + 'body{padding:8mm 7mm} table{width:100%;border-collapse:collapse;table-layout:fixed}'
-    + '@page{size:A4 portrait;margin:8mm} thead{display:table-header-group} tr{page-break-inside:avoid}';
+    + 'body{padding:0} table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0}'
+    + '@page{size:A4 portrait;margin:10mm 9mm} thead{display:table-header-group} tr{page-break-inside:avoid}'
+    + '.sig{page-break-inside:avoid;break-inside:avoid} body>*:last-child{margin-bottom:0}';
   w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>قائمة بمواقف الموظف · ' + esc(e.name) + '</title><style>' + css + '</style></head><body>' + h + '</body></html>');
   w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(err){} }, 600);
@@ -8118,7 +8119,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-109';
+var APP_VER = '2026.12.29-110';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
