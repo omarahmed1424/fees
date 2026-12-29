@@ -7943,6 +7943,9 @@ function openClass(school, grade){
 function goHome(){
   var st = document.getElementById('student');
   if (st) st.classList.add('hidden');
+  /* زرار الرئيسية يرجّع من أي مكان: صفحة طالب أو موظف أو الحساب */
+  var ec = document.getElementById('empcard'); if (ec) ec.classList.add('hidden');
+  var ac2 = document.getElementById('acc'); if (ac2) ac2.classList.add('hidden');
   document.getElementById('home').classList.remove('hidden');
   var r = document.getElementById('results'); if (r) r.innerHTML = '';
   var q = document.getElementById('q'); if (q) q.value = '';
@@ -8119,7 +8122,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-111';
+var APP_VER = '2026.12.29-112';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
