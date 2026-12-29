@@ -26,7 +26,7 @@
   .herohome{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 14px}
   .herohome .hero-logo{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 2px #c9a227,0 6px 24px rgba(201,162,39,.18)}
   .herohome .hero-name{width:min(320px,78vw);display:block;line-height:0}
-  .herohome .hero-name svg.goldname{width:100%;height:auto;display:block}
+  .herohome .hero-name svg{width:100% !important;height:auto !important;max-width:100%;display:block}
   @media (max-width:560px){ .homebtn{width:38px;height:38px;padding:0} .homeic{width:17px;height:17px} .herohome{gap:8px;margin:2px 0 10px} .herohome .hero-logo{width:84px;height:84px} .herohome .hero-name{width:min(260px,74vw)} }
   .hd h1{font-size:13px;margin:0;font-weight:700;line-height:1.25;white-space:normal;color:var(--gold)}
   .hd .sub{font-size:11px;color:var(--muted);margin-top:-2px}
@@ -8133,7 +8133,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-118';
+var APP_VER = '2026.12.29-119';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
