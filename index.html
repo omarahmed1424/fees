@@ -344,6 +344,14 @@
   .rct tr.sum td{font-weight:800;background:rgba(250,204,21,.08)}
   .rct tr.sep td{background:rgba(255,255,255,.04);font-weight:800;font-size:12px}
   .rct tfoot td{font-weight:900;background:rgba(34,197,94,.10)}
+  /* على الموبايل: الجدول بيتقسم عمودين ثابتين — العنوان بيلف على أكتر من سطر
+     والرقم بيفضل جوه الشاشة، بدل ما الجدول يخرج بره الكارت والرقم يتقص */
+  @media (max-width:560px){
+    .rct{table-layout:fixed;width:100%}
+    .rct th,.rct td{padding:6px 5px;font-size:11px}
+    .rct th:first-child,.rct td:first-child{width:56%;white-space:normal;word-wrap:break-word;word-break:break-word}
+    .rct td.num,.rct th.num{width:44%;font-size:11px}
+  }
   .rccard .btitle{margin-bottom:8px}
   .rnarrow{display:none}
   .rp{padding:9px 12px;border-top:1px solid rgba(37,50,77,.6)}
@@ -8279,7 +8287,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-129';
+var APP_VER = '2026.12.29-130';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
