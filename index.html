@@ -260,51 +260,17 @@
     background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;cursor:pointer}
   .dcal input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;margin:0;padding:0}
   .dmsg{font-size:11px;color:#facc15;margin:0 2px 8px;line-height:1.6}
-  .wqtop{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:11.5px;color:var(--muted)}
-  #wq{position:fixed;inset:0;z-index:70;background:rgba(6,11,20,.97);overflow:auto;padding:14px 12px 90px}
-  #wq .wqcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
-  #wq .wqhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:14px}
-  #wq .wqwarn{font-size:11.5px;line-height:1.7;color:#facc15;margin:6px 0}
-  #wq .wqcount{font-size:12px;color:var(--muted);margin-top:6px}
-  #wq .wqcount b{color:var(--ink)}
-  #wq .wqsub{font-size:11.5px;color:var(--muted);line-height:1.7;margin:2px 0 8px}
-  #wq .wqrow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
-  #wq .wqrow:first-child{border-top:0}
-  #wq .wqrow.cur{background:rgba(45,212,191,.10);border-radius:10px}
-  #wq .wqrn{width:22px;flex:none;text-align:center;font-size:11px;color:var(--muted)}
-  #wq .wqdel{flex:none;background:transparent;border:1px solid var(--line);color:var(--muted);
     border-radius:10px;padding:6px 10px;font-family:inherit;font-size:11.5px}
-  #wq .wqbar2{position:fixed;inset-inline:12px;bottom:14px;background:var(--card);border:1px solid var(--line);
     border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-  #wq .wqgo{width:100%;padding:13px;border-radius:12px;border:0;background:#2dd4bf;color:#08211d;
     font-family:inherit;font-weight:700;font-size:14px}
-  #wq .wqgo[disabled]{background:#243250;color:#8fa3c4}
-  #wq .wqstop{width:100%;margin-top:2px;padding:11px;border-radius:12px;border:1px solid #b91c1c;
     background:transparent;color:#fca5a5;font-family:inherit;font-weight:700;font-size:13px}
-  #wq .wqnote{font-size:11px;line-height:1.7;color:var(--muted);margin-top:6px}
-  #wq .wqnew{background:transparent;border:0;color:#2dd4bf;font-family:inherit;font-size:11.5px;
     text-decoration:underline;padding:4px 0}
-  #wq .wqtool{margin:10px 0 2px}
-  #wq .wqlab{font-size:11.5px;color:var(--muted);margin-bottom:6px}
-  #wq .wqline{display:flex;align-items:center;gap:8px}
-  #wq .wqin{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
     background:rgba(255,255,255,.04);color:var(--ink);font-family:inherit;font-size:13px}
-  #wq .wqin:focus{outline:none;border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
-  #wq .wqbtn{flex:none;padding:10px 14px;border-radius:12px;border:1px solid #2f6fd0;
     background:transparent;color:#9cc4ff;font-family:inherit;font-size:12.5px;font-weight:700}
-  #wq .wqconf{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px solid #a16207;
     background:rgba(161,98,7,.12);font-size:12px;line-height:1.8;color:#fde68a}
-  #wq .wqok{flex:1;padding:11px;border-radius:12px;border:0;background:#b91c1c;color:#fff;
     font-family:inherit;font-weight:700;font-size:13px}
-  #wq .wqno{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:transparent;
     color:var(--muted);font-family:inherit;font-weight:700;font-size:13px}
-  #wq .wqchk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);margin:12px 0 2px}
-  #wq .wqbasis{display:flex;align-items:center;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
-  #wq .wqlab2{font-size:11.5px;color:var(--muted)}
-  #wq .wqb{font-size:11.5px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);
     color:var(--muted);cursor:pointer;background:transparent;font-family:inherit}
-  #wq .wqb.on{border-color:#2f6fd0;color:#9dc1f5;background:rgba(47,111,208,.16);font-weight:700}
-  #wq .wqchk input{width:18px;height:18px;accent-color:#2dd4bf;margin:0}
   .wa.off{opacity:.45;filter:grayscale(1);cursor:not-allowed}
   #acc{position:fixed;inset:0;z-index:60;background:rgba(4,8,16,.82);overflow:auto;padding:14px 12px 90px}
   #acc.hidden{display:none}
@@ -812,7 +778,6 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   <div id="home"><div id="dash" class="load">جارٍ التحميل…</div></div>
   <div id="student" class="hidden"></div>
   <div id="empcard" class="hidden"></div>
-  <div id="wq" class="hidden"></div>
   <div id="acc" class="hidden"></div>
   <div class="lb" id="lb" onclick="closeLb()">
     <img id="lbimg" alt="" onclick="lbNext(event)">
@@ -1231,7 +1196,7 @@ function toast(msg, el){
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
-  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['queue','الطابور الآمن'],
+  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
 var SRV_PERMS = [];
@@ -1502,7 +1467,6 @@ function hasPerm(k){
   /* حساب المالك (صلاحية users) عنده كل الصلاحيات — وأي صلاحية جديدة تبقى شغالة عنده فورًا */
   if (PERMS.indexOf('all') >= 0 || PERMS.indexOf('users') >= 0) return true;
   if (PERMS.indexOf(k) >= 0) return true;
-  if (k === 'late' && PERMS.indexOf('queue') >= 0) return true;
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
@@ -1550,7 +1514,7 @@ function loadSiteSettings(cb){
   });
 }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','queue','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
+  var ks = ['dash','stages','late','guardians','amount','payments','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
@@ -2304,555 +2268,8 @@ function waHref(num, text){
 function waAnchor(num, text, noCall){
   if (noCall) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
   if (!num) return '';
-  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation(); return wqAllow();">' +
+  return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation();">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
-}
-
-/* ===== طابور آمن للإرسال: 30 رسالة في اليوم على 3 دفعات =====
-   10 رسائل كل دفعة · فاصل 75 ثانية · وقفة 30 دقيقة بين الدفعات · إيقاف ومتابعة · نافذة واحدة فقط ===== */
-var WQ_CAP = 30, WQ_BATCH = 10, WQ_BATCHES = 3, WQ_GAP = 75, WQ_PAUSE = 1800;
-var WQ_KEY = 'fees_wa_sent_v2', WQ_QKEY = 'fees_wa_queue_v1', WQ_LKEY = 'fees_wa_lock_v1';
-var WQ_TAB = 't' + Math.random().toString(36).slice(2, 10);
-var WQ = { list: [], i: 0, until: 0, timer: null, started: false, stopped: false, resumed: false };
-/* أساس بناء الطابور: s = رسالة لكل طالب، g = رسالة واحدة لكل ولي أمر */
-var WQ_BKEY = 'fees_wa_basis_v1';
-var WQ_BASIS = (function(){ try { return (localStorage.getItem(WQ_BKEY) === 'g') ? 'g' : 's'; } catch(e){ return 's'; } })();
-
-function wqToday(){ return ymdLocal(new Date()); }
-function wqState(){
-  var o = null;
-  try { o = JSON.parse(localStorage.getItem(WQ_KEY) || 'null'); } catch(e){}
-  if (!o || o.date !== wqToday()) o = { date: wqToday(), n: 0, pauseUntil: 0 };
-  if (typeof o.n !== 'number' || o.n < 0) o.n = 0;
-  if (typeof o.pauseUntil !== 'number') o.pauseUntil = 0;
-  return o;
-}
-function wqSave(o){ try { localStorage.setItem(WQ_KEY, JSON.stringify(o)); } catch(e){} }
-function wqSent(){ return wqState().n; }
-function wqLeft(){ return Math.max(0, WQ_CAP - wqSent()); }
-function wqBatch(){ return Math.min(WQ_BATCHES, Math.floor(wqSent() / WQ_BATCH) + 1); }
-function wqPauseLeft(){
-  var o = wqState();
-  return o.pauseUntil ? Math.max(0, Math.ceil((o.pauseUntil - Date.now()) / 1000)) : 0;
-}
-function wqIsPause(){ return wqPauseLeft() > 0; }
-function wqClock(sec){
-  var m = Math.floor(sec / 60), t = sec % 60;
-  return m + ':' + (t < 10 ? '0' : '') + t;
-}
-/* ===== قفل النافذة الواحدة: نبضة كل ثانيتين، والقفل ينتهي لو صاحب النافذة سكت 9 ثوانٍ ===== */
-function wqLockGet(){ try { return JSON.parse(localStorage.getItem(WQ_LKEY) || 'null'); } catch(e){ return null; } }
-function wqLockMine(){ var l = wqLockGet(); return !!(l && l.id === WQ_TAB); }
-function wqLockFresh(){ var l = wqLockGet(); return !!(l && l.id !== WQ_TAB && (Date.now() - (l.ts || 0) < 9000)); }
-function wqLockClaim(){
-  var l = wqLockGet();
-  if (!l || l.id === WQ_TAB || (Date.now() - (l.ts || 0) >= 9000)){
-    try { localStorage.setItem(WQ_LKEY, JSON.stringify({ id: WQ_TAB, ts: Date.now() })); } catch(e){}
-    return true;
-  }
-  return false;
-}
-function wqLockBeat(){
-  if (wqLockMine()){ try { localStorage.setItem(WQ_LKEY, JSON.stringify({ id: WQ_TAB, ts: Date.now() })); } catch(e){} }
-}
-function wqLockFree(){
-  if (wqLockMine()){ try { localStorage.removeItem(WQ_LKEY); } catch(e){} }
-}
-setInterval(wqLockBeat, 2000);
-window.addEventListener('beforeunload', wqLockFree);
-window.addEventListener('pagehide', wqLockFree);
-
-/* ===== حفظ الطابور نفسه: يرجع من نفس المكان بعد الإيقاف أو إغلاق الصفحة ===== */
-function wqSaveQueue(){
-  if (!WQ.list.length) return;
-  try { localStorage.setItem(WQ_QKEY, JSON.stringify({ date: wqToday(), list: WQ.list, i: WQ.i, started: WQ.started, basis: WQ_BASIS })); } catch(e){}
-}
-function wqLoadQueue(){
-  try {
-    var o = JSON.parse(localStorage.getItem(WQ_QKEY) || 'null');
-    if (o && o.date === wqToday() && o.list && o.list.length && o.i < o.list.length) return o;
-  } catch(e){}
-  return null;
-}
-function wqDropQueue(){ try { localStorage.removeItem(WQ_QKEY); } catch(e){} }
-
-/* كل إرسال — فردي أو من الطابور — بيتحسب من الـ30 وبيتقفل وقت الوقفة */
-function wqTake(){
-  var o = wqState();
-  if (o.n >= WQ_CAP) return { ok: false, msg: 'وصلت للحد اليومي — نكمل غدًا.' };
-  var pl = o.pauseUntil ? Math.max(0, Math.ceil((o.pauseUntil - Date.now()) / 1000)) : 0;
-  if (pl > 0) return { ok: false, msg: 'الإرسال متوقف الآن بين الدفعات — يبدأ بعد ' + wqClock(pl) + ' دقيقة.' };
-  o.n++;
-  if (o.n % WQ_BATCH === 0 && o.n < WQ_CAP) o.pauseUntil = Date.now() + WQ_PAUSE * 1000;
-  wqSave(o);
-  return { ok: true };
-}
-function wqAllow(){
-  var r = wqTake();
-  if (!r.ok){ toast(r.msg); return false; }
-  wqRefreshTop();
-  return true;
-}
-function wqStuMsg(o){
-  return 'السلام عليكم ورحمة الله\nمدارس أجيال الخفجي الأهلية\nالطالب: ' + o.name + '\n' +
-         'المتبقي عليه: ' + money(o.rest) + ' ريال\nنرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
-}
-/* تاريخ آخر سداد للطالب من السندات — للفلتر الجماعي في الطابور */
-function wqLastPay(ser){
-  var last = '';
-  ((M && M.payBySer && M.payBySer[ser]) || []).forEach(function(p){
-    var d = String(p.date || '').slice(0, 10);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > last) last = d;
-  });
-  return last;
-}
-function wqSetBasis(b){
-  b = (b === 'g') ? 'g' : 's';
-  if (WQ_BASIS === b) return;
-  WQ_BASIS = b;
-  try { localStorage.setItem(WQ_BKEY, b); } catch(e){}
-  if (WQ.started && !WQ.stopped && WQ.i < WQ.list.length){
-    toast('الطابور بدأ فعلاً — الأساس الجديد يُطبَّق على الطابور القادم.');
-    wqSaveQueue();
-    return;
-  }
-  WQ.list = wqEntries(); WQ.i = 0; WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
-  if (!WQ.list.length){ toast('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); WQ.list = []; }
-  wqSaveQueue(); renderQueue(); wqRefreshTop();
-}
-/* رسالة واحدة لكل ولي أمر: أسماء أبنائه المتأخرين + الإجمالي (نفس نبرة رسالة أولياء الأمور) */
-function wqGuardianEntries(){
-  var out = [], groups = {}, order = [];
-  (M.students || []).forEach(function(s){
-    if (!(s.rest > 0.5)) return;
-    var k = s.gno ? s.gno : ('s:' + s.ser);
-    if (!groups[k]){ groups[k] = []; order.push(k); }
-    groups[k].push(s);
-  });
-  order.forEach(function(k){
-    var arr = groups[k];
-    /* القفل على المستويين: لو أي ابن غير مسموح بالاتصال (أو ولي الأمر) → الصف كله مستثنى */
-    if (arr.some(blockedCall)) return;
-    var late = arr.filter(function(s){ return s.rest > 0.5; })
-                  .sort(function(a, b){ return b.rest - a.rest; });
-    if (!late.length) return;
-    var tot = 0; late.forEach(function(s){ tot += s.rest; });
-    var gname = '', mob = '';
-    for (var i = 0; i < arr.length; i++){
-      if (!gname) gname = str(arr[i].raw['father_name']);
-      if (!mob) mob = str(arr[i].raw['mobil']);
-    }
-    var n = waNumber(mob);
-    if (!n){
-      /* ولي أمر بلا رقم: نرجع لرسالة لكل طالب عنده رقم */
-      late.forEach(function(s){
-        var sn = s.phone || waNumber(s.mobil);
-        if (!sn) return;
-        out.push({ k: s.ser, name: s.name, phone: sn, amt: s.rest, last: wqLastPay(s.ser), msg: wqStuMsg(s) });
-      });
-      return;
-    }
-    var lastD = '';
-    late.forEach(function(s){
-      (M.payBySer && M.payBySer[s.ser] || []).forEach(function(pay){
-        var d = String(pay.date || '').slice(0, 10);
-        if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d) && d > lastD) lastD = d;
-      });
-    });
-    out.push({ k: k, name: gname || 'ولي أمر', phone: n, amt: tot, kids: late.length,
-               last: lastD, msg: gtMsg({ name: gname || 'ولي أمر', lateList: late, tot: tot }) });
-  });
-  out.sort(function(a, b){ return b.amt - a.amt; });
-  return out;
-}
-function wqEntries(){
-  var out = [];
-  if (WQ_BASIS === 'g') return wqGuardianEntries();
-  if (TOP_SUB === 'g'){
-    gtRows().forEach(function(r){
-      var kids = (M.students || []).filter(function(s){ return s.gno === r.gno; });
-      if (kids.length && !kids.some(allowedContact)) return;   /* كل طلابه غير مسموح بالاتصال */
-      var n = waNumber(r.mob);
-      if (n) out.push({ k: r.gno, name: r.name || 'ولي أمر', phone: n, amt: r.tot,
-                        last: String(r.lastD || '').slice(0, 10), msg: gtMsg(r) });
-    });
-  } else {
-    var list = (TOP_SUB === 'a') ? amtRows()
-      : (M.students || []).filter(function(s){ return s.rest > 0.5; })
-          .sort(function(a, b){ return b.rest - a.rest; });
-    list.forEach(function(s){
-      if (blockedCall(s)) return;            /* غير المسموح بالاتصال به (أو ولي أمره): مستثنى دائمًا */
-      var n = s.phone || waNumber(s.mobil);
-      if (n) out.push({ k: s.ser, name: s.name, phone: n, amt: s.rest,
-                        last: wqLastPay(s.ser), msg: wqStuMsg(s) });
-    });
-  }
-  return out;
-}
-function openQueue(){
-  if (!hasPerm('queue')) return;
-  var active = WQ.list.length && WQ.started && !WQ.stopped && WQ.i < WQ.list.length;
-  if (!active){
-    var sv = wqLoadQueue();
-    if (sv){
-      WQ.list = sv.list; WQ.i = sv.i || 0; WQ.started = !!sv.started;
-      if (sv.basis === 'g' || sv.basis === 's') WQ_BASIS = sv.basis;
-      WQ.stopped = true; WQ.resumed = true;
-      /* طابور محفوظ من نسخة قديمة: نكمّل تاريخ آخر سداد لو ناقص */
-      WQ.list.forEach(function(e){ if (e.last === undefined) e.last = wqLastPay(e.k); });
-    } else {
-      WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
-      WQ.stopped = false; WQ.resumed = false;
-      if (!WQ.list.length){ toast('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); return; }
-    }
-  }
-  WQ.until = 0;
-  renderQueue();
-  document.getElementById('wq').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-  wqTimerOn();
-}
-function closeQueue(){
-  if (WQ.timer){ clearInterval(WQ.timer); WQ.timer = null; }
-  document.getElementById('wq').classList.add('hidden');
-  document.body.style.overflow = '';
-  renderPane();
-}
-/* إيقاف فوري: يوقف العد التنازلي والدوران، ويحفظ الباقي، ويحرّر القفل */
-function wqStop(){
-  if (WQ.timer){ clearInterval(WQ.timer); WQ.timer = null; }
-  WQ.until = 0;
-  WQ.stopped = true;
-  wqSaveQueue();
-  wqLockFree();
-  renderQueue();
-  renderPane();
-}
-function wqResume(){
-  if (wqLockFresh()){ toast('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
-  if (!wqLockClaim()){ toast('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.'); return; }
-  WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
-  renderQueue();
-  wqTimerOn();
-}
-function wqNewQueue(){
-  wqDropQueue();
-  WQ.list = wqEntries(); WQ.i = 0; WQ.started = false;
-  WQ.stopped = false; WQ.resumed = false; WQ.until = 0;
-  if (!WQ.list.length){ toast('لا يوجد من لديه رقم واتساب في القائمة الحالية.'); renderQueue(); return; }
-  renderQueue();
-}
-function wqRemove(k){
-  WQ.list = WQ.list.filter(function(e){ return e.k !== k; });
-  if (WQ.i > WQ.list.length) WQ.i = WQ.list.length;
-  wqSaveQueue();
-  renderQueue();
-}
-function wqWait(){ return Math.max(0, Math.ceil((WQ.until - Date.now()) / 1000)); }
-function wqTimerOn(){
-  if (WQ.timer) clearInterval(WQ.timer);
-  WQ.timer = setInterval(wqTick, 1000);
-}
-function wqTick(){ wqPaint(); wqRefreshTop(); }
-function wqOpenCurrent(){
-  if (WQ.i >= WQ.list.length) return;
-  if (!wqLockClaim()){
-    toast('الطابور يعمل على نافذة أخرى — أوقفه من هناك ثم أعد المحاولة.');
-    renderQueue(); return;
-  }
-  var r = wqTake();
-  if (!r.ok){ toast(r.msg); renderQueue(); return; }
-  var e = WQ.list[WQ.i];
-  try { window.open(waHref(e.phone, e.msg), '_blank'); } catch(err){}
-  WQ.i++;
-  WQ.started = true;
-  WQ.until = Date.now() + WQ_GAP * 1000;
-  if (WQ.i >= WQ.list.length){ wqDropQueue(); wqLockFree(); }
-  else wqSaveQueue();
-  renderQueue();
-  wqRefreshTop();
-}
-function wqNext(){
-  if (wqWait() > 0 || wqIsPause() || WQ.stopped) return;
-  wqOpenCurrent();
-}
-function wqCountHtml(){
-  var n = wqSent(), left = wqLeft(), b = wqBatch(), pl = wqPauseLeft();
-  var s = 'أرسلت اليوم <b>' + n + '</b> من ' + WQ_CAP + ' · المتبقي <b>' + left + '</b>';
-  s += '<br>الدفعة <b>' + b + '</b> من ' + WQ_BATCHES + ' · ' + WQ_BATCH + ' رسائل كل دفعة';
-  if (pl > 0){
-    s += '<br><span style="color:#facc15">وقفة بين الدفعات — يبدأ الإرسال بعد <b>' + wqClock(pl) + '</b> دقيقة</span>';
-  } else if (!left){
-    s += '<br><span style="color:#facc15">وصلت للحد اليومي — نكمل غدًا.</span>';
-  }
-  return s;
-}
-function wqBarHtml(){
-  var left = wqLeft(), wait = wqWait(), pl = wqPauseLeft(), b = wqBatch();
-  var done = WQ.i >= WQ.list.length;
-  var h = '';
-  if (wqLockFresh()){
-    h += '<button class="wqgo" disabled>الطابور يعمل على نافذة أخرى</button>';
-    h += '<div class="wqsub">أوقف الطابور من النافذة الأخرى، ثم أعد المحاولة من هنا.</div>';
-    return h;
-  }
-  if (!left){
-    h += '<button class="wqgo" disabled>وصلت للحد اليومي — نكمل غدًا</button>';
-  } else if (WQ.stopped && !done){
-    h += '<button class="wqgo" onclick="wqResume()">متابعة الطابور من الرسالة ' + (WQ.i + 1) + '</button>';
-    h += '<div class="wqsub">الطابور متوقف — باقي ' + (WQ.list.length - WQ.i) + ' رسالة محفوظة على هذا الجهاز.</div>';
-  } else if (pl > 0){
-    h += '<button class="wqgo" disabled>الدفعة ' + b + ' تبدأ بعد ' + wqClock(pl) + '</button>';
-    h += '<div class="wqsub">انتهت الدفعة ' + (b - 1) + ' من ' + WQ_BATCHES + ' — توقف 30 دقيقة بين الدفعات.</div>';
-  } else if (done){
-    h += '<div class="wqsub">انتهى الطابور — أُرسلت ' + WQ.list.length + ' رسالة.</div>';
-  } else if (!WQ.started){
-    h += '<button class="wqgo" onclick="wqOpenCurrent()">ابدأ الإرسال — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
-    h += '<div class="wqsub">' + WQ_BATCH + ' رسائل في هذه الدفعة · فاصل ' + WQ_GAP + ' ثانية بين كل رسالة.</div>';
-  } else if (wait > 0){
-    h += '<button class="wqgo" disabled>انتظر ' + wait + ' ثانية</button>';
-    h += '<div class="wqsub">أُرسلت ' + WQ.i + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
-  } else {
-    h += '<button class="wqgo" onclick="wqNext()">افتح رسالة التالي — الدفعة ' + b + ' من ' + WQ_BATCHES + '</button>';
-    h += '<div class="wqsub">أُرسلت ' + WQ.i + ' من ' + WQ.list.length + ' في هذا الطابور.</div>';
-  }
-  if (!done && !WQ.stopped && !wqLockFresh()) h += '<button class="wqstop" onclick="wqStop()">إيقاف الطابور الآمن</button>';
-  return h;
-}
-/* ===== حذف جماعي من الطابور المتبقي: المبلغ، تاريخ آخر سداد، أو الاثنان معًا ===== */
-var WQ_NUM = '', WQ_DATE = '', WQ_AND = false, WQ_DMSG = '', WQ_CONF = null, WQ_LAST = '';
-function wqNumType(v){
-  WQ_NUM = String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 9);
-  WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
-  var m = document.getElementById('wqdmsg'); if (m) m.style.display = 'none';
-  wqSyncBlock();
-}
-function wqDateType(v){
-  var txt = dateMask(v);
-  var el = document.activeElement;
-  if (el && el.id === 'wqdate' && el.value !== txt) el.value = txt;
-  WQ_DATE = txt; WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
-  var m = document.getElementById('wqdmsg'); if (m) m.style.display = 'none';
-  wqSyncBlock();
-}
-function wqDatePick(v){
-  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)){
-    WQ_DMSG = 'لم يتم اختيار تاريخ.'; renderQueue(); return;
-  }
-  WQ_DATE = v.split('-').reverse().join('/');
-  WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
-  renderQueue();
-}
-function wqSetAnd(v){
-  WQ_AND = !!v; WQ_CONF = null; WQ_LAST = ''; WQ_DMSG = '';
-  renderQueue();
-}
-function wqAmtPred(){
-  var n = Number(String(WQ_NUM).replace(/[^0-9]/g, ''));
-  if (!(n > 0)) return null;
-  return function(e){ return Number(e.amt) < n; };
-}
-function wqDatePred(){
-  var iso = recParse(WQ_DATE);
-  if (!iso) return null;
-  return function(e){ var d = String(e.last || '').slice(0, 10); return !!d && d >= iso; };
-}
-/* الفلتر الفعلي: المبلغ وحده، التاريخ وحده، أو الاثنان معًا (AND) */
-/* الحقلان معًا بدون تحديد الخيار = الحذف متوقف */
-function wqBlockMsg(){
-  var numTyped = String(WQ_NUM || '').replace(/[^0-9]/g, '').length > 0;
-  var dateTyped = String(WQ_DATE || '').replace(/[^0-9]/g, '').length > 0;
-  if (numTyped && dateTyped && !WQ_AND) return 'اختر «بالاتنين معًا» أو امسح أحد الحقلين.';
-  return '';
-}
-/* تحديث فوري لحالة الأزرار والرسالة أثناء الكتابة (من غير إعادة رسم القائمة) */
-function wqSyncBlock(){
-  var b = wqBlockMsg();
-  var pb = document.getElementById('wqprev');
-  if (pb){ pb.disabled = !!b; pb.style.opacity = b ? '.45' : '1'; }
-  var m = document.getElementById('wqblkmsg');
-  if (m){ m.textContent = b; m.style.display = b ? 'block' : 'none'; }
-  if (b){
-    WQ_CONF = null;
-    var box = document.getElementById('wqconfbox');
-    if (box) box.style.display = 'none';
-  }
-}
-function wqPred(){
-  var pa = wqAmtPred(), pd = wqDatePred();
-  var numTyped = String(WQ_NUM || '').replace(/[^0-9]/g, '').length > 0;
-  var dateTyped = String(WQ_DATE || '').replace(/[^0-9]/g, '').length > 0;
-  var amtTxt = 'المبلغ أقل من ' + moneyH(Number(String(WQ_NUM).replace(/[^0-9]/g, '')));
-  if (numTyped && dateTyped && !WQ_AND) return { err: 'اختر «بالاتنين معًا» أو امسح أحد الحقلين.' };
-  if (numTyped && !pa) return { err: 'اكتب مبلغًا أكبر من صفر.' };
-  if (dateTyped && !pd){
-    return { err: (WQ_DATE.length < 10)
-      ? 'أكمل التاريخ بالشكل يوم/شهر/سنة، مثال 01/12/2026، أو اختره من التقويم.'
-      : 'تاريخ غير صحيح — اكتبه بالشكل يوم/شهر/سنة، أو اختره من التقويم.' };
-  }
-  if (WQ_AND){
-    if (!pa || !pd) return { err: 'حدّد المبلغ والتاريخ معًا عند اختيار «بالاتنين معًا».' };
-    return { fn: function(e){ return pa(e) && pd(e); }, txt: amtTxt + ' وسدّد من ' + WQ_DATE };
-  }
-  if (!pa && !pd) return { err: 'اكتب مبلغًا أو تاريخًا أولًا.' };
-  if (pa) return { fn: pa, txt: amtTxt };
-  return { fn: pd, txt: 'سدّد من ' + WQ_DATE };
-}
-function wqPreview(){
-  var r = wqPred();
-  if (r.err){ WQ_DMSG = r.err; WQ_CONF = null; renderQueue(); return; }
-  var n = 0, keep = 0;
-  WQ.list.forEach(function(e){ if (r.fn(e)) n++; else keep++; });
-  WQ_LAST = ''; WQ_DMSG = '';
-  if (!n){
-    WQ_CONF = null;
-    WQ_DMSG = 'لا يوجد في الطابور من ينطبق عليه هذا الفلتر.';
-    renderQueue(); return;
-  }
-  WQ_CONF = { n: n, keep: keep, txt: r.txt };
-  renderQueue();
-}
-function wqCancelConf(){ WQ_CONF = null; WQ_LAST = ''; renderQueue(); }
-function wqApplyConf(){
-  if (!WQ_CONF) return;
-  var r = wqPred();
-  if (r.err || !r.fn) return;
-  var kept = [], removed = 0, shift = 0;
-  WQ.list.forEach(function(e, idx){
-    if (r.fn(e)){ removed++; if (idx < WQ.i) shift++; }
-    else kept.push(e);
-  });
-  WQ.list = kept;
-  WQ.i = Math.max(0, WQ.i - shift);
-  if (WQ.i > WQ.list.length) WQ.i = WQ.list.length;
-  WQ_CONF = null;
-  if (!WQ.list.length){
-    wqDropQueue();
-    WQ.i = 0; WQ.started = false; WQ.stopped = false;
-    WQ_LAST = 'تم حذف ' + removed + ' رسالة — الطابور فارغ الآن، ويمكنك بناء طابور جديد من القائمة الحالية.';
-  } else {
-    wqSaveQueue();
-    WQ_LAST = 'تم حذف ' + removed + ' رسالة من الطابور — الباقي ' + WQ.list.length + ' رسالة.';
-  }
-  renderQueue(); renderPane();
-}
-function wqToolsHtml(){
-  var h = '<div class="wqcard">';
-  h += '<div class="wqhead"><b>حذف جماعي من الطابور</b></div>';
-  h += '<div class="wqsub">الحذف يقع على ما تبقّى في الطابور فقط، ولا يغيّر القائمة الأصلية.</div>';
-  h += '<div class="wqtool"><div class="wqlab">المبلغ المتبقي أقل من (ريال)</div>'
-     + '<div class="wqline">'
-     + '<input class="wqin" id="wqnum" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="مثال: 1000" value="' + esc(WQ_NUM) + '" oninput="wqNumType(this.value)">'
-     + '</div></div>';
-  h += '<div class="wqtool"><div class="wqlab">تاريخ آخر سداد من</div>'
-     + '<div class="wqline">'
-     + '<input class="wqin" id="wqdate" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(WQ_DATE) + '" oninput="wqDateType(this.value)">'
-     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(recParse(WQ_DATE)) + '" onchange="wqDatePick(this.value)"></label>'
-     + '</div></div>';
-  h += '<label class="wqchk"><input type="checkbox"' + (WQ_AND ? ' checked' : '') + ' onchange="wqSetAnd(this.checked)"> بالاتنين معًا</label>';
-  var blk = wqBlockMsg();
-  h += '<div class="wqsub">' + (WQ_AND ? 'يُحذف من ينطبق عليه الفلتران معًا.'
-        : 'حقل واحد يعمل لوحده. وإذا امتلأ الحقلان ولم تحدد الخيار، يتوقف الحذف حتى تحدد «بالاتنين معًا» أو تمسح أحدهما.') + '</div>';
-  h += '<div class="wqline" style="margin-top:8px">'
-     + '<button class="wqbtn" id="wqprev" style="flex:1;padding:11px' + (blk ? ';opacity:.45' : '') + '"'
-     + (blk ? ' disabled' : ' onclick="wqPreview()"') + '>معاينة الحذف</button>'
-     + '</div>';
-  h += '<div class="wqwarn" id="wqblkmsg" style="' + (blk ? '' : 'display:none') + '">' + esc(blk) + '</div>';
-  if (WQ_DMSG) h += '<div class="wqwarn" id="wqdmsg">' + esc(WQ_DMSG) + '</div>';
-  if (WQ_CONF){
-    h += '<div id="wqconfbox">';
-    h += '<div class="wqconf">سيُحذف من الطابور ' + WQ_CONF.n + ' رسالة — يبقى ' + WQ_CONF.keep + ' رسالة.<br>'
-       + 'الفلتر: ' + esc(WQ_CONF.txt) + '</div>';
-    h += '<div class="wqline" style="margin-top:8px">'
-       + '<button class="wqok" onclick="wqApplyConf()">تأكيد الحذف</button>'
-       + '<button class="wqno" onclick="wqCancelConf()">إلغاء</button>'
-       + '</div>';
-    h += '</div>';
-  }
-  if (WQ_LAST) h += '<div class="wqsub" style="color:#2dd4bf">' + esc(WQ_LAST) + '</div>';
-  h += '</div>';
-  return h;
-}
-function renderQueue(){
-  var box = document.getElementById('wq');
-  if (!box) return;
-  var done = WQ.i >= WQ.list.length;
-  var h = '<div class="wqcard">';
-  h += '<div class="wqhead"><b>طابور آمن للإرسال</b><button class="iconbtn" onclick="closeQueue()">إغلاق</button></div>';
-  h += '<div class="wqbasis"><span class="wqlab2">أساس بناء الطابور:</span>'
-     + '<span class="wqb' + (WQ_BASIS === 'g' ? '' : ' on') + '" onclick="wqSetBasis(\'s\')">حسب الطلاب</span>'
-     + '<span class="wqb' + (WQ_BASIS === 'g' ? ' on' : '') + '" onclick="wqSetBasis(\'g\')">حسب أولياء الأمور</span>'
-     + '</div>';
-  h += '<div class="wqwarn">الإرسال السريع المتكرر يؤدي إلى حظر الرقم — التزم بالفاصل الزمني والحد اليومي.</div>';
-  h += '<div class="wqcount" id="wqcnt">' + wqCountHtml() + '</div>';
-  h += '<div class="wqnote">العدّاد خاص بهذا الجهاز وهذا الرقم، ولا يُشارَك مع أجهزة أخرى.</div>';
-  if (WQ.stopped && !done){
-    h += '<div class="wqwarn">الطابور متوقف ومحفوظ — يمكنك المتابعة من نفس المكان في أي وقت.</div>';
-    h += '<button class="wqnew" onclick="wqNewQueue()">حذف الطابور المحفوظ وبدء طابور جديد من القائمة الحالية</button>';
-  }
-  h += '</div>';
-
-  if (WQ.list.length && !done) h += wqToolsHtml();
-
-  h += '<div class="wqcard">';
-  h += '<div class="wqsub">' + WQ.list.length + ' رسالة في الطابور — راجع القائمة واحذف من لا ترغب في مراسلته.</div>';
-  WQ.list.forEach(function(e, i){
-    var cur = (i === WQ.i && WQ.started && !WQ.stopped && !done);
-    h += '<div class="wqrow' + (cur ? ' cur' : '') + '">';
-    h += '<div class="wqrn">' + (i + 1) + '</div>';
-    h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(e.name) + '</div>'
-       + '<div class="mt">' + esc(e.phone) + ' · ' + moneyH(e.amt) + (e.kids ? ' · ' + e.kids + ' أبناء' : '') + '</div></div>';
-    if (!WQ.started) h += '<button class="wqdel" onclick="wqRemove(\'' + esc(String(e.k)) + '\')">حذف</button>';
-    h += '</div>';
-  });
-  h += '</div>';
-
-  h += '<div class="wqbar2" id="wqbar">' + wqBarHtml() + '</div>';
-  box.innerHTML = h;
-}
-function wqPaint(){
-  var c = document.getElementById('wqcnt');
-  if (c) c.innerHTML = wqCountHtml();
-  var b = document.getElementById('wqbar');
-  if (b) b.innerHTML = wqBarHtml();
-}
-function wqTopText(){
-  var n = wqSent(), pl = wqPauseLeft();
-  var ex = 0;
-  (M && M.students || []).forEach(function(s){ if (blockedCall(s)) ex++; });
-  if (n >= WQ_CAP) return 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · انتهى حد اليوم';
-  var t = 'أرسلت اليوم ' + n + ' من ' + WQ_CAP + ' · الدفعة ' + wqBatch() + ' من ' + WQ_BATCHES;
-  if (WQ_BASIS === 'g') t += ' · الأساس: أولياء الأمور';
-  if (pl > 0) t += ' · متوقف ' + wqClock(pl);
-  if (ex > 0) t += ' · مستثنى من الاتصال ' + ex;
-  return t;
-}
-function wqRefreshTop(){
-  var el = document.getElementById('wqtopc');
-  if (!el) return;
-  var t = wqTopText();
-  if (el.textContent !== t) el.textContent = t;
-}
-setInterval(function(){ if (wqIsPause() || wqSent() > 0) wqRefreshTop(); }, 1000);
-
-/* زر واتساب بتحية بس: للمسارات اللي مش كل طلابها متأخرين (صفحة الصف) */
-function waBtnGreet(o){
-  var n = o.phone || waNumber(o.mobil);
-  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
-  return waAnchor(n, WA_GREET);
-}
-
-function waBtn(o, org){
-  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
-  var n = o.phone || waNumber(o.mobil);
-  if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
-  var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
-            'الطالب: ' + o.name + '\n' +
-            'المتبقي عليه: ' + money(o.rest) + ' ريال\n' +
-            'نرجو التكرم بالسداد في أقرب وقت. شاكرين تعاونكم.';
-  return '<a class="wa" href="https://wa.me/' + n + '?text=' + encodeURIComponent(msg) + '"' +
-         ' target="_blank" rel="noopener" onclick="event.stopPropagation(); return wqAllow();">' +
-         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
 }
 
 /* ===== تصدير PDF: نفس التاب زي ما هو + اسم بوابة الحسابات وتاريخ البيانات ===== */
@@ -3707,7 +3124,6 @@ var INNER_ICONS = {
   'سجل عمليات': '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>',
   'بحث برقم السند': '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   'الرسومات': '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>',
-  'الطابور': '<path d="M4 7h16M4 12h16M4 17h10"/>',
   'طلاب عام': '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.2"/><path d="M16 14.2c2.8.3 5 2.6 5 5.3"/>',
   'داخل المدارس': '<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h4M19 6v4"/>',
   'خارج المدارس': '<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6 1.4 0 2.7.5 3.7 1.3"/><path d="M16 18h5M18.5 15.5 21 18l-2.5 2.5"/>',
@@ -6062,8 +5478,6 @@ function paneTop(){
   if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z2' ? 'on' : '') + '" onclick="setTopSub(\'z2\')">أولياء أمور لم يسددوا أي رسوم</div>';
   if (hasPerm('amount')) h += '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>';
   h += '</div>';
-  if (hasPerm('queue')) h += '<div class="wqtop"><button class="iconbtn" onclick="openQueue()">طابور آمن</button>'
-     + '<span class="mt" id="wqtopc">' + wqTopText() + '</span></div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
   if (TOP_SUB === 'z1') return h + paneTopZero('s');
   if (TOP_SUB === 'z2') return h + paneTopZero('g');
@@ -8364,7 +7778,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-95';
+var APP_VER = '2026.12.29-96';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
