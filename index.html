@@ -5497,8 +5497,10 @@ function rcTbl(head, body, foot){
   h += '</tr></thead><tbody>';
   body.forEach(function(row){
     if (row.sep){ h += '<tr class="sep"><td colspan="' + head.length + '">' + esc(row.sep) + '</td></tr>'; return; }
+    if (row.title){ h += '<tr class="stitle"><td colspan="' + head.length + '" style="text-align:center;font-weight:900;font-size:14px;letter-spacing:.2px;padding:10px 6px;color:#e8eefb;background:rgba(255,255,255,.04);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">' + esc(row.title) + '</td></tr>'; return; }
+    var cs = row.c ? (' style="color:' + row.c + (row.sum ? ';font-weight:900' : ';font-weight:800') + '"') : '';
     h += '<tr' + (row.sum ? ' class="sum"' : '') + '>';
-    row.cells.forEach(function(c, i){ h += '<td' + (i ? ' class="num"' : '') + '>' + (i ? rcNum(c) : esc(c)) + '</td>'; });
+    row.cells.forEach(function(c, i){ h += '<td' + (i ? ' class="num"' : '') + cs + '>' + (i ? rcNum(c) : esc(c)) + '</td>'; });
     h += '</tr>';
   });
   h += '</tbody>';
@@ -5619,14 +5621,26 @@ function rcSecMethodAll(rows){
   ];
   return rcTbl(['طريقة السداد', 'المبلغ'], body, [{ cells: ['الجملة', tr + tm + nq + ca] }]);
 }
+/* ألوان بنود قسم الحالة الدراسية: اللون مربوط باسم البند مش بترتيبه، فالبند المتكرر
+   في مرحلة تانية بياخد نفس لون أخوه في كل المراحل */
+var RC_STATE_COLORS = {
+  'مرفع': '#60a5fa',
+  'منقطع': '#fbbf24',
+  'سحب ملفه': '#c084fc',
+  'مستجد': '#34d399',
+  'إجمالي المرحلة': '#facc15',
+  'إجمالي رسوم العام السابق': '#fb923c',
+  'إجمالي رسوم العام الحالي': '#38bdf8'
+};
+function rcStateColor(name){ return RC_STATE_COLORS[String(name || '').trim()] || ''; }
 function rcSecState(rows){
   var body = [], grand = 0;
   rcStages().forEach(function(s){
     var stRows = rows.filter(function(r){ return r.stage === s; });
     var total = rcSum(stRows);
     grand += total;
-    body.push({ sep: s });
-    body.push({ cells: ['إجمالي المرحلة', total], sum: true });
+    body.push({ title: s });
+    body.push({ cells: ['إجمالي المرحلة', total], sum: true, c: rcStateColor('إجمالي المرحلة') });
     var groups = [
       { grp: 'prev', label: 'رسوم العام السابق', order: ['مرفع', 'منقطع', 'سحب ملفه'] },
       { grp: 'cur', label: 'رسوم العام الحالي', order: ['سحب ملفه', 'مرفع', 'مستجد'] }
@@ -5638,12 +5652,12 @@ function rcSecState(rows){
       var seen = {};
       g.order.forEach(function(nm){
         seen[nm] = 1;
-        body.push({ cells: [nm, rcSum(gRows, function(r){ return r.state === nm; })] });
+        body.push({ cells: [nm, rcSum(gRows, function(r){ return r.state === nm; })], c: rcStateColor(nm) });
       });
       var extra = {};
       gRows.forEach(function(r){ if (!seen[r.state]) extra[r.state] = (extra[r.state] || 0) + r.amt; });
-      Object.keys(extra).forEach(function(k){ body.push({ cells: [k, extra[k]] }); });
-      body.push({ cells: ['إجمالي ' + g.label, sub], sum: true });
+      Object.keys(extra).forEach(function(k){ body.push({ cells: [k, extra[k]], c: rcStateColor(k) }); });
+      body.push({ cells: ['إجمالي ' + g.label, sub], sum: true, c: rcStateColor('إجمالي ' + g.label) });
     });
   });
   return rcTbl(['الحالة الدراسية', 'المبلغ'], body, [{ cells: ['الإجمالي الكامل للفترة', grand] }]);
@@ -5667,6 +5681,7 @@ function rcPrint(){
     + 'table.rct th,table.rct td{border:1px solid #888;padding:5px 8px}'
     + 'table.rct th{background:#f0f0f0;font-weight:800}'
     + 'table.rct td.num{text-align:left;font-variant-numeric:tabular-nums}'
+    + 'table.rct td,table.rct th{color:#111 !important}'
     + 'table.rct tr.sum td{font-weight:800;background:#fafafa}'
     + 'table.rct tr.sep td{background:#eee;font-weight:800}'
     + 'table.rct tfoot td{font-weight:900;background:#f5f5f5}'
@@ -8300,7 +8315,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-89';
+var APP_VER = '2026.12.29-90';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
