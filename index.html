@@ -5489,14 +5489,17 @@ function paneTop(){
   if (TOP_SUB === 's' && !hasPerm('late')) TOP_SUB = hasPerm('guardians') ? 'g' : 'a';
   if (TOP_SUB === 'a' && !hasPerm('amount')) TOP_SUB = hasPerm('late') ? 's' : 'g';
   if ((TOP_SUB === 'z1' || TOP_SUB === 'z2') && !hasPerm('zpay')) TOP_SUB = hasPerm('guardians') ? 'g' : 's';
+  if (TOP_SUB === 'd' && !hasPerm('late') && !hasPerm('guardians')) TOP_SUB = 'a';
   var h = '<div class="tabs">';
   if (hasPerm('guardians')) h += '<div class="tab ' + (TOP_SUB === 'g' ? 'on' : '') + '" onclick="setTopSub(\'g\')">قائمة أولياء الأمور</div>';
   if (hasPerm('late')) h += '<div class="tab ' + (TOP_SUB === 's' ? 'on' : '') + '" onclick="setTopSub(\'s\')">قائمة الطلاب</div>';
   if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z1' ? 'on' : '') + '" onclick="setTopSub(\'z1\')">طلاب لم يسددوا أي رسوم</div>';
   if (hasPerm('zpay')) h += '<div class="tab ' + (TOP_SUB === 'z2' ? 'on' : '') + '" onclick="setTopSub(\'z2\')">أولياء أمور لم يسددوا أي رسوم</div>';
   if (hasPerm('amount')) h += '<div class="tab ' + (TOP_SUB === 'a' ? 'on' : '') + '" onclick="setTopSub(\'a\')">حسب المبلغ</div>';
+  if (hasPerm('late') || hasPerm('guardians')) h += '<div class="tab ' + (TOP_SUB === 'd' ? 'on' : '') + '" onclick="setTopSub(\'d\')">على حسب تاريخ آخر سداد</div>';
   h += '</div>';
   if (TOP_SUB === 'a') return h + paneTopAmount();
+  if (TOP_SUB === 'd') return h + paneTopLastDate();
   if (TOP_SUB === 'z1') return h + paneTopZero('s');
   if (TOP_SUB === 'z2') return h + paneTopZero('g');
   return h + (TOP_SUB === 'g' ? paneTopGuardian() : paneTopStudents());
@@ -5681,6 +5684,92 @@ function paneTopAmount(){
      + '</div>';
   h += '</div><div id="amtres"></div>';
   return h;
+}
+
+/* ===== «على حسب تاريخ آخر سداد»: المتأخرون اللي آخر سداد لهم قبل التاريخ المحدد (أو لم يسددوا أبدًا) ===== */
+var LD_DATE = '', LD_MODE = 's';
+function ldDefault(){ if (!LD_DATE) LD_DATE = ymdLocal(new Date()); return LD_DATE; }
+function ldSetDate(v){ if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(v || ''))) LD_DATE = v; renderPane(); }
+function ldSetMode(m){ LD_MODE = (m === 'g') ? 'g' : 's'; renderPane(); }
+function ldStuLast(ser){
+  var d = '';
+  (M.payBySer[ser] || []).forEach(function(p){ if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(p.date) && p.date.slice(0,10) > d) d = p.date.slice(0,10); });
+  return d;
+}
+function ldRowsStu(){
+  var cut = ldDefault();
+  return (M.students || []).filter(function(s){
+    if (!(s.rest > 0.5)) return false;
+    var d = ldStuLast(s.ser);
+    return !d || d <= cut;
+  }).sort(function(a, b){ return b.rest - a.rest; });
+}
+function ldRowsGua(){
+  var cut = ldDefault();
+  return gtRows().filter(function(r){ return !r.lastD || r.lastD <= cut; })
+    .sort(function(a, b){ return b.tot - a.tot; });
+}
+function ldDateTxt(d){ return d ? d.split('-').reverse().join('/') : '—'; }
+function paneTopLastDate(){
+  var cut = ldDefault();
+  var h = '<div class="card"><div class="fh">على حسب تاريخ آخر سداد</div>';
+  h += '<div class="tabs" style="margin:0 0 10px">'
+     + '<div class="tab ' + (LD_MODE === 'g' ? 'on' : '') + '" onclick="ldSetMode(\'g\')">أولياء أمور</div>'
+     + '<div class="tab ' + (LD_MODE === 's' ? 'on' : '') + '" onclick="ldSetMode(\'s\')">طلاب</div>'
+     + '</div>';
+  h += '<div class="dbar"><label class="dfld" style="flex:1 1 220px;max-width:280px"><span>التاريخ</span><div class="drow">'
+     + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(ldDateTxt(cut)) + '" onchange="ldSetDateTxt(this.value)">'
+     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(cut) + '" onchange="ldSetDate(this.value)"></label>'
+     + '</div></label></div>';
+  h += '<div class="mt" style="font-size:11px;line-height:1.6;margin-top:6px">يعرض المتأخرين اللي آخر سداد لهم في ' + esc(ldDateTxt(cut)) + ' أو قبلها، ومن لم يسدد أي رسوم أصلًا، من الأكبر مبلغًا إلى الأصغر.</div>';
+  h += '</div>';
+  var list, tot = 0;
+  if (LD_MODE === 'g'){
+    list = ldRowsGua();
+    list.forEach(function(r){ tot += r.tot; });
+    h += '<div class="card"><div class="nums" style="margin:0"><span>' + list.length + ' ' + gdWord(list.length) + ' آخر سداد قبل ' + esc(ldDateTxt(cut)) + '</span>'
+       + '<span>مجموع المتبقي <b class="money">' + moneyH(tot) + '</b></span></div></div>';
+    if (!list.length){ return h + '<div class="res"><div class="mt">لا يوجد ولي أمر متبقٍّ عليه آخر سداده قبل هذا التاريخ.</div></div>'; }
+    h += '<div class="card">';
+    list.forEach(function(r, i){
+      var ph = gtPhone(r.mob);
+      h += '<div class="arow" onclick="openGuardianDue(\'' + esc(r.gno) + '\')">';
+      h += '<div class="rn">' + (i + 1) + '</div>';
+      h += '<div style="flex:1;min-width:0"><div class="nm">' + esc(r.name || '—') + '</div>';
+      h += '<div class="mt">رقم ولي الأمر: ' + esc(r.gno) + (ph ? ' · جوال ' + esc(ph) : '') + '</div>';
+      h += '<div class="mt">آخر سداد: ' + (r.lastD ? esc(ldDateTxt(r.lastD)) : 'لا يوجد') + ' · ' + r.late + ' ' + stuWord(r.late) + ' متأخر</div></div>';
+      h += '<div class="amt money">' + moneyH(r.tot) + '</div>';
+      var gNoCall = (r.lateList || []).some(function(x){ return !allowedContact(x); });
+      h += waAnchor(waNumber(r.mob), gtMsg(r), gNoCall);
+      h += '</div>';
+    });
+    return h + '</div>';
+  }
+  list = ldRowsStu();
+  list.forEach(function(s){ tot += s.rest; });
+  h += '<div class="card"><div class="nums" style="margin:0"><span>' + list.length + ' ' + stuWord(list.length) + ' آخر سداد قبل ' + esc(ldDateTxt(cut)) + '</span>'
+     + '<span>مجموع المتبقي <b class="money">' + moneyH(tot) + '</b></span></div></div>';
+  if (!list.length){ return h + '<div class="res"><div class="mt">لا يوجد طالب متبقٍّ عليه آخر سداده قبل هذا التاريخ.</div></div>'; }
+  h += '<div class="card">';
+  list.forEach(function(s, i){
+    var d = ldStuLast(s.ser);
+    h += '<div class="arow' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
+    h += '<div class="rn">' + (i + 1) + '</div>';
+    h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
+    h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + ' · آخر سداد: ' + (d ? esc(ldDateTxt(d)) : 'لا يوجد') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
+    h += '<div class="amt money">' + moneyH(s.rest) + '</div>';
+    h += waBtn(s, 'مدارس أجيال الخفجي الأهلية');
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function ldSetDateTxt(v){
+  var m = String(v || '').replace(/[^0-9]/g, '');
+  if (m.length === 8){
+    var d = m.slice(0, 2), mo = m.slice(2, 4), y = m.slice(4);
+    LD_DATE = y + '-' + mo + '-' + d;
+  }
+  renderPane();
 }
 
 /* حالة القيد: القيم المخزّنة هي متخرج / سحب ملف / منقطع (من جدول status) */
@@ -7842,7 +7931,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-98';
+var APP_VER = '2026.12.29-99';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
