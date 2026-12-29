@@ -41,24 +41,19 @@
   .search .mag{position:absolute;top:12px;right:14px;color:var(--muted);font-size:17px;pointer-events:none}
   /* شريطان متحركان رفيعان تحت البحث: عمليات السداد + آخر 10 عمليات صرف */
   .tkbars{margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
-  .tk{position:relative;height:26px;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);display:flex;align-items:center}
-  .tk .tk-lb{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 9px;font-size:10.5px;font-weight:800;letter-spacing:.2px;border-inline-end:1px solid var(--line);background:rgba(45,212,191,.10);color:#2dd4bf;white-space:nowrap}
-  .tk-exp .tk-lb{background:rgba(239,68,68,.12);color:#f87171}
+  .tk{position:relative;height:26px;overflow:hidden;border:1px solid #24344d;border-radius:9px;background:#101c2e;display:flex;align-items:center}
+  .tk .tk-lb{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 9px;font-size:10.5px;font-weight:800;letter-spacing:.2px;border-left:1px solid #24344d;background:#0e2a2c;color:#2dd4bf;white-space:nowrap}
+  .tk-exp .tk-lb{background:#2c1416;color:#f87171}
   .tk .tk-vp{position:relative;flex:1 1 auto;height:100%;overflow:hidden}
-  .tk .tk-in{position:absolute;top:0;left:0;height:100%;display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;animation:tkMove var(--tkd,40s) linear infinite;direction:ltr}
-  .tk .tk-it{display:inline-flex;align-items:center;gap:5px;padding:0 14px;font-size:11.5px;font-weight:700;color:#dbe6f7;white-space:nowrap;direction:rtl;unicode-bidi:isolate}
+  .tk .tk-in{position:absolute;top:0;left:0;height:100%;display:inline-flex;align-items:center;white-space:nowrap;direction:ltr}
+  .tk .tk-it{display:inline-flex;align-items:center;padding:0 14px;font-size:11.5px;font-weight:700;color:#dbe6f7;white-space:nowrap;direction:rtl;unicode-bidi:isolate}
+  .tk .tk-it > *{margin-left:5px}
   .tk .tk-it b{font-weight:900;color:#fff}
   .tk .tk-sep{color:#64748b;font-weight:400;padding:0 2px}
   .tk-exp .tk-it{color:#fca5a5}
   .tk-exp .tk-it .hal{color:#fca5a5}
   .tk-exp .tk-it b{color:#fecaca}
-  @keyframes tkMove{from{transform:translateX(0)}to{transform:translateX(var(--tkw,-50%))}}
   @media (max-width:560px){ .tk{height:23px} .tk .tk-it{font-size:10.5px;padding:0 10px} .tk .tk-lb{font-size:9.5px;padding:0 7px} }
-  @media (prefers-reduced-motion: reduce){
-    .tk .tk-in{position:static;animation:none;transform:none}
-    .tk .tk-vp{overflow-x:auto;overflow-y:hidden}
-    .tk .tk-dup{display:none}
-  }
   /* كل أيقونات الواجهة SVG — لا خطوط ولا إيموجي */
   .ic{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .ic-xs{width:11px;height:11px;display:inline-block;vertical-align:-1px;stroke-width:2.2}
@@ -3079,19 +3074,38 @@ function renderTickers(){
   TK_DONE = true;
   tkStart();
 }
-/* الحركة بمقاس البكسل الحقيقي لنسخة واحدة — نسبة مئوية بتتلخبط لو العرض اتغير بعد الرسم */
+/* الحركة بـ JS (transform) مش بـ CSS animation: بتشتغل حتى لو المتصفح موقّف الحركة.
+   سرعة أهدى لو النظام طالب تقليل الحركة، لكن الحركة نفسها بتفضل شغالة. */
+var TK_RAF = 0, TK_X = [], TK_W = [], TK_SPEED = 62;
 function tkStart(){
   var els = document.querySelectorAll('.tk-in');
+  TK_X = []; TK_W = [];
   for (var i = 0; i < els.length; i++){
-    (function(el){
-      var one = el.firstElementChild;
-      if (!one) return;
-      var w = one.getBoundingClientRect().width;
-      if (!w) return;
-      el.style.setProperty('--tkw', (-w) + 'px');
-      el.style.animationDuration = Math.max(22, Math.round(w / 62)) + 's';
-    })(els[i]);
+    var el = els[i], one = el.firstElementChild;
+    el.style.transform = 'translateX(0px)';
+    TK_W[i] = one ? (one.getBoundingClientRect().width || 0) : 0;
+    TK_X[i] = 0;
   }
+  var rm = false;
+  try { rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  TK_SPEED = rm ? 26 : 62;
+  if (TK_RAF) return;
+  var last = 0;
+  function step(ts){
+    if (!ts) ts = new Date().getTime();
+    if (!last) last = ts;
+    var dt = (ts - last) / 1000; last = ts;
+    if (dt > 0.25) dt = 0.25;
+    var list = document.querySelectorAll('.tk-in');
+    for (var j = 0; j < list.length && j < TK_W.length; j++){
+      if (!TK_W[j]) continue;
+      TK_X[j] -= TK_SPEED * dt;
+      if (TK_X[j] <= -TK_W[j]) TK_X[j] += TK_W[j];
+      list[j].style.transform = 'translateX(' + Math.round(TK_X[j]) + 'px)';
+    }
+    TK_RAF = (window.requestAnimationFrame ? window.requestAnimationFrame(step) : setTimeout(function(){ step(0); }, 40));
+  }
+  TK_RAF = (window.requestAnimationFrame ? window.requestAnimationFrame(step) : setTimeout(function(){ step(0); }, 40));
 }
 window.addEventListener('resize', function(){ try { if (TK_DONE) tkStart(); } catch (e) {} });
 function renderDash(){
@@ -8227,7 +8241,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-125';
+var APP_VER = '2026.12.29-126';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
