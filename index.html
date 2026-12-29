@@ -7212,6 +7212,15 @@ function openEmp(code){
     }
     if (rows) h += '<div class="card"><div class="fh">' + g.t + '</div>' + rows + '</div>';
   });
+  /* مواقف الموظف: الزرار يظهر للي عنده مواقف بس، واللي مالهوش تظهر رسالة واضحة */
+  var mq = moqRowsFor(e.name);
+  h += '<div class="card"><div class="fh">مواقف الموظف</div>';
+  if (mq.length){
+    h += '<div style="padding:10px 12px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="openMoq(\'' + esc(e.code) + '\')">مواقف الموظف (' + mq.length + ')</button></div>';
+  } else {
+    h += '<div class="empty">لا توجد مواقف مسجلة.</div>';
+  }
+  h += '</div>';
   box.innerHTML = h;
   window.scrollTo(0, 0);
 }
@@ -7219,6 +7228,130 @@ function backEmp(){
   document.getElementById('empcard').classList.add('hidden');
   document.getElementById('home').classList.remove('hidden');
   window.scrollTo(0, 0);
+}
+
+/* ===== مواقف الموظف: جدول moaqef + أكواد moqef_code ===== */
+var MOQ_TYPES = null;
+function moqTypeNames(){
+  if (MOQ_TYPES) return MOQ_TYPES;
+  var m = {}, t = RAW && RAW.moqef_code;
+  if (t && t.head && t.head.length && t.rows){
+    var rd = reader(t);
+    t.rows.forEach(function(r){
+      var c = String(rd(r, 'moqef_code') == null ? '' : rd(r, 'moqef_code')).trim();
+      var n = String(rd(r, 'moqef_name') == null ? '' : rd(r, 'moqef_name')).trim();
+      if (c && n) m[c] = n;
+    });
+  }
+  MOQ_TYPES = m;
+  return m;
+}
+function moqRowsFor(name){
+  var out = [], t = RAW && RAW.moaqef, nm = String(name == null ? '' : name).trim();
+  if (!t || !t.head || !t.head.length || !t.rows || !nm) return out;
+  var rd = reader(t), types = moqTypeNames();
+  t.rows.forEach(function(r){
+    /* الأكسس بيكتب اسم الموظف في عمود emp_code، وعمود emp_name فاضي عنده */
+    var who = String(rd(r, 'emp_code') == null ? '' : rd(r, 'emp_code')).trim();
+    if (who !== nm) return;
+    var code = String(rd(r, 'moqef_code') == null ? '' : rd(r, 'moqef_code')).trim();
+    out.push({
+      date: String(rd(r, 'moqef_date') == null ? '' : rd(r, 'moqef_date')).trim(),
+      type: types[code] || '',
+      moqef: String(rd(r, 'moqef') == null ? '' : rd(r, 'moqef')).trim(),
+      ok: String(rd(r, 'ok') == null ? '' : rd(r, 'ok')).trim(),
+      rem: String(rd(r, 'rem') == null ? '' : rd(r, 'rem')).trim(),
+      acc: /^(true|1)$/i.test(String(rd(r, 'mohtasb') == null ? '' : rd(r, 'mohtasb')).trim())
+    });
+  });
+  /* الأحدث الأول */
+  out.sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  return out;
+}
+function empByCode(code){
+  var e = null;
+  ((M && M.employees) || []).forEach(function(x){ if (x.code === code) e = x; });
+  return e;
+}
+function openMoq(code){
+  var e = empByCode(code), box = document.getElementById('empcard');
+  if (!e || !box) return;
+  var rows = moqRowsFor(e.name);
+  var h = '<div class="emphead"><button class="back" onclick="openEmp(\'' + esc(code) + '\')">' + ICO_BACK + ' رجوع</button>';
+  h += avatarHtml(e, true);
+  h += '<div class="sname">' + esc(e.name) + '</div>';
+  h += '<div class="smeta">' + esc(e.job || '') + '</div></div>';
+  h += '<div class="card"><div class="fh">قائمة بمواقف الموظف (' + rows.length + ')</div>';
+  if (!rows.length){
+    h += '<div class="empty">لا توجد مواقف مسجلة.</div>';
+  } else {
+    h += '<div class="rcwrap"><table class="rt moq"><thead><tr>'
+      + '<th style="width:34px">م</th><th>تاريخ الموقف</th><th>نوع الموقف</th><th>الموقف</th><th>ما تم بشأنه</th><th>ملاحظات</th>'
+      + '</tr></thead><tbody>';
+    rows.forEach(function(o, i){
+      h += '<tr><td style="text-align:center">' + (i + 1) + '</td>'
+        + '<td style="text-align:center;white-space:nowrap">' + esc(o.date) + '</td>'
+        + '<td style="text-align:center">' + esc(o.type) + '</td>'
+        + '<td>' + esc(o.moqef) + '</td>'
+        + '<td>' + esc(o.ok) + '</td>'
+        + '<td>' + esc(o.rem) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    h += '<div style="padding:10px 12px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="moqPdf(\'' + esc(code) + '\')">تصدير PDF</button></div>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+/* PDF بنفس حقول تقرير الأكسس: م، تاريخ الموقف، نوع الموقف، الموقف، ما تم بشأنه، ملاحظات + توقيع وكيل وقائد المدرسة */
+function moqPdf(code){
+  var e = empByCode(code);
+  if (!e) return;
+  var rows = moqRowsFor(e.name);
+  if (!rows.length){ toast('لا توجد مواقف مسجلة'); return; }
+  var w = window.open('', '_blank');
+  if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
+  var th = 'background:#ffef9e;border:1px solid #b3a24a;padding:5px 4px;font-size:11px;font-weight:700;text-align:center';
+  var td = 'border:1px solid #9a9a9a;padding:4px 5px;font-size:11px;vertical-align:middle';
+  var h = '<div style="position:relative;padding-bottom:8px">'
+    + '<img src="school-logo.png" alt="" style="position:absolute;left:0;top:0;width:76px;height:76px;object-fit:contain">'
+    + '<div style="padding-left:88px;text-align:right;line-height:1.55">'
+    + '<div style="font-size:15px;font-weight:900">' + esc(SITE.school) + '</div>'
+    + '<div style="font-size:11.5px">' + esc(SITE.l1) + '</div>'
+    + '<div style="font-size:11.5px">' + esc(SITE.l2) + '</div>'
+    + '</div></div>';
+  h += '<div style="display:flex;gap:8px;align-items:stretch;margin:2px 0 6px">'
+    + '<div style="flex:0 0 40%;background:#ffef9e;border:1px solid #b3a24a;padding:5px 8px;font-size:12.5px;font-weight:700;text-align:center">قائمة بمواقف الموظف /</div>'
+    + '<div style="flex:1 1 auto;background:#ffef9e;border:1px solid #b3a24a;padding:5px 8px;font-size:12.5px;font-weight:700;text-align:center">' + esc(e.name) + '</div>'
+    + '</div>';
+  h += '<div style="font-size:11px;text-align:right;margin:0 0 4px">تاريخ الطباعة: ' + esc(stamp(new Date().toISOString())) + ' &nbsp; · &nbsp; عدد المواقف: ' + rows.length + '</div>';
+  h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup>'
+    + '<col style="width:34px"><col style="width:88px"><col style="width:78px"><col style="width:100px"><col style="width:100px"><col>'
+    + '</colgroup><thead><tr>'
+    + '<th style="' + th + '">م</th><th style="' + th + '">تاريخ الموقف</th><th style="' + th + '">نوع الموقف</th>'
+    + '<th style="' + th + '">الموقف</th><th style="' + th + '">ما تم بشأنه</th><th style="' + th + '">ملاحظات</th>'
+    + '</tr></thead><tbody>';
+  rows.forEach(function(o, i){
+    h += '<tr><td style="' + td + 'text-align:center">' + (i + 1) + '</td>'
+      + '<td style="' + td + 'text-align:center;white-space:nowrap">' + esc(o.date) + '</td>'
+      + '<td style="' + td + 'text-align:center">' + esc(o.type) + '</td>'
+      + '<td style="' + td + 'text-align:center">' + esc(o.moqef) + '</td>'
+      + '<td style="' + td + 'text-align:center">' + esc(o.ok) + '</td>'
+      + '<td style="' + td + '">' + esc(o.rem) + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  h += '<div style="display:flex;gap:24px;margin-top:22px;font-size:12px">'
+    + '<div style="flex:1;text-align:center"><div style="display:inline-block;background:#ffef9e;border:1px solid #b3a24a;padding:3px 14px;font-weight:700">وكيل المدرسة</div>'
+    + '<div style="border-bottom:1px dotted #555;margin:26px 10px 0"></div></div>'
+    + '<div style="flex:1;text-align:center"><div style="display:inline-block;background:#ffef9e;border:1px solid #b3a24a;padding:3px 14px;font-weight:700">قائد المدرسة</div>'
+    + '<div style="border-bottom:1px dotted #555;margin:26px 10px 0"></div></div>'
+    + '</div>';
+  var css = 'html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+    + 'body{padding:8mm 7mm} table{width:100%;border-collapse:collapse;table-layout:fixed}'
+    + '@page{size:A4 portrait;margin:8mm} thead{display:table-header-group} tr{page-break-inside:avoid}';
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>قائمة بمواقف الموظف · ' + esc(e.name) + '</title><style>' + css + '</style></head><body>' + h + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(err){} }, 600);
 }
 
 function stageOf(gname){
@@ -7973,7 +8106,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-104';
+var APP_VER = '2026.12.29-105';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
