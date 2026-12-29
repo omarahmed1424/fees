@@ -3049,9 +3049,8 @@ function tkRevDesc(desc){
   for (var i = 0; i < TK_REV_DESC.length; i++){ if (TK_REV_DESC[i].test(desc)) return true; }
   return false;
 }
-function tkTrim(s){
-  s = String(s || '').replace(/\s+/g, ' ').trim();
-  return s.length > 70 ? (s.slice(0, 69) + '…') : s;
+function tkDesc(s){
+  return String(s || '').replace(/\s+/g, ' ').trim();
 }
 function tkItems(){
   var out = { pay: [], exp: [] };
@@ -3078,6 +3077,8 @@ function tkItems(){
       var nm = expAccountName(code), desc = str(r[i.descr]);
       if (tkFundAcc(code, nm)) return;
       if (tkRevAcc(code, nm)) return;
+      if (code === '416') return;                 /* المقصف المدرسي خارج الشريط */
+      if (desc.indexOf('المقصف') >= 0) return;
       if (tkRevDesc(desc)) return;
       var amt = num(r[i.amount]);
       if (!(amt > 0)) return;
@@ -3105,7 +3106,7 @@ function renderTickers(){
     return '<b>' + esc(x.n) + '</b> ' + moneyH(x.amt) + ' <span class="tk-sep">·</span> ' + tkDate(x.d);
   });
   h += tkRow('exp', 'الصرف', t.exp, function(x){
-    return '<b>' + moneyH(x.amt) + '</b> ' + esc(tkTrim(x.desc));
+    return '<b>' + moneyH(x.amt) + '</b> ' + esc(tkDesc(x.desc));
   });
   box.innerHTML = h;
   TK_DONE = true;
@@ -8278,7 +8279,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-127';
+var APP_VER = '2026.12.29-128';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
