@@ -1511,7 +1511,15 @@ function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 /* إعدادات الموقع: نصوص الرأس والعام — بتتخزن على السيرفر وتتحمّل مع الدخول */
-var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: 'ابتدائي - متوسط - ثانوي', l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق', attmax: '5', cashdep: '15' };
+/* ===== أسماء المراحل: مصدر واحد في الكود، مأخوذة حرفيًا من جدول school في قاعدة البيانات =====
+   الابتدائية بنين · المتوسطة بنين · الثانوية بنين. لما يبقى في مراحل بنات بطلاب، تتضاف هنا في سطر واحد. */
+var STAGE_NAMES = ['الابتدائية بنين', 'المتوسطة بنين', 'الثانوية بنين'];
+/* كلمة مفتاحية → الاسم الرسمي من القايمة (مفيش اسم مرحلة مكتوب في أي مكان تاني) */
+function stageByName(kw){
+  for (var i = 0; i < STAGE_NAMES.length; i++){ if (STAGE_NAMES[i].indexOf(kw) >= 0) return STAGE_NAMES[i]; }
+  return '';
+}
+var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: STAGE_NAMES.join(' - '), l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق', attmax: '5', cashdep: '15' };
 var SITE_LOADED = false;
 function applySiteText(){
   try { var h1 = document.querySelector('header .hd h1'); if (h1) h1.textContent = 'بوابة حسابات ' + SITE.school; } catch(e){}
@@ -1700,12 +1708,9 @@ function lg(dot, label, valHtml){
   return '<span><span class="dot" style="background:' + dot + '"></span>' + esc(label) + '<b class="money">' + valHtml + '</b></span>';
 }
 function stageShort(name){
-  var n = String(name || '');
-  if (n.indexOf('ابتد') >= 0) return 'ابتدائي';
-  if (n.indexOf('متوسط') >= 0) return 'متوسط';
-  if (n.indexOf('ثانو') >= 0) return 'ثانوي';
-  if (n.indexOf('روض') >= 0) return 'روضة';
-  return n.replace(/بنين|بنات/g, '').replace(/\s+/g, ' ').trim();
+  var n = String(name || '').trim();
+  /* الاسم زي ما هو من جدول school — من غير اختصار ولا تعديل */
+  return n;
 }
 /* سطر صغير تحت رقم الرئيسية: توزيع داخل/خارج المدارس على المراحل، ومجموعه = الرقم الكلي */
 function stageSplitLine(dot, label, key){
@@ -5378,7 +5383,7 @@ function chCompare(title, rows, skipped){
 var RC_FROM = '', RC_TO = '', RC_FROM_TXT = '', RC_TO_TXT = '', RC_MSG = '';
 /* فلتر المرحلة في لسان «على حسب الاختيار» — فاضي = كافة المراحل */
 var RC_STAGE = '';
-var RC_STAGES = ['الابتدائية', 'المتوسطة', 'الثانوية'];
+var RC_STAGES = STAGE_NAMES;
 function rcStages(){ return RC_STAGE ? [RC_STAGE] : RC_STAGES; }
 function rcStageSet(v){ RC_STAGE = (RC_STAGES.indexOf(v) >= 0) ? v : ''; renderPane(); }
 var RC_STATE_ORDER = ['مرفع', 'منقطع', 'سحب ملفه', 'مستجد'];
@@ -5444,8 +5449,9 @@ function rcStateName(st){
 }
 /* المتخرجون من الثانوي يُحسبون داخل المرحلة الثانوية كما في تقريره المطبوع */
 function rcStageFold(s){
-  if (s === 'المتخرجين') return 'الثانوية';
-  return (RC_STAGES.indexOf(s) >= 0) ? s : 'الثانوية';
+  var last = STAGE_NAMES[STAGE_NAMES.length - 1];
+  if (s === 'المتخرجين') return last;
+  return (RC_STAGES.indexOf(s) >= 0) ? s : last;
 }
 function rcRows(){
   rcDefaults();
@@ -5550,7 +5556,7 @@ function paneRangeCash(){
   h += rcSection('المحصل النقدي فقط', rcSecCash(rows, pct));
   h += rcSection('المبالغ المحصلة حسب الطريقة', rcSecMethod(rows));
   h += rcSection('إجمالي المبالغ المحولة للبنوك', rcSecBanks(rows));
-  h += rcSection('المبالغ المحصلة حسب طريقة السداد في المطلق', rcSecMethodAll(rows));
+  h += rcSection('المبالغ المحصلة حسب طريقة السداد لكافة المراحل الدراسية', rcSecMethodAll(rows));
   h += rcSection('الرسوم المحصلة حسب الحالة الدراسية', rcSecState(rows));
   return h;
 }
@@ -5652,7 +5658,7 @@ function rcPrint(){
     + '<h3>المحصل النقدي فقط</h3>' + rcSecCash(rows, pct)
     + '<h3>المبالغ المحصلة حسب الطريقة</h3>' + rcSecMethod(rows)
     + '<h3>إجمالي المبالغ المحولة للبنوك</h3>' + rcSecBanks(rows)
-    + '<h3>المبالغ المحصلة حسب طريقة السداد في المطلق</h3>' + rcSecMethodAll(rows)
+    + '<h3>المبالغ المحصلة حسب طريقة السداد لكافة المراحل الدراسية</h3>' + rcSecMethodAll(rows)
     + '<h3>الرسوم المحصلة حسب الحالة الدراسية</h3>' + rcSecState(rows);
   var css = 'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;padding:18px;color:#111}'
     + '.hd{font-size:18px;font-weight:900;text-align:center}.sub{font-size:12px;text-align:center;margin-bottom:6px}'
@@ -7545,14 +7551,14 @@ function backEmp(){
 function stageOf(gname){
   var n = String(gname || '');
   if (n.indexOf('متخرج') >= 0) return 'المتخرجين';
-  if (n.indexOf('ثانوي') >= 0) return 'الثانوية';
-  if (n.indexOf('متوسط') >= 0) return 'المتوسطة';
-  if (n.indexOf('ابتدائي') >= 0) return 'الابتدائية';
+  if (n.indexOf('ثانوي') >= 0) return stageByName('ثانو') || 'غير محدد';
+  if (n.indexOf('متوسط') >= 0) return stageByName('متوسط') || 'غير محدد';
+  if (n.indexOf('ابتدائي') >= 0) return stageByName('ابتدائ') || 'غير محدد';
   return 'غير محدد';
 }
 
 function reportNats(){
-  var order = ['الابتدائية', 'المتوسطة', 'الثانوية', 'المتخرجين', 'غير محدد'];
+  var order = STAGE_NAMES.concat(['المتخرجين', 'غير محدد']);
   var gmap = {}, natAll = {}, natIn = {}, natOut = {}, nStu = 0;
   (M.students || []).forEach(function(o){
     if (!o.counted) return;
@@ -8294,7 +8300,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-88';
+var APP_VER = '2026.12.29-89';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
