@@ -349,6 +349,14 @@
   .rc td.money{text-align:left;font-variant-numeric:tabular-nums}
   .rc td.yr{white-space:normal;line-height:1.3;min-width:64px}
   .rc tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
+  .rct{width:100%;border-collapse:collapse;font-size:12px}
+  .rct th,.rct td{padding:7px 8px;border-bottom:1px solid rgba(37,50,77,.55);text-align:right}
+  .rct th{font-size:11px;color:var(--muted);font-weight:700}
+  .rct td.num,.rct th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rct tr.sum td{font-weight:800;background:rgba(250,204,21,.08)}
+  .rct tr.sep td{background:rgba(255,255,255,.04);font-weight:800;font-size:12px}
+  .rct tfoot td{font-weight:900;background:rgba(34,197,94,.10)}
+  .rccard .btitle{margin-bottom:8px}
   .rnarrow{display:none}
   .rp{padding:9px 12px;border-top:1px solid rgba(37,50,77,.6)}
   .rp .l1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -1503,7 +1511,7 @@ function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount'); if (id === 'sal') return hasSalView(); return !k || hasPerm(k); }
 /* إعدادات الموقع: نصوص الرأس والعام — بتتخزن على السيرفر وتتحمّل مع الدخول */
-var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: 'ابتدائي - متوسط - ثانوي', l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق', attmax: '5' };
+var SITE = { school: 'مدارس أجيال الخفجي الأهلية', l1: 'ابتدائي - متوسط - ثانوي', l2: 'تحت إشراف وزارة التعليم', cur: 'العام الحالي', prev: 'العام السابق', attmax: '5', cashdep: '15' };
 var SITE_LOADED = false;
 function applySiteText(){
   try { var h1 = document.querySelector('header .hd h1'); if (h1) h1.textContent = 'بوابة حسابات ' + SITE.school; } catch(e){}
@@ -2961,7 +2969,11 @@ function tbOrder(def){
     for (j = i - 1; j >= 0; j--){ if (seen[def[j].k]){ pj = pos(def[j].k); if (pj >= 0){ at = pj + 1; break; } } }
     if (at < 0){ for (j = i + 1; j < def.length; j++){ if (seen[def[j].k]){ pj = pos(def[j].k); if (pj >= 0){ at = pj; break; } } } }
     if (at < 0) at = out.length;
-    out.splice(at, 0, { k: x.k, g: x.g });
+    /* الكارت الجديد ياخد مجموعة اللي جنبه في الترتيب، مش مجموعة افتراضية تعمل عنوان مكرر */
+    var gNew = x.g;
+    if (at > 0 && out[at - 1]) gNew = out[at - 1].g;
+    else if (out[at]) gNew = out[at].g;
+    out.splice(at, 0, { k: x.k, g: gNew });
     seen[x.k] = 1;
   });
   return out;
@@ -3589,6 +3601,7 @@ function renderDash(){
     { g: 'المالية', k: 'budget', t: 'قائمة الموازنة العامة', on: hasPerm('budget') },
     { g: 'المالية', k: 'exp', t: 'حركة المصروفات حسب مكان الصرف', on: hasPerm('budget') },
     { g: 'المالية', k: 'recent', t: 'آخر عمليات سداد الرسوم', on: hasPerm('payments') },
+    { g: 'المالية', k: 'rngcash', t: 'مدى التاريخ نقدي', on: hasPerm('payments') },
     { g: 'المالية', k: 'rcpt', t: 'بحث برقم السند', on: hasPerm('receipt') },
     { g: 'المالية', k: 'charts', t: 'رسومات بيانية', on: hasPerm('charts') },
     { g: 'الموظفين', k: 'emp', t: 'الموظفين', on: hasPerm('employees') },
@@ -3844,6 +3857,7 @@ function renderPane(){
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'exp') p.innerHTML = paneExp();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
+  else if (TAB === 'rngcash') p.innerHTML = paneRangeCash();
   else if (TAB === 'rcpt') p.innerHTML = paneRcpt();
   else if (TAB === 'charts') p.innerHTML = paneCharts();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
@@ -5362,6 +5376,291 @@ function chCompare(title, rows, skipped){
   return h;
 }
 
+/* ===== لسان «مدى التاريخ نقدي»: خمسة أقسام محسوبة من سدادات الفترة ===== */
+var RC_FROM = '', RC_TO = '', RC_FROM_TXT = '', RC_TO_TXT = '', RC_MSG = '';
+var RC_STAGES = ['الابتدائية', 'المتوسطة', 'الثانوية'];
+var RC_STATE_ORDER = ['مرفع', 'منقطع', 'سحب ملفه', 'مستجد'];
+
+function rcPct(){
+  var v = Number(String(SITE && SITE.cashdep != null ? SITE.cashdep : '').replace(/[^0-9.]/g, ''));
+  if (!isFinite(v) || v < 0 || v > 100) v = 15;
+  return v;
+}
+function rcTxt(iso){
+  var p = String(iso || '').split('-');
+  return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : '';
+}
+function rcDigits(v){ return String(v || '').replace(/[^0-9]/g, ''); }
+function rcMask(v){
+  var d = rcDigits(v).slice(0, 8), out = d.slice(0, 2);
+  if (d.length > 2) out += '/' + d.slice(2, 4);
+  if (d.length > 4) out += '/' + d.slice(4, 8);
+  return out;
+}
+function rcParse(txt){
+  var d = rcDigits(txt);
+  if (d.length !== 8) return '';
+  var dd = d.slice(0, 2), mm = d.slice(2, 4), yy = d.slice(4, 8);
+  var ok = (Number(dd) >= 1 && Number(dd) <= 31 && Number(mm) >= 1 && Number(mm) <= 12 && Number(yy) >= 2000);
+  return ok ? (yy + '-' + mm + '-' + dd) : '';
+}
+function rcDefaults(){
+  if (RC_FROM) return;
+  var now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
+  var sy = (m >= 9) ? y : (y - 1);
+  RC_FROM = sy + '-09-01';
+  RC_TO = ymdLocal(now);
+  RC_FROM_TXT = rcTxt(RC_FROM);
+  RC_TO_TXT = rcTxt(RC_TO);
+}
+function rcType(which, v){
+  var txt = rcMask(v);
+  if (which === 'from'){ RC_FROM_TXT = txt; RC_FROM = rcParse(txt); }
+  else { RC_TO_TXT = txt; RC_TO = rcParse(txt); }
+  RC_MSG = '';
+  var a = rcParse(RC_FROM_TXT), b = rcParse(RC_TO_TXT);
+  if (RC_FROM_TXT.length === 10 && !a) RC_MSG = 'تاريخ البداية غير صحيح.';
+  if (RC_TO_TXT.length === 10 && !b) RC_MSG = 'تاريخ النهاية غير صحيح.';
+  if (a && b && a > b) RC_MSG = 'تاريخ البداية بعد تاريخ النهاية.';
+  renderPane();
+}
+function rcPick(which, v){
+  if (!v) return;
+  if (which === 'from'){ RC_FROM = v; RC_FROM_TXT = rcTxt(v); }
+  else { RC_TO = v; RC_TO_TXT = rcTxt(v); }
+  RC_MSG = '';
+  renderPane();
+}
+function rcStateName(st){
+  var s = String((st && st.state) || '').trim();
+  if (s.indexOf('سحب') >= 0) return 'سحب ملفه';
+  if (s.indexOf('منقطع') >= 0) return 'منقطع';
+  if (s.indexOf('متخرج') >= 0) return 'منقطع';
+  if (s.indexOf('مستجد') >= 0) return 'مستجد';
+  if (s.indexOf('مرفع') >= 0) return 'مرفع';
+  return s || 'غير محدد';
+}
+/* المتخرجون من الثانوي يُحسبون داخل المرحلة الثانوية كما في تقريره المطبوع */
+function rcStageFold(s){
+  if (s === 'المتخرجين') return 'الثانوية';
+  return (RC_STAGES.indexOf(s) >= 0) ? s : 'الثانوية';
+}
+function rcRows(){
+  rcDefaults();
+  var f0 = RC_FROM || '0000-01-01', f1 = RC_TO || '9999-12-31';
+  if (f0 > f1){ var t = f0; f0 = f1; f1 = t; }
+  var out = [];
+  if (!RAW || !RAW.payment || !RAW.payment.rows) return out;
+  var rp = reader(RAW.payment);
+  RAW.payment.rows.forEach(function(r){
+    var d = str(rp(r, 'reciept_date', 2)).slice(0, 10);
+    if (!d || d < f0 || d > f1) return;
+    var ser = str(rp(r, 'student_ser', 0));
+    var st = M.bySer[ser];
+    if (!st) return;
+    var yc = str(rp(r, 'year_code', 4)).trim();
+    out.push({
+      d: d,
+      amt: num(rp(r, 'amount', 3)),
+      yc: yc,
+      grp: (yc === '1') ? 'prev' : 'cur',
+      pt: str(rp(r, 'pay_type_code', 5)).trim(),
+      bk: str(rp(r, 'bank_code', 6)).trim(),
+      stage: rcStageFold(stageOf(st.grade)),
+      state: rcStateName(st)
+    });
+  });
+  return out;
+}
+function rcSum(rows, fn){
+  var s = 0;
+  rows.forEach(function(r){ if (!fn || fn(r)) s += r.amt; });
+  return s;
+}
+function rcNum(v){
+  var n = Math.round((Number(v) || 0) * 100) / 100;
+  return moneyH(n);
+}
+function rcTbl(head, body, foot){
+  var h = '<table class="rct"><thead><tr>';
+  head.forEach(function(c, i){ h += '<th' + (i ? ' class="num"' : '') + '>' + esc(c) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  body.forEach(function(row){
+    if (row.sep){ h += '<tr class="sep"><td colspan="' + head.length + '">' + esc(row.sep) + '</td></tr>'; return; }
+    h += '<tr' + (row.sum ? ' class="sum"' : '') + '>';
+    row.cells.forEach(function(c, i){ h += '<td' + (i ? ' class="num"' : '') + '>' + (i ? rcNum(c) : esc(c)) + '</td>'; });
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  if (foot){
+    h += '<tfoot>';
+    foot.forEach(function(row){
+      h += '<tr>';
+      row.cells.forEach(function(c, i){ h += '<td' + (i ? ' class="num"' : '') + '>' + (i ? rcNum(c) : esc(c)) + '</td>'; });
+      h += '</tr>';
+    });
+    h += '</tfoot>';
+  }
+  h += '</table>';
+  return h;
+}
+function rcSection(title, html){
+  return '<div class="card bcard rccard"><div class="btitle">' + esc(title) + '</div>' + html + '</div>';
+}
+function rcStageRows(fn){
+  var rows = rcRows(), out = {};
+  RC_STAGES.forEach(function(s){ out[s] = rows.filter(function(r){ return r.stage === s && fn(r); }); });
+  return out;
+}
+function paneRangeCash(){
+  rcDefaults();
+  var rows = rcRows();
+  var pct = rcPct();
+  var h = '<div class="card bcard">';
+  h += '<div class="btitle">مدى التاريخ نقدي</div>';
+  h += '<div class="phint">كل الأرقام محسوبة من سدادات الفترة حسب تاريخ السند، ونسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '% من إعدادات الموقع.</div>';
+  h += '<div class="dbar">'
+     + '<label class="dfld"><span>من تاريخ</span><div class="drow">'
+     + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(RC_FROM_TXT) + '" oninput="rcType(\'from\', this.value)">'
+     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(RC_FROM) + '" onchange="rcPick(\'from\', this.value)"></label>'
+     + '</div></label>'
+     + '<label class="dfld"><span>إلى تاريخ</span><div class="drow">'
+     + '<input class="dtext" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(RC_TO_TXT) + '" oninput="rcType(\'to\', this.value)">'
+     + '<label class="dcal">' + ICO_CAL + '<input type="date" tabindex="-1" value="' + esc(RC_TO) + '" onchange="rcPick(\'to\', this.value)"></label>'
+     + '</div></label>'
+     + '</div>';
+  h += '<div class="dmsg" style="' + (RC_MSG ? '' : 'display:none') + '">' + esc(RC_MSG) + '</div>';
+  h += '<div class="bdate"><span>' + esc(rcTxt(RC_FROM) + ' — ' + rcTxt(RC_TO)) + '</span><span>' + rows.length + ' سند</span></div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+     + '<button class="btn2" onclick="rcPrint()">طباعة / تصدير</button></div>';
+  h += '</div>';
+  if (!rows.length){
+    h += rcSection('لا توجد سدادات في الفترة', '<div class="empty">لا توجد سدادات في هذه الفترة.</div>');
+    return h;
+  }
+  h += rcSection('المراحل والمحصل نقدي فقط', rcSecCash(rows, pct));
+  h += rcSection('المبالغ المحصلة حسب الطريقة', rcSecMethod(rows));
+  h += rcSection('إجمالي المبالغ المحولة للبنوك', rcSecBanks(rows));
+  h += rcSection('المبالغ المحصلة حسب طريقة السداد في المطلق', rcSecMethodAll(rows));
+  h += rcSection('الرسوم المحصلة حسب الحالة الدراسية', rcSecState(rows));
+  return h;
+}
+function rcSecCash(rows, pct){
+  var body = [], tCol = 0, tDep = 0, tPct = 0;
+  RC_STAGES.forEach(function(s){
+    var c = rcSum(rows, function(r){ return r.stage === s && r.pt === '1'; });
+    var dep = Math.round(c * (100 - pct)) / 100;
+    var pc = Math.round((c - dep) * 100) / 100;
+    tCol += c; tDep += dep; tPct += pc;
+    body.push({ cells: [s, c] });
+    body.push({ cells: ['المودع على حساب المرحلة بالبنك بعد خصم النسبة', dep] });
+    body.push({ cells: ['حساب النسبة', pc] });
+  });
+  tDep = Math.round(tDep * 100) / 100; tPct = Math.round(tPct * 100) / 100;
+  return rcTbl(['المرحلة / البند', 'المبلغ'], body, [{ cells: ['مجموع المودع في البنك', tDep] }, { cells: ['مجموع النسب', tPct] }, { cells: ['جملة المحصل النقدي', tCol] }]);
+}
+function rcSecMethod(rows){
+  var body = [], grand = 0;
+  RC_STAGES.forEach(function(s){
+    var tr = rcSum(rows, function(r){ return r.stage === s && r.pt === '3'; });
+    var nq = rcSum(rows, function(r){ return r.stage === s && r.pt === '5'; });
+    var ca = rcSum(rows, function(r){ return r.stage === s && r.pt === '1'; });
+    var tm = rcSum(rows, function(r){ return r.stage === s && r.pt === '7'; });
+    var tot = tr + nq + ca + tm;
+    grand += tot;
+    body.push({ sep: s });
+    body.push({ cells: ['تحويل', tr] });
+    if (tm) body.push({ cells: ['تمارا', tm] });
+    body.push({ cells: ['شبكة', nq] });
+    body.push({ cells: ['نقدي', ca] });
+    body.push({ cells: ['إجمالي المرحلة', tot], sum: true });
+  });
+  return rcTbl(['الطريقة', 'المبلغ'], body, [{ cells: ['الإجمالي العام', grand] }]);
+}
+function rcSecBanks(rows){
+  var byBank = {};
+  rows.forEach(function(r){
+    if (r.pt !== '3' || !r.bk) return;
+    byBank[r.bk] = (byBank[r.bk] || 0) + r.amt;
+  });
+  var keys = Object.keys(byBank).sort(function(a, b){ return byBank[b] - byBank[a]; });
+  var body = [], tot = 0;
+  keys.forEach(function(k){
+    tot += byBank[k];
+    body.push({ cells: [(M.bankName && M.bankName[k]) ? M.bankName[k] : ('بنك ' + k), byBank[k]] });
+  });
+  return rcTbl(['البنك', 'المبلغ المحول'], body, [{ cells: ['إجمالي المبالغ المحولة للبنوك', tot] }]);
+}
+function rcSecMethodAll(rows){
+  var tr = rcSum(rows, function(r){ return r.pt === '3'; });
+  var tm = rcSum(rows, function(r){ return r.pt === '7'; });
+  var nq = rcSum(rows, function(r){ return r.pt === '5'; });
+  var ca = rcSum(rows, function(r){ return r.pt === '1'; });
+  var body = [
+    { cells: ['تحويل', tr] },
+    { cells: ['تمارا', tm] },
+    { cells: ['شبكة', nq] },
+    { cells: ['نقدي', ca] }
+  ];
+  return rcTbl(['طريقة السداد', 'المبلغ'], body, [{ cells: ['الجملة', tr + tm + nq + ca] }]);
+}
+function rcSecState(rows){
+  var body = [], grand = 0;
+  RC_STAGES.forEach(function(s){
+    var stRows = rows.filter(function(r){ return r.stage === s; });
+    var total = rcSum(stRows);
+    grand += total;
+    body.push({ sep: s });
+    body.push({ cells: ['إجمالي المرحلة', total], sum: true });
+    var groups = [
+      { grp: 'prev', label: 'رسوم العام السابق', order: ['مرفع', 'منقطع', 'سحب ملفه'] },
+      { grp: 'cur', label: 'رسوم العام الحالي', order: ['سحب ملفه', 'مرفع', 'مستجد'] }
+    ];
+    groups.forEach(function(g){
+      var gRows = stRows.filter(function(r){ return r.grp === g.grp; });
+      var sub = rcSum(gRows);
+      body.push({ sep: g.label });
+      var seen = {};
+      g.order.forEach(function(nm){
+        seen[nm] = 1;
+        body.push({ cells: [nm, rcSum(gRows, function(r){ return r.state === nm; })] });
+      });
+      var extra = {};
+      gRows.forEach(function(r){ if (!seen[r.state]) extra[r.state] = (extra[r.state] || 0) + r.amt; });
+      Object.keys(extra).forEach(function(k){ body.push({ cells: [k, extra[k]] }); });
+      body.push({ cells: ['إجمالي ' + g.label, sub], sum: true });
+    });
+  });
+  return rcTbl(['الحالة الدراسية', 'المبلغ'], body, [{ cells: ['الإجمالي الكامل للفترة', grand] }]);
+}
+function rcPrint(){
+  var rows = rcRows(), pct = rcPct();
+  if (!rows.length){ return; }
+  var body = '<div class="hd">مدى التاريخ نقدي</div>'
+    + '<div class="sub">' + esc(SITE.school || '') + '</div>'
+    + '<div class="sub">من ' + esc(rcTxt(RC_FROM)) + ' إلى ' + esc(rcTxt(RC_TO)) + ' — نسبة الخصم النقدي عند الإيداع ' + rcNum(pct) + '%</div>'
+    + '<h3>المراحل والمحصل نقدي فقط</h3>' + rcSecCash(rows, pct)
+    + '<h3>المبالغ المحصلة حسب الطريقة</h3>' + rcSecMethod(rows)
+    + '<h3>إجمالي المبالغ المحولة للبنوك</h3>' + rcSecBanks(rows)
+    + '<h3>المبالغ المحصلة حسب طريقة السداد في المطلق</h3>' + rcSecMethodAll(rows)
+    + '<h3>الرسوم المحصلة حسب الحالة الدراسية</h3>' + rcSecState(rows);
+  var css = 'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;padding:18px;color:#111}'
+    + '.hd{font-size:18px;font-weight:900;text-align:center}.sub{font-size:12px;text-align:center;margin-bottom:6px}'
+    + 'h3{font-size:14px;margin:16px 0 6px}'
+    + 'table.rct{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}'
+    + 'table.rct th,table.rct td{border:1px solid #888;padding:5px 8px}'
+    + 'table.rct th{background:#f0f0f0;font-weight:800}'
+    + 'table.rct td.num{text-align:left;font-variant-numeric:tabular-nums}'
+    + 'table.rct tr.sum td{font-weight:800;background:#fafafa}'
+    + 'table.rct tr.sep td{background:#eee;font-weight:800}'
+    + 'table.rct tfoot td{font-weight:900;background:#f5f5f5}'
+    + '@media print{body{padding:0}}';
+  var w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>مدى التاريخ نقدي</title><style>' + css + '</style></head><body>' + body + '</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch (e) {} }, 350);
+}
 function paneRecent(){
   if (!RAW || !RAW.payment || !RAW.payment.rows) return '<div class="empty">لا توجد بيانات بعد.</div>';
   var rp = reader(RAW.payment);
@@ -6640,7 +6939,7 @@ function paneSettings(){
   h += '<div class="phead">إعدادات الموقع</div>';
   setTimeout(function(){ try { tgStatus(); } catch (e) {} }, 60);
   h += '<div class="phint">نصوص رأس الكشوف والتقارير والشاشة الرئيسية؛ يظهر الحفظ فورًا في جميع الكشوف.</div>';
-  var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق'],['attmax','أقصى حجم للمرفق (ميجا)']];
+  var f = [['school','اسم المدرسة'],['l1','السطر الأول تحت الاسم'],['l2','السطر الثاني تحت الاسم'],['cur','تسمية العام الحالي'],['prev','تسمية العام السابق'],['attmax','أقصى حجم للمرفق (ميجا)'],['cashdep','نسبة الخصم النقدي عند الإيداع (%)']];
   for (var i = 0; i < f.length; i++){
     h += '<label style="display:block;margin:10px 0"><div style="font-size:12px;opacity:.8;margin-bottom:4px">' + f[i][1] + '</div>'
       + '<input id="st_' + f[i][0] + '" class="inp" style="width:100%;max-width:520px" value="' + esc(SITE[f[i][0]] || '') + '"></label>';
@@ -6674,7 +6973,7 @@ function saveSiteSettings(){
   var m = document.getElementById('setMsg');
   if (m) m.textContent = 'جارٍ الحفظ…';
   var q = '&api=setsettings&t=' + encodeURIComponent(TOK);
-  ['school','l1','l2','cur','prev','attmax'].forEach(function(k){
+  ['school','l1','l2','cur','prev','attmax','cashdep'].forEach(function(k){
     var el = document.getElementById('st_' + k);
     q += '&' + k + '=' + encodeURIComponent(el ? el.value : (SITE[k] || ''));
   });
@@ -7978,7 +8277,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.28-81';
+var APP_VER = '2026.12.29-82';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
