@@ -39,6 +39,25 @@
     background:var(--card);color:var(--ink);font-size:15px;outline:none;font-family:inherit}
   .search input:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.18)}
   .search .mag{position:absolute;top:12px;right:14px;color:var(--muted);font-size:17px;pointer-events:none}
+  /* شريطان متحركان رفيعان تحت البحث: عمليات السداد + آخر 10 عمليات صرف */
+  .tkbars{margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
+  .tk{position:relative;height:26px;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);display:flex;align-items:center}
+  .tk .tk-lb{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 9px;font-size:10.5px;font-weight:800;letter-spacing:.2px;border-inline-end:1px solid var(--line);background:rgba(45,212,191,.10);color:#2dd4bf;white-space:nowrap}
+  .tk-exp .tk-lb{background:rgba(239,68,68,.12);color:#f87171}
+  .tk .tk-vp{position:relative;flex:1 1 auto;height:100%;overflow:hidden}
+  .tk .tk-in{position:absolute;top:0;right:0;height:100%;display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;animation:tkMove var(--tkd,40s) linear infinite}
+  .tk .tk-it{display:inline-flex;align-items:center;gap:5px;padding:0 14px;font-size:11.5px;font-weight:700;color:#dbe6f7;white-space:nowrap}
+  .tk .tk-it b{font-weight:900;color:#fff}
+  .tk .tk-sep{color:#64748b;font-weight:400;padding:0 2px}
+  .tk-exp .tk-it{color:#fca5a5}
+  .tk-exp .tk-it b{color:#fecaca}
+  @keyframes tkMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (max-width:560px){ .tk{height:23px} .tk .tk-it{font-size:10.5px;padding:0 10px} .tk .tk-lb{font-size:9.5px;padding:0 7px} }
+  @media (prefers-reduced-motion: reduce){
+    .tk .tk-in{position:static;animation:none;transform:none}
+    .tk .tk-vp{overflow-x:auto;overflow-y:hidden}
+    .tk .tk-dup{display:none}
+  }
   /* كل أيقونات الواجهة SVG — لا خطوط ولا إيموجي */
   .ic{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .ic-xs{width:11px;height:11px;display:inline-block;vertical-align:-1px;stroke-width:2.2}
@@ -786,6 +805,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     <input id="q" type="search" placeholder="ابحث باسم الطالب أو الموظف، أو برقم الجوال أو الهوية…" autocomplete="off">
     <span class="mag"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.1"/><path d="M15.2 15.2 20 20"/></svg></span>
   </div>
+  <div class="tkbars" id="tkbars"></div>
   <div class="results" id="results"></div>
   <div id="topstamp" class="topstamp"></div>
 
@@ -1783,6 +1803,7 @@ function reader(t){
 
 function tblOf(t){ return (t && t.rows) ? t : { head: [], rows: [] }; }
 function buildModel(d){
+  TK_DONE = false;
   d = d || {};
   RECMAP = null;
   var schoolN = mapOf(d.school), gradeN = mapOf(d.grade), classN = mapOf(d.klass),
@@ -3001,6 +3022,62 @@ function paneMsgs(){
   return h;
 }
 function ntClear(){ ntSaveAll([]); ntSetSeen(0); ntClose(); }
+/* ===== شريطان متحركان تحت البحث: أحدث عمليات السداد + آخر 10 عمليات صرف ===== */
+var TK_DONE = false;
+function tkDate(d){ return d ? d.split('-').reverse().join('/') : ''; }
+function tkItems(){
+  var out = { pay: [], exp: [] };
+  if (!RAW) return out;
+  if (RAW.payment && RAW.payment.rows){
+    var rp = reader(RAW.payment), l = [];
+    RAW.payment.rows.forEach(function(r){
+      var d = str(rp(r, 'reciept_date', 2)).slice(0, 10);
+      if (!d) return;
+      var ser = str(rp(r, 'student_ser', 0));
+      var st = (M && M.bySer) ? M.bySer[ser] : null;
+      l.push({ d: d, no: Number(rp(r, 'reciept_no', 1)) || 0, amt: num(rp(r, 'amount', 3)),
+               n: st ? st.name : ('طالب ' + ser) });
+    });
+    l.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.no - a.no; });
+    out.pay = l.slice(0, 12);
+  }
+  if (RAW.trans && RAW.trans.rows && RAW.trans.rows.length){
+    var i = expIdx(), l2 = [];
+    RAW.trans.rows.forEach(function(r){
+      var d = str(r[i.date]).slice(0, 10);
+      if (!d) return;
+      var code = str(r[i.acc_code]);
+      l2.push({ d: d, no: Number(str(r[i.tr_no])) || 0, amt: num(r[i.amount]),
+                desc: str(r[i.descr]), acc: expAccountName(code) });
+    });
+    l2.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.no - a.no; });
+    out.exp = l2.slice(0, 10);
+  }
+  return out;
+}
+function tkRow(kind, label, items, fmt){
+  if (!items.length) return '';
+  var one = items.map(fmt).join('<span class="tk-sep">•</span>');
+  var dur = Math.max(24, items.length * 6);
+  return '<div class="tk tk-' + kind + '"><span class="tk-lb">' + esc(label) + '</span>'
+    + '<div class="tk-vp"><div class="tk-in" style="--tkd:' + dur + 's">'
+    + '<span class="tk-it">' + one + '</span>'
+    + '<span class="tk-it tk-dup" aria-hidden="true">' + one + '</span>'
+    + '</div></div></div>';
+}
+function renderTickers(){
+  var box = document.getElementById('tkbars');
+  if (!box || TK_DONE) return;
+  var t = tkItems(), h = '';
+  h += tkRow('pay', 'السداد', t.pay, function(x){
+    return '<b>' + esc(x.n) + '</b> ' + moneyH(x.amt) + ' <span class="tk-sep">·</span> ' + tkDate(x.d);
+  });
+  h += tkRow('exp', 'الصرف', t.exp, function(x){
+    return '<b>' + esc(x.acc || x.desc || 'مصروف') + '</b> ' + moneyH(x.amt) + ' <span class="tk-sep">·</span> ' + tkDate(x.d);
+  });
+  box.innerHTML = h;
+  TK_DONE = true;
+}
 function renderDash(){
   if (!M) return;
   if (TAB && !allowedTab(TAB)) TAB = firstAllowedTab();
@@ -3010,6 +3087,7 @@ function renderDash(){
     return;
   }
   applyChrome();
+  try { renderTickers(); } catch (e) {}
   try { MSG_UNREAD = Math.max(msgUnread(), MSG_PING_N || 0); } catch (e) {}
   try { msgPollStart(); } catch (e) {}
   var t = M.totals, h = '';
@@ -8133,7 +8211,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-121';
+var APP_VER = '2026.12.29-122';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
