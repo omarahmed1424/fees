@@ -5498,7 +5498,8 @@ function rcTbl(head, body, foot){
   body.forEach(function(row){
     if (row.sep){ h += '<tr class="sep"><td colspan="' + head.length + '">' + esc(row.sep) + '</td></tr>'; return; }
     if (row.title){ h += '<tr class="stitle"><td colspan="' + head.length + '" style="text-align:center;font-weight:900;font-size:14px;letter-spacing:.2px;padding:10px 6px;color:#e8eefb;background:rgba(255,255,255,.04);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">' + esc(row.title) + '</td></tr>'; return; }
-    var cs = row.c ? (' style="color:' + row.c + (row.sum ? ';font-weight:900' : ';font-weight:800') + '"') : '';
+    var rc0 = row.c || rcColor(row.cells[0]);
+    var cs = ' style="color:' + rc0 + (row.sum ? ';font-weight:900' : ';font-weight:800') + '"';
     h += '<tr' + (row.sum ? ' class="sum"' : '') + '>';
     row.cells.forEach(function(c, i){ h += '<td' + (i ? ' class="num"' : '') + cs + '>' + (i ? rcNum(c) : esc(c)) + '</td>'; });
     h += '</tr>';
@@ -5624,16 +5625,42 @@ function rcSecMethodAll(rows){
 }
 /* ألوان بنود قسم الحالة الدراسية: اللون مربوط باسم البند مش بترتيبه، فالبند المتكرر
    في مرحلة تانية بياخد نفس لون أخوه في كل المراحل */
-var RC_STATE_COLORS = {
+var RC_COLORS = {
+  /* طرق السداد */
+  'تحويل': '#60a5fa',
+  'شبكة': '#c084fc',
+  'نقدي': '#34d399',
+  'تمارا': '#f472b6',
+  /* المحصل النقدي */
+  'المودع على حساب المرحلة بالبنك بعد خصم النسبة': '#93c5fd',
+  'حساب النسبة': '#fca5a5',
+  /* الحالة الدراسية */
   'مرفع': '#60a5fa',
   'منقطع': '#fbbf24',
   'سحب ملفه': '#c084fc',
   'مستجد': '#34d399',
+  /* الإجماليات */
   'إجمالي المرحلة': '#facc15',
   'إجمالي رسوم العام السابق': '#fb923c',
-  'إجمالي رسوم العام الحالي': '#38bdf8'
+  'إجمالي رسوم العام الحالي': '#38bdf8',
+  'مجموع المودع في البنك': '#facc15',
+  'مجموع النسب': '#fca5a5',
+  'جملة المحصل النقدي': '#fde047',
+  'الإجمالي العام': '#fde047',
+  'إجمالي المبالغ المحولة للبنوك': '#fde047',
+  'الجملة': '#fde047',
+  'الإجمالي الكامل للفترة': '#fde047'
 };
-function rcStateColor(name){ return RC_STATE_COLORS[String(name || '').trim()] || ''; }
+/* لو بند مش في القايمة (زي اسم بنك جديد) بياخد لون ثابت من اسمه — نفس الاسم = نفس اللون دايمًا */
+var RC_PALETTE = ['#7dd3fc', '#f9a8d4', '#a3e635', '#fcd34d', '#a5b4fc', '#5eead4', '#fda4af', '#d8b4fe'];
+function rcColor(name){
+  var k = String(name == null ? '' : name).trim();
+  if (RC_COLORS[k]) return RC_COLORS[k];
+  var h = 0;
+  for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 100000;
+  return RC_PALETTE[h % RC_PALETTE.length];
+}
+function rcStateColor(name){ return rcColor(name); }
 function rcSecState(rows){
   var body = [], grand = 0;
   rcStages().forEach(function(s){
@@ -8316,7 +8343,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.29-92';
+var APP_VER = '2026.12.29-93';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
