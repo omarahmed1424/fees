@@ -598,6 +598,9 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .walock{display:flex;flex-direction:column;align-items:center;flex:none}
   .walock .wa{margin:0}
   .walock .wn{font-size:9px;line-height:1.15;color:#f0b429;margin-top:3px;white-space:nowrap;font-weight:700}
+  .walock .wa.off{background:#2b3548 !important;border-color:#3a465e !important;color:#9fb0cc !important;
+      opacity:1;filter:none;cursor:not-allowed;box-shadow:none}
+  .walock .wa.off svg{fill:#9fb0cc}
   /* مقارنة بالشهر الماضي */
   .cmp{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 0}
   .cmp .cbox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
@@ -8443,7 +8446,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-143';
+var APP_VER = '2026.12.30-144';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
