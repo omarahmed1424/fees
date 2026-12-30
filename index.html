@@ -595,6 +595,9 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   .wa{display:flex;align-items:center;gap:5px;background:#128c4a;border:1px solid #0f7a40;color:#fff;
       border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:800;text-decoration:none;flex:none}
   .wa svg{width:14px;height:14px;fill:#fff;flex:none}
+  .walock{display:flex;flex-direction:column;align-items:center;flex:none}
+  .walock .wa{margin:0}
+  .walock .wn{font-size:9px;line-height:1.15;color:#f0b429;margin-top:3px;white-space:nowrap;font-weight:700}
   /* مقارنة بالشهر الماضي */
   .cmp{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 0}
   .cmp .cbox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
@@ -2319,8 +2322,15 @@ var WA_ACAD = 'السلام عليكم ورحمة الله وبركاته، مع
 function waHref(num, text){
   return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
 }
+/* زر واتساب مقفول: باين في مكانه، مش بيفتح ولا يبعت، وتحته سبب واضح */
+function waLocked(){
+  return '<span class="walock">'
+    + '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>'
+    + '<span class="wn">غير مسموح بالاتصال</span>'
+    + '</span>';
+}
 function waAnchor(num, text, noCall){
-  if (noCall) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
+  if (noCall) return waLocked();
   if (!num) return '';
   return '<a class="wa" href="' + waHref(num, text) + '" target="_blank" rel="noopener" onclick="event.stopPropagation();">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.8l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.3 4.3c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.5.7 3 .6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3h-.6z"/></svg>واتساب</a>';
@@ -2334,7 +2344,7 @@ function waBtnGreet(o){
 }
 
 function waBtn(o, org){
-  if (blockedCall(o)) return '<span class="wa off" onclick="event.stopPropagation();toast(\'غير مسموح بالاتصال بهذا الطالب.\',this);return false;">واتساب</span>';
+  if (blockedCall(o)) return waLocked();
   var n = o.phone || waNumber(o.mobil);
   if (!n) return '<span class="mt" style="flex:none;font-size:10.5px">لا يوجد رقم</span>';
   var msg = 'السلام عليكم ورحمة الله\n' + org + '\n' +
@@ -8433,7 +8443,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-142';
+var APP_VER = '2026.12.30-143';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
