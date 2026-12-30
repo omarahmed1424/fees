@@ -3579,8 +3579,10 @@ function loadSal(cb){
   /* apiCall مش apiJsonp: لو المتصفح رفض تحميل السكربت بيروح على fetch (ده كان سبب فشل الرواتب على الموبايل) */
   apiCall('&api=sallist&t=' + encodeURIComponent(TOK), function(o){
     SAL_BUSY = false;
-    if (o && o.ok && o.map){ SAL_MAP = o.map || {}; SAL_CFG = o.cfg || { ay: '' }; SAL_LOADED = true; SAL_FAIL = false; }
-    else { SAL_FAIL = true; SAL_MAP = SAL_MAP || {}; }
+    if (o && o.ok && o.map){ SAL_MAP = o.map || {}; SAL_CFG = o.cfg || { ay: '' }; SAL_LOADED = true; SAL_FAIL = false; salDrain_(); return; }
+    /* محاولة تلقائية قصيرة قبل ما نعلن فشل — الطلب ساعات بيتأخر على الشبكة */
+    if (SAL_TRY < 2){ setTimeout(function(){ if (!SAL_LOADED && !SAL_BUSY) loadSal(); }, 1500); return; }
+    SAL_FAIL = true; SAL_MAP = SAL_MAP || {};
     salDrain_();
   });
 }
@@ -3792,7 +3794,7 @@ function paneSal(){
     h += '<div class="amt" style="color:#2dd4bf;font-weight:800;text-decoration:underline">استعراض</div>';
     h += '</div>';
   }
-  if (!ks.length) h += '<div class="mt" style="color:#94a3b8;margin:8px 0">لا توجد رواتب مرفوعة في هذا العام بعد. ابدأ برفع أول شهر من الفورم فوق.</div>';
+  if (!ks.length && !SAL_FAIL) h += '<div class="mt" style="color:#94a3b8;margin:8px 0">لا توجد رواتب مرفوعة في هذا العام بعد. ابدأ برفع أول شهر من الفورم فوق.</div>';
   var arch = {}, hasArch = false, kk;
   for (kk in SAL_MAP){
     if (!SAL_MAP[kk] || !SAL_MAP[kk].id) continue;
@@ -8569,7 +8571,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-155';
+var APP_VER = '2026.12.30-156';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
