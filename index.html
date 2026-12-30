@@ -6513,8 +6513,10 @@ function paneNoContact(){
 function isExempt(s){ return !!(s && String(s.halat == null ? '' : s.halat).trim() === 'معفي'); }
 /* قرار أحمد 30/12/2026: أي طالب المطلوب=0 والمسدَّد=0 والمتبقي=0 ولسه بيدرس → «معفي» بدل «مسدَّد».
    تسمية عرض فقط: مفيش أي رقم أو معادلة بتتغيّر. حالات «مش بيدرس» في سطر واحد تحت لو احتاج تعديل. */
-var LEFT_STATE = ['منسحب', 'متخرج', 'مفصول', 'محوّل', 'محول', 'منقطع', 'متوقف'];
-function stillStudying(s){ var st = String((s && s.state) || '').trim(); if (!st) return true; return LEFT_STATE.indexOf(st) < 0; }
+/* الشرط اللي قاله أحمد 30/12 (صوت): الحالة «مستجد» أو «مرفع» + الأصفار الثلاثة = «معفي».
+   «تسجيل» مستنية رده — ضيفها في السطر ده لو قال. القائمة في مكان واحد بس. */
+var EXEMPT_STATES = ['مستجد', 'مرفع', 'مرفوع'];
+function stillStudying(s){ var st = String((s && s.state) || '').trim(); return EXEMPT_STATES.indexOf(st) >= 0; }
 function isZeroStudent(s){ return Number((s && s.req) || 0) <= 0.5 && Number((s && s.paid) || 0) <= 0.5 && Number((s && s.rest) || 0) <= 0.5; }
 function isExemptNow(s){ return isZeroStudent(s) && stillStudying(s); }
 function payLabel(s){ if (isExemptNow(s)) return '<span class="gexm">معفي</span>'; return restHtml(s.rest); }
@@ -8580,7 +8582,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-159';
+var APP_VER = '2026.12.30-160';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
