@@ -338,6 +338,8 @@
   .bt th.bv{padding:7px 4px 7px 8px}
   .bt tr.tot td{background:rgba(250,204,21,.10)!important;font-weight:800;border-top:1px solid var(--line)}
   .bt tr.prof td{background:rgba(34,197,94,.12)!important;font-weight:800}
+  .aramrow{font-size:12.5px;color:var(--muted);padding:10px 14px 2px;line-height:1.8}
+  .aramnet{font-size:14px;font-weight:800;color:#2dd4bf;padding:2px 14px 12px}
   .bsign{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:11.5px;color:var(--muted)}
   .bline{display:flex;justify-content:space-between;padding:0 16px 14px;font-size:11px;color:#3c4a66}
   .rcwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -4587,11 +4589,40 @@ function paneBudget(){
   b += '<tr class="tot"><td class="bn">رصيد حسابات</td><td class="bv">' + moneyH(B.debit) + '</td><td class="bv">' + moneyH(B.credit) + '</td></tr>';
   b += '<tr class="prof"><td class="bn">صافي ارباح</td><td class="bv">' + moneyH(B.profit) + '</td><td class="bv"></td></tr>';
   b += '</tbody></table></div>';
+  /* قرار أحمد 30/12/2026: خصم رواتب أرام التراكمية تحت صافي الأرباح (أرقام محسوبة من ملفات الرواتب، مش مكتوبة) */
+  b += '<div id="aramline"><div class="aramrow">… جارٍ حساب رواتب أرام التراكمية</div></div>';
   /* سطر التوقيع (المدير/المحاسب) اتشال بطلب أحمد */
   h += foldBody('budget', b);
   h += '</div>';
   h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
+  setTimeout(function(){ budgetAramFill(); }, 40);
   return h;
+}
+
+/* رواتب أرام التراكمية: مجموع ملفات الرواتب الشهرية المرفوعة كلها (مش شهر واحد) */
+function aramTotal(){
+  var sum = 0, any = false, k, v;
+  for (k in SAL_MAP){
+    if (!SAL_MAP[k] || !SAL_MAP[k].id) continue;
+    v = Number(SAL_MAP[k].total);
+    if (isFinite(v)){ sum += v; any = true; }
+  }
+  return any ? sum : null;
+}
+function budgetAramFill(){
+  var el = document.getElementById('aramline');
+  if (!el) return;
+  loadSal(function(){
+    var el2 = document.getElementById('aramline');
+    if (!el2) return;
+    var B = (RAW && RAW.budget) ? RAW.budget : null;
+    if (!B){ el2.innerHTML = ''; return; }
+    var x = aramTotal();
+    if (x === null){ el2.innerHTML = '<div class="aramrow">لا توجد ملفات رواتب مرفوعة بعد — مفيش خصم يتحسب.</div>'; return; }
+    var y = Number(B.profit || 0) - x;
+    el2.innerHTML = '<div class="aramrow">يجب خصم الرواتب الشهرية المحوّلة لأرام بقيمة ' + moneyH(x) + '</div>'
+                  + '<div class="aramnet">صافي الأرباح بعد خصم الرواتب: ' + moneyH(y) + '</div>';
+  });
 }
 
 function ymdLocal(d){
@@ -8524,7 +8555,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-151';
+var APP_VER = '2026.12.30-152';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
