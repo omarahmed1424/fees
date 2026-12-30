@@ -1452,10 +1452,12 @@ function apiFetch(params, cb){
 /* نداء واحد: JSONP أولًا، ولو الشبكة فشلت نجرّب fetch، وبعدها محاولة تانية */
 function apiCall(params, cb, tries){
   tries = tries || 0;
-  apiJsonp(params, function(r){
-    if (r && r.error !== 'net' && r.error !== 'timeout'){ cb(r); return; }
-    apiFetch(params, function(r2){
-      if (r2){ cb(r2); return; }
+  /* fetch الأول وبعده JSONP: بعض متصفحات الموبايل بترفض تحميل السكربت الخارجي (سكربت tag)
+     فكانت طلبات الرواتب والصور بتفشل على الجوال وباقي الصفحة شغالة. الاتنين على نفس السيرفر. */
+  apiFetch(params, function(r2){
+    if (r2){ cb(r2); return; }
+    apiJsonp(params, function(r){
+      if (r && r.error !== 'net' && r.error !== 'timeout'){ cb(r); return; }
       if (tries < 1){ setTimeout(function(){ apiCall(params, cb, tries + 1); }, 1200); return; }
       cb(r || { ok: false, error: 'net' });
     });
@@ -3644,6 +3646,10 @@ function salMsg(t, bad){
   e.textContent = t || '';
   e.style.color = bad ? '#f87171' : '#2dd4bf';
 }
+function salRetry(){
+  SAL_FAIL = false; SAL_BUSY = false; SAL_TRY = 0; SAL_LOADED = false;
+  loadSal(function(){ if (TAB === 'sal') renderPane(); else budgetAramFill(); });
+}
 function salReload(done){
   apiCall('&api=sallist&t=' + encodeURIComponent(TOK), function(o){
     if (o && o.ok && o.map){ SAL_MAP = o.map; SAL_CFG = o.cfg || { ay: '' }; SAL_LOADED = true; SAL_B64 = {}; }
@@ -3812,7 +3818,8 @@ function paneSal(){
       }
     }
   }
-  if (SAL_FAIL) h += '<div class="mt" style="color:#b91c1c;margin-top:8px">تعذّر تحميل حالة الرواتب — أعد فتح الصفحة.</div>';
+  if (SAL_FAIL) h += '<div class="mt" style="color:#b91c1c;margin-top:8px">تعذّر تحميل حالة الرواتب — أعد فتح الصفحة.'
+    + ' <button onclick="salRetry()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:700;font-family:inherit;margin-inline-start:6px">إعادة المحاولة</button></div>';
   h += '</div>';
   return h;
 }
@@ -8562,7 +8569,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-154';
+var APP_VER = '2026.12.30-155';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
