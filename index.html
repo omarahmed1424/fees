@@ -338,6 +338,7 @@
   .bt th.bv{padding:7px 4px 7px 8px}
   .bt tr.tot td{background:rgba(250,204,21,.10)!important;font-weight:800;border-top:1px solid var(--line)}
   .bt tr.prof td{background:rgba(34,197,94,.12)!important;font-weight:800}
+  .gexm{display:inline-block;border:1px solid #475569;color:#cbd5e1;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;white-space:nowrap}
   .aramrow{font-size:12.5px;color:var(--muted);padding:10px 14px 2px;line-height:1.8}
   .aramnet{font-size:14px;font-weight:800;color:#a855f7;padding:2px 14px 12px}
   .bsign{display:flex;justify-content:space-between;padding:14px 16px 6px;font-size:11.5px;color:var(--muted)}
@@ -2216,7 +2217,7 @@ function stmtCard(s){
   add('إجمالي المستحق', '<b class="money">' + moneyH(s.req) + '</b>', s.req);
   add('إجمالي الدفعات المسددة', '<b class="money" style="color:var(--green)">' + moneyH(s.paid) + '</b>', s.paid);
   /* باقي الرسوم: لو خلص بتظهر «مسدَّد» أخضر، مش صفر */
-  h += frow('باقي الرسوم', '<b class="money" style="color:' + (s.rest > 0.5 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</b>');
+  h += frow('باقي الرسوم', '<b class="money" style="color:' + (s.rest > 0.5 ? 'var(--red)' : 'var(--green)') + '">' + payLabel(s) + '</b>');
   if (num(s.ratio) > 0) h += frow('نسبة السداد', '<b>' + s.ratio + '%</b>');
   return h + '</div>';
 }
@@ -5747,7 +5748,7 @@ function paneSchools(){
     h += '<div class="bar"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
     h += '<div class="nums"><span>مطلوب <b class="money">' + money(s.req) + '</b></span>';
     h += '<span><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(s.paid) + '</b></span>';
-    h += '<span><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد ' + restHtml(s.rest) + '</span></div>';
+    h += '<span><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد ' + payLabel(s) + '</span></div>';
     h += '<div class="nums" style="margin-top:4px"><span><span class="dot" style="background:#facc15"></span>داخل المرحلة <b>' + s.inN + '</b> ' + stuWord(s.inN) + ' · عليهم <b class="money">' + money(s.inRest) + '</b></span>';
     h += '<span><span class="dot" style="background:#f97316"></span>خارج المرحلة <b>' + s.outN + '</b> ' + stuWord(s.outN) + ' · عليهم <b class="money">' + money(s.outRest) + '</b></span></div>';
     var io = s.inN + s.outN;
@@ -6441,7 +6442,7 @@ function openGuardianDue(gid){
     h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + gvLine(x);
     h += '<div class="mt">' + esc(x.school) + (gradeDisp(x) ? ' \u00b7 ' + esc(gradeDisp(x)) : '') + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div>';
     h += '<div class="mt">كود ' + esc(x.ser) + '</div></div>';
-    h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
+    h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : (isExemptNow(x) ? '<span class="gexm">معفي</span>' : '<span class="chip ok">مسدَّد</span>')) + '</div>';
     h += '</div>';
   });
   h += '</div>';
@@ -6477,7 +6478,7 @@ function paneSupported(){
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
-    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="amt money">' + payLabel(s) + '</div></div>';
   });
   b += '</div>';
   var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
@@ -6501,7 +6502,7 @@ function paneNoContact(){
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
-    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="amt money">' + payLabel(s) + '</div></div>';
   });
   b += '</div>';
   h += foldBody('nc1', b);
@@ -6510,6 +6511,13 @@ function paneNoContact(){
 }
 /* ===== المعفيون من سداد الرسوم: علامة «معفي» في عمود «حالة السداد» في شيت الطلاب ===== */
 function isExempt(s){ return !!(s && String(s.halat == null ? '' : s.halat).trim() === 'معفي'); }
+/* قرار أحمد 30/12/2026: أي طالب المطلوب=0 والمسدَّد=0 والمتبقي=0 ولسه بيدرس → «معفي» بدل «مسدَّد».
+   تسمية عرض فقط: مفيش أي رقم أو معادلة بتتغيّر. حالات «مش بيدرس» في سطر واحد تحت لو احتاج تعديل. */
+var LEFT_STATE = ['منسحب', 'متخرج', 'مفصول', 'محوّل', 'محول', 'منقطع', 'متوقف'];
+function stillStudying(s){ var st = String((s && s.state) || '').trim(); if (!st) return true; return LEFT_STATE.indexOf(st) < 0; }
+function isZeroStudent(s){ return Number((s && s.req) || 0) <= 0.5 && Number((s && s.paid) || 0) <= 0.5 && Number((s && s.rest) || 0) <= 0.5; }
+function isExemptNow(s){ return isZeroStudent(s) && stillStudying(s); }
+function payLabel(s){ if (isExemptNow(s)) return '<span class="gexm">معفي</span>'; return restHtml(s.rest); }
 function exemptRows(){
   return (M.students || []).filter(isExempt)
     .sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
@@ -6524,11 +6532,12 @@ function paneExempt(){
     b += '<div class="top-row' + (isOutStu(s) ? ' outrow' : '') + '" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · ولي الأمر: ' + esc(s.raw && s.raw['father_name'] ? s.raw['father_name'] : '—') + ' · ' + esc(s.state) + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
-    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="amt money">' + payLabel(s) + '</div></div>';
   });
   b += '</div>';
   var tq = 0, tp = 0; list.forEach(function(s){ tq += s.req || 0; tp += s.paid || 0; });
   b += '<div class="stamp"><span>مطلوب ' + moneyH(tq) + '</span><span>·</span><span>مسدَّد ' + moneyH(tp) + '</span><span>·</span><span>متبقٍّ ' + moneyH(0) + '</span></div>';
+  b += '<div class="mt" style="margin-top:6px;color:#94a3b8">الطلاب المعفيون لا يُطلب منهم سداد، لذلك يظهر المطلوب والمسدَّد صفرًا.</div>';
   h += foldBody('ex1', b);
   h += '</div>';
   return h;
@@ -6563,7 +6572,7 @@ function paneEmpKids(){
     b += avatarDef(e);
     b += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + gvLine(s);
     b += '<div class="mt">' + esc(s.grade) + ' · ' + esc(s.school) + ' · الموظف: ' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + (isOutStu(s) ? ' · ' + stChip(s) : '') + '</div></div>';
-    b += '<div class="amt money">' + restHtml(s.rest) + '</div></div>';
+    b += '<div class="amt money">' + payLabel(s) + '</div></div>';
   });
   b += '</div>';
   var tq = 0, tp = 0; list.forEach(function(x){ tq += x.s.req || 0; tp += x.s.paid || 0; });
@@ -6616,7 +6625,7 @@ function paneStatus(grp){
             + (govChip(s2) ? '<div class="gvline">' + govChip(s2) + '</div>' : '');
       h += '<div class="mt">' + esc(s2.school) + (gradeDisp(s2) ? ' · ' + esc(gradeDisp(s2)) : '') + ' · كود ' + esc(s2.ser) + '</div>';
       h += '<div class="mt">مطلوب ' + money(s2.req) + ' · مسدد ' + money(s2.paid) + ' · <span style="color:var(--red);font-weight:700">متبقي ' + money(s2.rest) + '</span></div></div>';
-      h += '<div class="amt money">' + restHtml(s2.rest) + '</div>';
+      h += '<div class="amt money">' + payLabel(s2) + '</div>';
       h += waBtnGreet(s2);
       h += '</div>';
     });
@@ -7501,7 +7510,7 @@ function reportPaidFull(){
       + '<div class="rn">' + i + '</div>'
       + '<div style="flex:1;min-width:0"><div class="nm">' + esc(s.name) + '</div>'
       + '<div class="mt">' + esc(s.school) + (s.klass ? ' · القسم: ' + esc(s.klass) : '') + ' · المطلوب ' + moneyH(s.req) + ' · المسدَّد ' + moneyH(s.paid) + '</div></div>'
-      + '<div class="amt" style="color:var(--green)">مسدَّد</div>'
+      + '<div class="amt" style="color:var(--green)">' + (isExemptNow(s) ? '<span class="gexm">معفي</span>' : 'مسدَّد') + '</div>'
       + '</div>';
   });
   flushGrade();
@@ -8001,7 +8010,7 @@ function doSearch(v){
     h += '<div class="res" onclick="openStudent(\'' + esc(s.ser) + '\')">';
     h += '<div><div class="nm' + (isOutStu(s) ? ' stu-out' : '') + '">' + esc(s.name) + '</div>' + stGovLine(s);
     h += '<div class="mt">' + esc(s.school) + (gradeDisp(s) ? ' · ' + esc(gradeDisp(s)) : '') + ' · كود ' + esc(s.ser) + (isOutStu(s) ? '' : (s.state ? ' · ' + esc(s.state) : '')) + '</div></div>';
-    h += '<div class="amt money" style="color:' + (s.rest > 0 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</div></div>';
+    h += '<div class="amt money" style="color:' + (s.rest > 0 ? 'var(--red)' : 'var(--green)') + '">' + payLabel(s) + '</div></div>';
   });
   if (empHits.length){
     h += '<div class="res" style="cursor:default"><div style="flex:1;min-width:0">'
@@ -8103,7 +8112,7 @@ function moneyCard(s){
   h += frow('المحصّل', fval(s,'mohasel'));
   h += frow('إجمالي المستحق', '<b class="money">' + money(s.req) + '</b>');
   h += frow('إجمالي الدفعات المسددة', '<b class="money" style="color:var(--green)">' + money(s.paid) + '</b>');
-  h += frow('باقي الرسوم', '<b class="money" style="color:' + (s.rest > 0.5 ? 'var(--red)' : 'var(--green)') + '">' + restHtml(s.rest) + '</b>');
+  h += frow('باقي الرسوم', '<b class="money" style="color:' + (s.rest > 0.5 ? 'var(--red)' : 'var(--green)') + '">' + payLabel(s) + '</b>');
   h += frow('نسبة السداد', '<b>' + s.ratio + '%</b>');
   return h + '</div>';
 }
@@ -8379,7 +8388,7 @@ function openClass(school, grade){
       h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>' + stGovLine(x);
       h += '<div class="mt">' + esc(x.klass) + ' · <span class="' + (x.outF ? 'cout' : 'cin') + '">' +
            (x.outF ? 'خارج المدارس' : 'داخل المدارس') + '</span></div></div>';
-      h += '<div class="amt money">' + restHtml(x.rest) + '</div>';
+      h += '<div class="amt money">' + payLabel(x) + '</div>';
       h += waBtnGreet(x);
       h += '</div>';
     });
@@ -8426,7 +8435,7 @@ function openGuardian(gid, fromSer){
     h += '<div style="flex:1;min-width:0"><div class="nm' + (isOutStu(x) ? ' stu-out' : '') + '">' + esc(x.name) + '</div>';
     h += '<div class="mt">' + esc(x.school) + (gradeDisp(x) ? ' \u00b7 ' + esc(gradeDisp(x)) : '') + (x.klass ? ' \u00b7 ' + esc(x.klass) : '') + (isOutStu(x) ? ' \u00b7 ' + stChip(x) : '') + '</div>';
     h += '<div class="mt">كود ' + esc(x.ser) + (fn ? ' \u00b7 ولي الأمر: ' + esc(fn) : '') + '</div></div>';
-    h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : '<span class="chip ok">مسدَّد</span>') + '</div>';
+    h += '<div class="amt money">' + (x.rest > 0.5 ? moneyH(x.rest) : (isExemptNow(x) ? '<span class="gexm">معفي</span>' : '<span class="chip ok">مسدَّد</span>')) + '</div>';
     h += '</div>';
   });
   h += '</div>';
@@ -8571,7 +8580,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-157';
+var APP_VER = '2026.12.30-159';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
