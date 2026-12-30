@@ -2091,7 +2091,7 @@ function connLine(M){
   if (isNaN(d.getTime())) return '';
   var p = function(n){ return n < 10 ? '0' + n : '' + n; };
   var h = d.getHours(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if (h12 === 0) h12 = 12;
-  return '<div style="font-size:11px;color:var(--muted);margin-top:2px;opacity:.85">آخر اتصال من جهاز المكتب: ' + h12 + ':' + p(d.getMinutes()) + ' ' + ap + '</div>';
+  return '<div style="font-size:11px;color:var(--muted);margin-top:2px;opacity:.85;flex-basis:100%;width:100%">آخر اتصال من جهاز المكتب: ' + h12 + ':' + p(d.getMinutes()) + ' ' + ap + '</div>';
 }
 
 var MONTH_FULL = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -3342,7 +3342,7 @@ function renderDash(){
   try { if (TOK && MSG.list === null && !MSG.loading) msgLoad(true); } catch (e) {}
   try { tbOrderPull(); } catch (e) {}
   var ts = document.getElementById('topstamp');
-  if (ts) ts.textContent = 'آخر تغيير في البيانات: ' + stamp(M.updated) + ' · نسخة ' + APP_VER;
+  if (ts) ts.innerHTML = '<span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + ' · نسخة ' + APP_VER + '</span>' + connLine(M);
   dataStaleBanner(ts);
   try { var at = document.querySelector('.tbg .tab.on'); if (at && at.scrollIntoView) at.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   renderPane();
@@ -8518,7 +8518,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-148';
+var APP_VER = '2026.12.30-149';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
