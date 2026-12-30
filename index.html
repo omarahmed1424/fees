@@ -1250,7 +1250,7 @@ function toast(msg, el){
 }
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
-var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
+var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['paidfull','الطلاب الذين سددوا كامل رسومهم'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],
   ['print','الطباعة والتصدير'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
@@ -7384,6 +7384,67 @@ function expPrint(){
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 600);
 }
 function EXP_CODE_READY(){ return true; }
+/* ===== الطلاب الذين سددوا كامل رسومهم الدراسية =====
+   الترتيب: المرحلة (ابتدائي ← متوسط ← ثانوي)، ثم الصف، ثم القسم، ثم الطالب. */
+function paidFullStage(s){
+  var c = String((s && s.raw && s.raw['school_code']) != null ? s.raw['school_code'] : '');
+  if (c === '1') return 0;
+  if (c === '2') return 1;
+  if (c === '3') return 2;
+  return 3;
+}
+function paidFullRows(){
+  var list = (M && M.students ? M.students : []).filter(function(s){ return (s.rest || 0) <= 0.5; });
+  var gcode = function(x){ var v = Number(x && x.raw ? x.raw['grade_code'] : 0); return isFinite(v) ? v : 0; };
+  var kcode = function(x){ var v = Number(x && x.raw ? x.raw['class_code'] : 0); return isFinite(v) ? v : 0; };
+  list.sort(function(a, b){
+    var sa = paidFullStage(a), sb = paidFullStage(b);
+    if (sa !== sb) return sa - sb;
+    var ga = gcode(a), gb = gcode(b);
+    if (ga !== gb) return ga - gb;
+    var ka = kcode(a), kb = kcode(b);
+    if (ka !== kb) return ka - kb;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
+  });
+  return list;
+}
+function reportPaidFull(){
+  var list = paidFullRows();
+  if (!list.length) return '<div class="empty">لا يوجد طلاب سددوا كامل رسومهم الدراسية.</div>';
+  var h = '<div class="phint" style="margin:0 2px 8px;font-size:11px;line-height:1.7">عدد الطلاب الذين سددوا كامل رسومهم الدراسية: <b>' + list.length + '</b>. الترتيب: المرحلة، ثم الصف، ثم القسم، ثم الطالب.</div>';
+  var i = 0, curS = -1, curG = '';
+  var rows = '';
+  function flushGrade(){ if (rows) { h += rows + '</div>'; rows = ''; } }
+  list.forEach(function(s){
+    var st = paidFullStage(s);
+    if (st !== curS){
+      flushGrade();
+      if (curS >= 0) h += '</div>';
+      var nm = STAGE_NAMES[st] || 'مرحلة أخرى';
+      var cnt = list.filter(function(x){ return paidFullStage(x) === st; }).length;
+      h += '<div class="fhead" style="margin-top:12px"><div class="ft">المرحلة: ' + esc(nm) + '<small>' + cnt + ' ' + stuWord(cnt) + '</small></div></div><div class="fbody">';
+      curS = st; curG = '';
+    }
+    var g = String(s.grade || '');
+    if (g !== curG){
+      flushGrade();
+      var gc = list.filter(function(x){ return paidFullStage(x) === st && String(x.grade || '') === g; }).length;
+      h += '<div class="mt" style="margin:10px 2px 2px;font-weight:800;font-size:12.5px">' + esc(g || 'بدون صف') + ' <span style="color:var(--muted);font-weight:700">(' + gc + ')</span></div>';
+      rows = '<div class="rlist">';
+      curG = g;
+    }
+    i++;
+    rows += '<div class="arow" onclick="openStudent(\'' + esc(s.ser) + '\')">'
+      + '<div class="rn">' + i + '</div>'
+      + '<div style="flex:1;min-width:0"><div class="nm">' + esc(s.name) + '</div>'
+      + '<div class="mt">' + esc(s.school) + (s.klass ? ' · القسم: ' + esc(s.klass) : '') + ' · المطلوب ' + moneyH(s.req) + ' · المسدَّد ' + moneyH(s.paid) + '</div></div>'
+      + '<div class="amt" style="color:var(--green)">مسدَّد</div>'
+      + '</div>';
+  });
+  flushGrade();
+  if (curS >= 0) h += '</div>';
+  return h;
+}
 function paneReports(){
   var h = '<div class="tabs">'
         + '<div class="tab ' + (RTAB === 'fees' ? 'on' : '') + '" onclick="setRTab(\'fees\')">الرسوم</div>'
@@ -7396,6 +7457,7 @@ function paneReports(){
     + accItem('cur', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي فقط', reportTable('cur'))
     + accItem('prev', 'جملة المسدد من رسوم جميع الطلاب — العام السابق فقط', reportTable('prev'))
     + accItem('both', 'جملة المسدد من رسوم جميع الطلاب — العام الحالي والعام السابق', reportTable('both'))
+    + (hasPerm('paidfull') ? accItem('paidfull', 'الطلاب الذين سددوا كامل رسومهم الدراسية', reportPaidFull()) : '')
     + accItem('nog', 'طلاب بدون رقم ولي أمر', reportNoGuardian())
     + accItem('cmp', 'مقارنة بالشهر الماضي', reportCompare())
     + accItem('pay', 'أنواع السداد', reportPayTypes())
@@ -8446,7 +8508,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-145';
+var APP_VER = '2026.12.30-147';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
