@@ -7404,7 +7404,13 @@ function paidFullStage(s){
   return 3;
 }
 function paidFullRows(){
-  var list = (M && M.students ? M.students : []).filter(function(s){ return (s.rest || 0) <= 0.5; });
+  /* قرار أحمد 30/12/2026: استبعاد من مطلوبهم ٠ ومسددهم ٠ (مفيش عليهم رسوم أصلًا) */
+  var list = (M && M.students ? M.students : []).filter(function(s){
+    if ((s.rest || 0) > 0.5) return false;
+    var rq = Number(s.req || 0), pd = Number(s.paid || 0);
+    if (Math.abs(rq) < 0.5 && Math.abs(pd) < 0.5) return false;
+    return true;
+  });
   var gcode = function(x){ var v = Number(x && x.raw ? x.raw['grade_code'] : 0); return isFinite(v) ? v : 0; };
   var kcode = function(x){ var v = Number(x && x.raw ? x.raw['class_code'] : 0); return isFinite(v) ? v : 0; };
   list.sort(function(a, b){
@@ -8518,7 +8524,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-150';
+var APP_VER = '2026.12.30-151';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
