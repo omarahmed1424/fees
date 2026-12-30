@@ -3087,7 +3087,7 @@ function tkItems(){
     l.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.no - a.no; });
     /* الشريط يتحرك من الشمال إلى اليمين، فيدخل العنصر التالي من الحد الأيسر.
        لذلك نعكس ترتيب العرض حتى يظهر الأحدث أولًا ثم الذي قبله، بحسب ترتيب القراءة من اليمين. */
-    out.pay = l.slice(0, 10);
+    out.pay = l.slice(0, 10).reverse();
   }
   if (RAW.trans && RAW.trans.rows && RAW.trans.rows.length){
     var i = expIdx(), l2 = [];
@@ -3106,7 +3106,7 @@ function tkItems(){
       l2.push({ d: d, ix: ix, amt: amt, desc: desc });
     });
     l2.sort(function(a, b){ if (a.d !== b.d) return a.d < b.d ? 1 : -1; return b.ix - a.ix; });
-    out.exp = l2.slice(0, 10);
+    out.exp = l2.slice(0, 10).reverse();
   }
   return out;
 }
@@ -3167,9 +3167,7 @@ function tkStart(){
     TK_W[i] = one ? (one.getBoundingClientRect().width || 0) : 0;
     /* نبدأ من آخر القائمة (الأحدث) عند الحد الأيمن، فيكون الأحدث هو أول ما يظهر عند فتح الصفحة،
        ثم يليه الذي قبله وهو داخل من الحد الأيسر. */
-    var vw = 0;
-    try { vw = el.parentNode ? el.parentNode.clientWidth : 0; } catch (e) { vw = 0; }
-    TK_X[i] = (vw > 0 && vw < TK_W[i]) ? (vw - TK_W[i]) : -TK_W[i];
+    TK_X[i] = -TK_W[i];
     el.style.transform = 'translateX(' + Math.round(TK_X[i]) + 'px)';
   }
   try { tkBindHold(); } catch (e) {}
@@ -8431,7 +8429,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-140';
+var APP_VER = '2026.12.30-141';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
