@@ -2072,7 +2072,7 @@ function buildModel(d){
     statuses: statusList, byStatus: byStatus,
     statusesOut: statusListOut, byStatusOut: byStatusOut, payTypes: payTypeList, months: monthList,
     guardians: gBy, guardianName: gName,
-    updated: String((d.meta && d.meta.last) || ''), counts: { s: STU.rows.length, p: PAY.rows.length }
+    updated: String((d.meta && (d.meta.dataLast || d.meta.last)) || ''), conn: String((d.meta && d.meta.last) || ''), counts: { s: STU.rows.length, p: PAY.rows.length }
   };
 }
 
@@ -2082,6 +2082,16 @@ function stamp(iso){
   if (isNaN(d.getTime())) return iso;
   var p = function(n){ return n < 10 ? '0' + n : '' + n; };
   return p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+/* آخر اتصال من جهاز المكتب: وقت وصول آخر رفع فعلي، مستقل عن وقت تغيّر البيانات */
+function connLine(M){
+  if (!M || !M.conn) return '';
+  var d = new Date(M.conn);
+  if (isNaN(d.getTime())) return '';
+  var p = function(n){ return n < 10 ? '0' + n : '' + n; };
+  var h = d.getHours(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if (h12 === 0) h12 = 12;
+  return '<div style="font-size:11px;color:var(--muted);margin-top:2px;opacity:.85">آخر اتصال من جهاز المكتب: ' + h12 + ':' + p(d.getMinutes()) + ' ' + ap + '</div>';
 }
 
 var MONTH_FULL = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -2248,7 +2258,7 @@ function openStatement(ser){
     h += '</tbody></table></div>';
   }
   h += '</div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
   box.innerHTML = h;
   var sb = box.querySelector('.stmtbtn');
   if (sb && inWebview()) sb.style.display = 'none';
@@ -4550,7 +4560,7 @@ function openAccount(code){
      + 'placeholder="ابحث في البيان أو المبلغ أو التاريخ أو رقم القيد أو مكان الصرف" oninput="accQuery(this.value)">'
      + '<span class="mag">' + ICO_MAG + '</span></div>';
   h += '<div class="card"><div class="rlist" id="acclist"></div></div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
   box.innerHTML = h;
   accPaint();
   window.scrollTo(0, 0);
@@ -4580,7 +4590,7 @@ function paneBudget(){
   /* سطر التوقيع (المدير/المحاسب) اتشال بطلب أحمد */
   h += foldBody('budget', b);
   h += '</div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
   return h;
 }
 
@@ -5550,7 +5560,7 @@ function paneRecent(){
   });
   h += '<div class="ln g"><span>قيمة إجمالي سندات القبض</span><b class="money">' + money(total) + '</b></div>';
   h += '</div></div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
   return h;
 }
 
@@ -5638,7 +5648,7 @@ function paneAbsence(){
     h += '</tr>';
   });
   h += '</tbody></table></div></div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
   return h;
 }
 
@@ -5674,7 +5684,7 @@ function paneIqama(){
     h += '</div>';
   });
   h += '</div>';
-  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>';
+  h += '<div class="stamp"><span>آخر تغيير في البيانات: ' + esc(stamp(M.updated)) + '</span></div>' + connLine(M);
   return h;
 }
 
@@ -8508,7 +8518,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-147';
+var APP_VER = '2026.12.30-148';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
