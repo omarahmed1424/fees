@@ -7397,12 +7397,6 @@ function expPlaces(){
   return out;
 }
 function expPlaceLabel(w){ return (!w || w === '0') ? 'بدون مكان' : w; }
-/* قرار أحمد 31/12/2026: في وضع «كل الحسابات» + «كل الأماكن» حركات الحسابات دي
-   ما تظهرش أصلًا (سلف / مالك المدارس / صندوق الصرف / حسابات التحصيل والإيراد). */
-var EXP_HIDE_ACC = {'101':1,'102':1,'201':1,'411':1,'429':1,'430':1,'431':1,'432':1,'433':1,
-  '435':1,'436':1,'437':1,'438':1,'439':1,'440':1,'441':1,'442':1,'443':1,'444':1,'446':1,
-  '448':1,'452':1,'453':1,'454':1,'455':1,'456':1,'462':1,'464':1,'465':1,'466':1};
-function expAllMode(){ return !EXP.acc && !EXP.where; }
 function expRows(){
   var i = expIdx(), rows = (RAW && RAW.trans && RAW.trans.rows) || [], out = [];
   for (var j = 0; j < rows.length; j++){
@@ -7418,7 +7412,6 @@ function expRows(){
     /* قرار أحمد 31/12/2026: في وضع «كل الحسابات» تظهر الحركات المدينة فقط،
        لأن عرض المدين والدائن معًا يضاعف إجمالي المصروف. */
     if (!EXP.acc && side === 'c') continue;
-    if (expAllMode() && EXP_HIDE_ACC[code]) continue;
     out.push({ d: d, no: trn, amt: amt, w: w, desc: str(r[i.descr]),
                code: code, name: expAccountName(code), side: side,
                rec: recOf(code, trn, amt, d, str(r[i.descr])) });
@@ -7479,8 +7472,7 @@ function paneExp(){
   h += '</select></label>';
   h += '</div>';
   h += '<div id="dfmsg" class="dmsg"></div>';
-  if (expAllMode()) h += '<div class="phint" style="margin:2px 0 8px">في وضع «كل الحسابات» و«كل الأماكن» تظهر حركات المصروف فقط: الحركات الدائنة وحسابات السلف والتحصيل والصندوق والمالك مستبعدة.</div>';
-  else if (!EXP.acc) h += '<div class="phint" style="margin:2px 0 8px">في وضع «كل الحسابات» تظهر الحركات المدينة فقط؛ عرض المدين والدائن معًا يضاعف الإجمالي.</div>';
+  if (!EXP.acc) h += '<div class="phint" style="margin:2px 0 8px">في وضع «كل الحسابات» تظهر الحركات المدينة فقط؛ عرض المدين والدائن معًا يضاعف الإجمالي.</div>';
   h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="expPrint()">تصدير PDF</button></div>';
   var rows = expRows();
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
@@ -7519,8 +7511,7 @@ function expSheetHTML(){
   fl.push('إلى تاريخ: ' + (EXP.to ? cashDMY(EXP.to) : 'كل المدة'));
   fl.push('اسم الحساب: ' + (EXP.acc ? expAccountName(EXP.acc) : 'كل الحسابات'));
   fl.push('مكان الصرف: ' + (EXP.where ? expPlaceLabel(EXP.where) : 'كل الأماكن'));
-  if (expAllMode()) fl.push('حركات المصروف فقط — بدون تحصيل/سلف/صندوق/مالك');
-  else if (!EXP.acc) fl.push('الحركات المدينة فقط');
+  if (!EXP.acc) fl.push('الحركات المدينة فقط');
   var flTxt = fl.join('  ·  ');
   var blocks = [];
   if (!rows.length) blocks.push({ kind: 'empty' });
@@ -8728,7 +8719,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-165';
+var APP_VER = '2026.12.31-166';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
