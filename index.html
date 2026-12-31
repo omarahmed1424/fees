@@ -1280,7 +1280,7 @@ function toast(msg, el){
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل'],['inout','داخل وخارج المراحل'],['classes','الفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['paidfull','الطلاب الذين سددوا كامل رسومهم'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
-  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],
+  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['print','الطباعة والتصدير'],
   ['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
 var SRV_PERMS = [];
@@ -1601,7 +1601,7 @@ function loadSiteSettings(cb){
   });
 }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
+  var ks = ['dash','stages','late','guardians','amount','payments','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
@@ -8745,7 +8745,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-176';
+var APP_VER = '2026.12.31-177';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
