@@ -536,6 +536,20 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
   #gate button:disabled{opacity:.6}
   #pwerr{color:#fca5a5;font-size:12px;text-align:center;margin-top:10px;min-height:16px}
 
+  /* مؤشر تحميل عام: يظهر من أول لحظة لحد ما البيانات تظهر — طلب أحمد 31/12/2026 */
+  #boot{position:fixed;inset:0;z-index:140;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;background:linear-gradient(180deg,#0b1220,#0e1626);padding:26px;text-align:center}
+  #boot.on{display:flex}
+  #boot .bsp{width:46px;height:46px;border-radius:50%;border:3px solid rgba(147,197,253,.22);border-top-color:#93c5fd;
+    animation:bspin .9s linear infinite}
+  @keyframes bspin{to{transform:rotate(360deg)}}
+  #boot .btx{color:#e8eefb;font-size:15px;font-weight:800;line-height:1.7}
+  #boot .bsub{color:#93a4c2;font-size:12.5px;line-height:1.9;max-width:320px}
+  #boot .bbtn{display:none;margin-top:4px;padding:12px 26px;border-radius:12px;border:0;cursor:pointer;
+    background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:14px;font-weight:700;font-family:inherit}
+  #boot.slow .bsp{animation-duration:2.2s}
+  #boot.dead .bbtn{display:inline-block}
+
   /* كل الأرقام في الموقع بولد — طلب أحمد */
   .money{font-weight:800 !important}
   table.rt td{font-weight:700}
@@ -684,7 +698,7 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
       --gold:#a86b00;--goldic:#8f5c00;--goldglow:rgba(168,107,0,.55);--goldhalo:rgba(255,196,60,.85);
           --green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8}
     body{background:#fff !important;color:#111 !important}
-    .hd .iconbtn,.homebtn,.herohome,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,.stamp,.bchev,.pm,#toTop,#toBot,.dbar,.btn2{display:none !important}
+    .hd .iconbtn,.homebtn,.herohome,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,#boot,.stamp,.bchev,.pm,#toTop,#toBot,.dbar,.btn2{display:none !important}
     /* صف كروت التابات بيتشال، لكن الحاوية نفسها لازم تفضل ظاهرة لأن محتوى التاب جواها */
     .tbg{display:block !important}
     .tbg .tab,.tbgh,.tbarr,.tbhint{display:none !important}
@@ -802,6 +816,13 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
     <button id="pwbtn" onclick="submitPass()">دخول</button>
     <div id="pwerr"></div>
   </div>
+</div>
+
+<div id="boot" aria-live="polite">
+  <div class="bsp"></div>
+  <div class="btx" id="boottx">جارٍ تحميل البيانات…</div>
+  <div class="bsub" id="bootsub">لحظات وتظهر البيانات.</div>
+  <button class="bbtn" onclick="hardRefresh()">إعادة المحاولة</button>
 </div>
 
 <header>
@@ -1635,6 +1656,37 @@ function secParam(){
 
 function showGate(){ document.getElementById('gate').style.display = 'flex'; }
 function hideGate(){ document.getElementById('gate').style.display = 'none'; }
+/* ===== مؤشر التحميل العام (طلب أحمد 31/12/2026) =====
+   بيظهر من أول ما الصفحة تبدأ تجيب البيانات — أول دخول أو دخول محفوظ —
+   ولو التأخير طال بيوضّح للمستخدم إنه لسه بيحاول بدل ما يفتكره تعليق. */
+var BOOT_T1 = null, BOOT_T2 = null;
+function bootShow(msg){
+  var b = document.getElementById('boot');
+  if (!b) return;
+  b.className = 'on';
+  var tx = document.getElementById('boottx'), sb = document.getElementById('bootsub');
+  if (tx) tx.textContent = msg || 'جارٍ تحميل البيانات…';
+  if (sb) sb.textContent = 'لحظات وتظهر البيانات.';
+  if (BOOT_T1) clearTimeout(BOOT_T1);
+  if (BOOT_T2) clearTimeout(BOOT_T2);
+  BOOT_T1 = setTimeout(function(){
+    var s1 = document.getElementById('bootsub');
+    if (s1) s1.textContent = 'التحميل بياخد وقت أطول من المعتاد على الشبكة — استنى لحظات، بنكمل المحاولة.';
+  }, 8000);
+  BOOT_T2 = setTimeout(function(){
+    var b2 = document.getElementById('boot');
+    if (!b2 || b2.className.indexOf('on') < 0) return;
+    b2.className = 'on dead';
+    var s2 = document.getElementById('bootsub');
+    if (s2) s2.textContent = 'تعذّر تحميل البيانات — تأكد من الاتصال بالإنترنت ثم أعد المحاولة.';
+  }, 25000);
+}
+function bootHide(){
+  if (BOOT_T1){ clearTimeout(BOOT_T1); BOOT_T1 = null; }
+  if (BOOT_T2){ clearTimeout(BOOT_T2); BOOT_T2 = null; }
+  var b = document.getElementById('boot');
+  if (b) b.className = '';
+}
 function logout(){
   TOK = ''; RAW = null; M = null;
   KEY = '';
@@ -1644,6 +1696,7 @@ function logout(){
   document.getElementById('student').classList.add('hidden');
   document.getElementById('home').classList.remove('hidden');
   document.getElementById('dash').innerHTML = '';
+  bootHide();
   showGate();
 }
 function submitPass(){
@@ -1656,10 +1709,12 @@ function submitPass(){
   if (!un){ err.textContent = 'اكتب اسم المستخدم'; if (unEl) unEl.focus(); return; }
   if (!v){ err.textContent = 'اكتب كلمة المرور'; return; }
   btn.disabled = true; btn.textContent = 'جارٍ التحقق…'; err.textContent = '';
+  bootShow('جارٍ التحقق من الحساب…');
   var h;
   try { h = sha256hex(String(v).trim()); } catch (e1) { btn.disabled = false; btn.textContent = 'دخول'; err.textContent = 'تعذّر تحميل البيانات'; return; }
   apiLogin(un, h, function(ok, why){
     if (!ok){
+      bootHide();
       btn.disabled = false; btn.textContent = 'دخول';
       if (why === 'bad') err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
       else if (why === 'off') err.textContent = 'هذا الحساب معطّل — راجع مالك الموقع';
@@ -1669,7 +1724,9 @@ function submitPass(){
       return;
     }
     err.textContent = 'جارٍ تحميل البيانات… (قد يستغرق بعض الوقت على الشبكة البطيئة)';
+    bootShow('جارٍ تحميل البيانات…');
     fetchData(function(state, d){
+      bootHide();
       btn.disabled = false; btn.textContent = 'دخول';
       err.textContent = '';
       if (state === 'ok'){
@@ -1782,12 +1839,13 @@ function load(force){
   if (!KEY && !TOK){ showGate(); return; }
   if (RAW && !force){ renderDash(); return; }
   document.getElementById('dash').innerHTML = '<div class="load">جارٍ التحميل…</div>';
+  bootShow('جارٍ تحميل البيانات…');
   function show(d){
     RAW = d;
     try { M = buildModel(d); } catch(e){ failed(); return; }
-    hideGate(); renderDash();
+    hideGate(); bootHide(); renderDash();
   }
-  function failed(){ document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — حدّث الصفحة</div>'; }
+  function failed(){ bootHide(); document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — حدّث الصفحة</div>'; }
   function relogin(){
     if (!KEY){ logout(); return; }
     serverLogin(KEY, function(ok){
@@ -4428,13 +4486,28 @@ function invRepaint(){
 /* صورة الفاتورة: الفولدر ممكن يكون فيه أكتر من صفحة، فبينزلوا كلهم ورا بعض
    ونقط تحت الصورة لكل صفحة، ودوس على الصورة يوديك للصفحة اللي بعدها */
 var LBIDS = [], LBI = 0, LBTOK = '';
+/* نص التحميل تحت صورة الفاتورة — الصورة بتيجي من السيرفر فممكن تتأخر لحظة */
+var LBLOAD = false;
+function lbCapPaint(){
+  var cap = PCAP[LBTOK] || '';
+  if (LBIDS.length > 1) cap += ' · صفحة ' + (LBI + 1) + ' من ' + LBIDS.length;
+  if (LBLOAD) cap += (cap ? ' · ' : '') + 'جارٍ تحميل الصورة…';
+  var el = document.getElementById('lbcap');
+  if (el) el.textContent = cap;
+}
 function lbShow(){
   if (!LBIDS.length) return;
   var lbId = LBIDS[LBI], lbIm = document.getElementById('lbimg');
+  LBLOAD = false;
   if (INVB64[lbId]){ lbIm.src = INVB64[lbId]; }
   else {
     lbIm.removeAttribute('src');
-    invFetch(lbId, function(u){ if (u && LBIDS[LBI] === lbId) lbIm.src = u; });
+    LBLOAD = true;
+    invFetch(lbId, function(u){
+      LBLOAD = false;
+      if (u && LBIDS[LBI] === lbId) lbIm.src = u;
+      lbCapPaint();
+    });
   }
   var dots = document.getElementById('lbdots'), h = '';
   if (LBIDS.length > 1){
@@ -4442,9 +4515,7 @@ function lbShow(){
       h += '<button class="lbdot' + (k === LBI ? ' on' : '') + '" onclick="event.stopPropagation();lbGo(' + k + ')" aria-label="صفحة ' + (k + 1) + '"></button>';
     dots.innerHTML = h; dots.style.display = 'flex';
   } else { dots.innerHTML = ''; dots.style.display = 'none'; }
-  var cap = PCAP[LBTOK] || '';
-  if (LBIDS.length > 1) cap += ' · صفحة ' + (LBI + 1) + ' من ' + LBIDS.length;
-  document.getElementById('lbcap').textContent = cap;
+  lbCapPaint();
   var hint = document.getElementById('lbhint');
   if (hint) hint.textContent = (LBIDS.length > 1)
     ? 'اضغط على الصورة للانتقال إلى الصفحة التالية · اضغط خارجها للرجوع'
@@ -8643,7 +8714,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-162';
+var APP_VER = '2026.12.31-163';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
