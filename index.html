@@ -1557,7 +1557,7 @@ function hasPerm(k){
   return false;
 }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'print', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev' };
+                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'reports', nats:'nats', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount') || hasPerm('lastpay'); if (id === 'sal') return hasSalView(); if (id === 'emp') return hasPerm('employees') || hasPerm('empmok'); return !k || hasPerm(k); }
@@ -3590,7 +3590,7 @@ function renderPane(){
   if (!TAB){ p.innerHTML = ''; p.style.display = 'none'; return; }
   p.style.display = '';
   if (TAB === 'schools') p.innerHTML = paneSchools();
-  else if (TAB === 'nats') p.innerHTML = paneNats();
+  else if (TAB === 'nats' && hasPerm('nats')) p.innerHTML = paneNats();
   else if (TAB === 'sup') p.innerHTML = paneSupported();
   else if (TAB === 'nocont') p.innerHTML = paneNoContact();
   else if (TAB === 'ex') p.innerHTML = paneExempt();
@@ -3618,7 +3618,7 @@ function renderPane(){
   else if (TAB === 'charts') p.innerHTML = paneCharts();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
   else if (TAB === 'rbld' && hasPerm('rbld')) p.innerHTML = paneRbld();
-  else if (TAB === 'reports' && hasPerm('print')) p.innerHTML = paneReports();
+  else if (TAB === 'reports' && hasPerm('reports')) p.innerHTML = paneReports();
   else if (TAB === 'set') p.innerHTML = paneSettings();
   else if (TAB === 'msgs') p.innerHTML = paneMsgs();
   else p.innerHTML = '';
@@ -8744,7 +8744,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-172';
+var APP_VER = '2026.12.31-173';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
