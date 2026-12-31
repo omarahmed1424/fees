@@ -3563,6 +3563,7 @@ function renderPane(){
     cb.innerHTML = '<button class="pbtn" onclick="closePane()">'
       + '<svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> إغلاق</button>';
     p.insertBefore(cb, p.firstChild);
+    try { hydrateInv(); } catch (e) {}
   }
 }
 
@@ -4060,6 +4061,37 @@ function cashDMY(v){
   if (m) return ('0' + m[3]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + m[1];
   return s;
 }
+/* فهرس حركات اليومية برقم القيد: بيسمح بمعرفة فاتورة الحركة في الجداول اللي
+   مافيهاش كود الحساب (زي كشف مستلم النقدية). لو فيه أكتر من فاتورة محتملة منرجّعش حاجة */
+var TRIDX = null, TRIDX_RAW = null;
+function trIndex(){
+  if (TRIDX && TRIDX_RAW === RAW) return TRIDX;
+  TRIDX_RAW = RAW;
+  TRIDX = {};
+  var rows = (RAW && RAW.trans && RAW.trans.rows) || [];
+  var i = expIdx();
+  for (var j = 0; j < rows.length; j++){
+    var r = rows[j], tr = str(r[i.tr_no]);
+    if (!tr) continue;
+    if (!TRIDX[tr]) TRIDX[tr] = [];
+    TRIDX[tr].push({ code: str(r[i.acc_code]), amt: num(r[i.amount]), d: str(r[i.date]).slice(0, 10), desc: str(r[i.descr]) });
+  }
+  return TRIDX;
+}
+function recByTr(tr, amt, date){
+  var t = trIndex()[String(tr || '')];
+  if (!t || !t.length) return '';
+  var a = canonAmt(amt), d = String(date || '').slice(0, 10), hit = '';
+  for (var k = 0; k < t.length; k++){
+    if (canonAmt(t[k].amt) !== a) continue;
+    if (d && t[k].d && t[k].d !== d) continue;
+    var rc = recOf(t[k].code, String(tr), t[k].amt, t[k].d, t[k].desc);
+    if (!rc) continue;
+    if (hit && hit !== rc) return '';
+    hit = rc;
+  }
+  return hit;
+}
 function cashRows(){
   var t = (RAW && RAW.cash) ? RAW.cash : { head: [], rows: [] };
   var i = {}, j;
@@ -4072,8 +4104,11 @@ function cashRows(){
     var d = String(r[i.date] || '').slice(0, 10);
     if (from && d && d < from) continue;
     if (to && d && d > to) continue;
-    out.push({ d: d, tr: String(r[i.tr_no] == null ? '' : r[i.tr_no]), deb: Number(r[i.debit] || 0), cre: Number(r[i.credit] || 0),
-      acc: String(r[i.acc_name] == null ? '' : r[i.acc_name]), desc: String(r[i.descr] == null ? '' : r[i.descr]) });
+    var trn = String(r[i.tr_no] == null ? '' : r[i.tr_no]);
+    var dbt = Number(r[i.debit] || 0), crd = Number(r[i.credit] || 0);
+    out.push({ d: d, tr: trn, deb: dbt, cre: crd,
+      acc: String(r[i.acc_name] == null ? '' : r[i.acc_name]), desc: String(r[i.descr] == null ? '' : r[i.descr]),
+      rec: recByTr(trn, dbt || crd, d) });
   }
   out.sort(function(a, b){
     if (a.d !== b.d) return a.d < b.d ? -1 : 1;
@@ -4238,7 +4273,11 @@ function cashCardsHTML(){
       var r = rows[i];
       var amt = r.deb ? ('مدين ' + money(r.deb)) : (r.cre ? ('دائن ' + money(r.cre)) : '');
       var col = r.deb ? '#f87171' : '#86efac';
-      h += '<div class="rp"><div class="l1">'
+      h += '<div class="rp">';
+      h += invDotsHtml(r.rec, (function(rr){ return function(i, n){
+        return invCap({ desc: rr.desc || rr.acc, amt: rr.deb || rr.cre, date: rr.d, no: rr.tr }, i, n);
+      }; })(r));
+      h += '<div class="l1">'
          + '<span class="n">' + esc(r.desc || r.acc || '') + '</span>'
          + (amt ? ('<span class="a" style="color:' + col + '">' + amt + '</span>') : '')
          + '</div><div class="l2">' + esc(r.d ? cashDMY(r.d) : '')
@@ -4302,6 +4341,7 @@ function loadInvPhotos(){
     if (o && o.ok && o.map){
       INVPH = o.map || {}; INVLOADED = true;
       if (ACC_CODE && document.getElementById('acclist')) accPaint();
+      invRepaint();
     } else {
       INVPH = INVPH || {};
       if (INVTRY < 3){ INVTRY++; setTimeout(loadInvPhotos, 4000); }
@@ -4365,6 +4405,25 @@ function invCap(r, i, n){
   if (r.no) parts.push('قيد ' + r.no);
   if (n > 1) parts.push((i + 1) + ' من ' + n);
   return parts.join(' · ');
+}
+/* ===== صورة الفاتورة الدائرية: بتظهر مع أي بند ليه صورة فاتورة، في أي تاب =====
+   القاعدة (أحمد 31/12): كل ما توفرت صورة الفاتورة تتعرض مع البند، والضغط عليها يفتحها */
+function invDotsHtml(rec, capFn){
+  var ids = invIds(rec);
+  if (!ids.length) return '';
+  var h = '<div class="pdots">';
+  for (var i = 0; i < ids.length; i++){
+    var tok = String(rec) + '#' + i;
+    if (capFn){ try { PCAP[tok] = capFn(i, ids.length); } catch(e){} }
+    h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'\',\'' + esc(tok) + '\',[' + ids.map(function(x){ return "'" + x + "'"; }).join(',') + '],' + i + ')" aria-label="صورة الفاتورة">'
+       + '<img loading="lazy" data-iid="' + esc(ids[i]) + '" alt=""></button>';
+  }
+  h += '</div>';
+  return h;
+}
+/* أي تاب بيترسم وفيه صور فواتير: نعيد تحميلها بعد الرسم */
+function invRepaint(){
+  try { if (TAB === 'exp' || TAB === 'cash' || TAB === 'recent') renderPane(); } catch(e){}
 }
 /* صورة الفاتورة: الفولدر ممكن يكون فيه أكتر من صفحة، فبينزلوا كلهم ورا بعض
    ونقط تحت الصورة لكل صفحة، ودوس على الصورة يوديك للصفحة اللي بعدها */
@@ -4463,6 +4522,7 @@ function loadReceipts(){
   fetch('receipts.json', {cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
     RECFILE = (j && j.d) ? j : null;
     if (ACC_CODE && document.getElementById('acclist')) accPaint();
+    invRepaint();
   }).catch(function(){});
 }
 loadInvPhotos();
@@ -4488,17 +4548,7 @@ var ACC_CODE = null, ACC_Q = '';
 
 function accRowHtml(r){
   var h = '<div class="arow">';
-  var ids = invIds(r.rec);
-  if (ids.length){
-    h += '<div class="pdots">';
-    for (var i = 0; i < ids.length; i++){
-      var tok = r.rec + '#' + i;
-      PCAP[tok] = invCap(r, i, ids.length);
-      h += '<button class="pdot" onclick="event.stopPropagation();openInv(\'\',\'' + tok + '\',[' + ids.map(function(x){ return "'" + x + "'"; }).join(',') + '],' + i + ')" aria-label="صورة الفاتورة">'
-         + '<img loading="lazy" data-iid="' + ids[i] + '" alt=""></button>';
-    }
-    h += '</div>';
-  }
+  h += invDotsHtml(r.rec, function(i, n){ return invCap(r, i, n); });
   h += '<div class="ad">' + (r.desc ? esc(r.desc) : '<span class="z">بدون بيان</span>') + '</div>';
   h += '<div class="rfigs">';
   h += '<span>مبلغ الفاتورة <b class="money">' + moneyH(r.amt) + '</b></span>';
@@ -7287,8 +7337,10 @@ function expRows(){
     if (EXP.acc && code !== EXP.acc) continue;
     var w = str(r[i.where] || '0');
     if (EXP.where && w !== EXP.where) continue;
-    out.push({ d: d, no: str(r[i.tr_no]), amt: num(r[i.amount]), w: w, desc: str(r[i.descr]),
-               code: code, name: expAccountName(code), side: expSide(code) });
+    var trn = str(r[i.tr_no]), amt = num(r[i.amount]);
+    out.push({ d: d, no: trn, amt: amt, w: w, desc: str(r[i.descr]),
+               code: code, name: expAccountName(code), side: expSide(code),
+               rec: recOf(code, trn, amt, d, str(r[i.descr])) });
   }
   out.sort(function(a, b){
     if (a.d !== b.d) return a.d < b.d ? 1 : -1;
@@ -7355,7 +7407,11 @@ function paneExp(){
     h += '<div class="rnarrow" style="display:block;border:1px solid rgba(37,50,77,.6);border-radius:10px;overflow:hidden;margin-top:6px">';
     shown.forEach(function(r){
       var col = r.side === 'c' ? '#86efac' : '#f87171';
-      h += '<div class="rp"><div class="l1">'
+      h += '<div class="rp">';
+      h += invDotsHtml(r.rec, (function(rr){ return function(i, n){
+        return invCap({ desc: rr.desc, amt: rr.amt, date: rr.d, no: rr.no }, i, n);
+      }; })(r));
+      h += '<div class="l1">'
          + '<span class="n">' + esc(r.desc || 'بدون بيان') + '</span>'
          + '<span class="a" style="color:' + col + '">' + (r.side === 'c' ? 'دائن ' : 'مدين ') + moneyH(r.amt) + '</span>'
          + '</div><div class="l2">' + esc(r.name) + ' · ' + esc(expPlaceLabel(r.w))
@@ -8587,7 +8643,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.30-161';
+var APP_VER = '2026.12.31-162';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
