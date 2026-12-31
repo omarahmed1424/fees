@@ -1556,6 +1556,8 @@ function hasPerm(k){
   if (PERMS.indexOf(k) >= 0) return true;
   return false;
 }
+/* قرار المستخدم 31/12/2026: صلاحية «الطباعة والتصدير» تحكم كل أزرار الطباعة والـPDF والتصدير في الموقع كله. */
+function hasPrint(){ return hasPerm('print'); }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
                   budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'reports', nats:'nats', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
@@ -1644,13 +1646,16 @@ function applyChrome(){
   if (bb) bb.style.display = isOwner() ? '' : 'none';
 }
 function isOwner(){ return hasPerm('users'); }
-/* قرار المستخدم 29/12/2026: زر «حفظ PDF» بيتبع صلاحية العرض مش صلاحية الطباعة.
+/* قرار المستخدم 31/12/2026: «الطباعة والتصدير» بقت تحكم كل أزرار الطباعة والـPDF والتصدير في الموقع كله،
+   ومنها زر «حفظ PDF» في الهيدر: لازم صلاحية العرض وصلاحية الطباعة مع بعض. */
+/* قرار المستخدم 29/12/2026 (معدَّل 31/12/2026): زر «حفظ PDF» بيتبع صلاحية العرض مش صلاحية الطباعة.
    الزر بيطبع الشاشة اللي قدام المستخدم، فاللي مسموح له يشوف الشاشة يلاقي الزر،
    والملف اللي بيطلع فيه بس اللي هو شايفه. الشاشات اللي مش مسموح له بيها مايفتحهاش أصلًا
    (allowedTab بتمنعها)، فالزر مايظهرش عليها. */
 function pdfAllowed(){
   try { if (inWebview()) return false; } catch (e) {}
   if (!M) return false;
+  if (!hasPrint()) return false;
   if (!TAB) return true;
   return allowedTab(TAB);
 }
@@ -2305,8 +2310,9 @@ function openStatement(ser){
   if (s.state) h += stChip(s);
   h += govChip(s);
   h += '<button class="iconbtn" onclick="waStatement(\'' + esc(ser) + '\')">رسالة واتساب بسداد الطالب</button>';
-  h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">حفظ PDF</button></div>';
-  h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">يُنزَّل الملف على جهازك، ولا يرفقه واتساب تلقائيًا — يُرجى إرفاقه قبل الإرسال.</div>';
+  if (hasPrint()) h += '<button class="iconbtn stmtbtn" onclick="printStatement(\'' + esc(ser) + '\')">حفظ PDF</button>';
+  h += '</div>';
+  if (hasPrint()) h += '<div class="mt stmtnote" style="margin:0 2px 10px;font-size:11px;line-height:1.7">يُنزَّل الملف على جهازك، ولا يرفقه واتساب تلقائيًا — يُرجى إرفاقه قبل الإرسال.</div>';
   h += stmtCard(s);
   /* مفيش سدادات: العنوان بس من غير رقم صفر */
   h += '<div class="card"><div class="row1"><div class="nm">' +
@@ -2342,11 +2348,12 @@ function waStatement(ser){
   var n = s.phone || waNumber(s.mobil);
   var txt = 'السلام عليكم ورحمة الله وبركاته، معك مدارس أجيال الخفجي الأهلية، ومرفق لكم تقرير سداد الطالب ' + (s.name || '');
   if (n){ try { window.open(waHref(n, txt), '_blank'); } catch(e){} }
-  printStatement(ser);
+  if (hasPrint()) printStatement(ser);
   if (!n) toast('لا يوجد رقم واتساب مسجّل للطالب — حُفظ الملف على جهازك ويمكن إرساله إلى أي رقم.');
 }
 
 function printStatement(ser){
+  if (!hasPrint()) return;
   var s = M && M.bySer[ser];
   doPdf('كشف حساب — ' + (s ? s.name : ''));
 }
@@ -2477,6 +2484,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else initPdfBtn();
 
 function doPdf(lbl){
+  if (!hasPrint()) return;
   lbl = lbl || tabLabel();
   var ph = document.getElementById('printhead');
   if (ph){
@@ -3834,7 +3842,7 @@ function paneSal(){
   h += '<span style="font-size:11.5px;color:#94a3b8">العام الدراسي الحالي: <b style="color:#e5e7eb">' + esc(salAy() || '—') + '</b></span>';
   if (canEdit) h += '<button onclick="salSetAy()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">تعديل</button>';
   if (canEdit) h += '<button onclick="salNewYear()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">بدء عام دراسي جديد</button>';
-  h += '<button onclick="salBak()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">نسخة احتياطية</button>';
+  if (hasPrint()) h += '<button onclick="salBak()" style="background:#1e293b;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;font-family:inherit">نسخة احتياطية</button>';
   h += '<button onclick="SAL_GUIDE=!SAL_GUIDE;renderPane()" style="background:#2dd4bf;color:#04231f;border:0;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:800;font-family:inherit">كيف أستخدم</button>';
   h += '</div>';
   if (SAL_GUIDE) h += salGuideHTML();
@@ -3985,7 +3993,7 @@ function paneBuses(){
   h += dfField('bus', 'to', 'إلى تاريخ');
   h += '</div>';
   h += '<div id="dfmsg" class="dmsg"></div>';
-  h += '<div style="margin:0 0 10px"><button onclick="busPrint()" style="width:100%;max-width:260px;padding:10px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button></div>';
+  if (hasPrint()) h += '<div style="margin:0 0 10px"><button onclick="busPrint()" style="width:100%;max-width:260px;padding:10px 14px;border-radius:10px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">تصدير PDF</button></div>';
   h += busCardsHTML();
   h += '</div>';
   return h;
@@ -4070,6 +4078,7 @@ function busCardsHTML(){
   return h;
 }
 function busPrint(){
+  if (!hasPrint()) return;
   /* الورقة بتتبني وقت الطباعة بس — عشان ما تعملش تمرير أفقي في شاشة الجوال */
   var sheet = document.getElementById('busSheet'), tmp = null;
   if (!sheet){
@@ -4205,7 +4214,7 @@ function paneCash(){
   h += dfField('cash', 'to', 'إلى تاريخ');
   h += '</div>';
   h += '<div id="dfmsg" class="dmsg"></div>';
-  h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="cashPrint()">تصدير PDF</button></div>';
+  if (hasPrint()) h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="cashPrint()">تصدير PDF</button></div>';
   if (!CASH.code) h += '<div class="phint" style="margin-top:8px">اختر مستلم النقدية أولًا لعرض حركاته.</div>';
   else h += cashCardsHTML();
   h += '</div>';
@@ -4362,6 +4371,7 @@ function cashCardsHTML(){
   return h;
 }
 function cashPrint(){
+  if (!hasPrint()) return;
   if (!CASH.code){ toast('اختر مستلم النقدية أولًا'); return; }
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
@@ -5441,7 +5451,7 @@ function paneRangeCash(){
   h += '<div class="dmsg" style="' + (RC_MSG ? '' : 'display:none') + '">' + esc(RC_MSG) + '</div>';
   h += '<div class="bdate"><span>' + esc(rcTxt(RC_FROM) + ' — ' + rcTxt(RC_TO)) + '</span><span>' + rows.length + ' سند</span></div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
-     + '<button class="btn2" onclick="rcPrint()">طباعة / تصدير</button></div>';
+     + (hasPrint() ? '<button class="btn2" onclick="rcPrint()">طباعة / تصدير</button>' : '') + '</div>';
   h += '</div>';
   if (!rows.length){
     h += rcSection('لا توجد سدادات في الفترة', '<div class="empty">لا توجد سدادات في هذه الفترة.</div>');
@@ -5577,6 +5587,7 @@ function rcSecState(rows){
   return rcTbl(['الحالة الدراسية', 'المبلغ'], body, [{ cells: ['الإجمالي الكامل للفترة', grand] }]);
 }
 function rcPrint(){
+  if (!hasPrint()) return;
   var rows = rcRows(), pct = rcPct();
   if (!rows.length){ return; }
   var body = '<div style="position:relative;padding-inline-start:82px;min-height:66px">'
@@ -7008,7 +7019,7 @@ function accItem(key, title, html){
       '<span class="acct">' + esc(title) + '</span>' +
       '<span style="display:flex;align-items:center;gap:8px">' +
         '<span class="accv">' + (open ? '\u2212' : '+') + '</span>' +
-        '<button class="back" onclick="event.stopPropagation();cardPrint(\'' + key + '\')" style="font-size:11px;padding:4px 9px">تصدير PDF</button>' +
+        (hasPrint() ? '<button class="back" onclick="event.stopPropagation();cardPrint(\'' + key + '\')" style="font-size:11px;padding:4px 9px">تصدير PDF</button>' : '') +
       '</span>' +
     '</div>' +
     '<div class="accb">' + html + '</div>' +
@@ -7017,6 +7028,7 @@ function accItem(key, title, html){
 
 /* تصدير كارت واحد PDF: نفس بيانات الكارت بس، بترويسة المدرسة واسم التقرير */
 function cardPrint(key){
+  if (!hasPrint()) return;
   var box = document.querySelector('.acc[data-k="' + key + '"] .accb');
   if (!box){ toast('الكارت غير ظاهر'); return; }
   var title = ACC_TITLE[key] || '';
@@ -7501,7 +7513,7 @@ function paneExp(){
   h += '<div id="dfmsg" class="dmsg"></div>';
   if (expAllMode()) h += '<div class="phint" style="margin:2px 0 8px">في وضع «كل الحسابات» و«كل الأماكن» تظهر حركات المصروف فقط: الحركات الدائنة وحسابات التحصيل والصندوق والمالك والخزينة والبنك مستبعدة.</div>';
   else if (!EXP.acc) h += '<div class="phint" style="margin:2px 0 8px">في وضع «كل الحسابات» تظهر الحركات المدينة فقط، ونفس الحسابات المستبعدة في «كل الأماكن» مستبعدة هنا؛ عرض المدين والدائن معًا يضاعف الإجمالي.</div>';
-  h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="expPrint()">تصدير PDF</button></div>';
+  if (hasPrint()) h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="expPrint()">تصدير PDF</button></div>';
   var rows = expRows();
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
   else {
@@ -7607,6 +7619,7 @@ function expSheetHTML(){
   return h;
 }
 function expPrint(){
+  if (!hasPrint()) return;
   if (!EXP_CODE_READY()) return;
   var w = window.open('', '_blank');
   if (!w){ toast('المتصفح منع نافذة الطباعة'); return; }
@@ -7930,7 +7943,7 @@ function openMoq(code){
         + '<td>' + esc(o.rem) + '</td></tr>';
     });
     h += '</tbody></table></div>';
-    h += '<div style="padding:10px 12px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="moqPdf(\'' + esc(code) + '\')">تصدير PDF</button></div>';
+    if (hasPrint()) h += '<div style="padding:10px 12px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="moqPdf(\'' + esc(code) + '\')">تصدير PDF</button></div>';
   }
   h += '</div>';
   box.innerHTML = h;
@@ -7938,7 +7951,7 @@ function openMoq(code){
 }
 /* PDF بنفس حقول تقرير الأكسس: م، تاريخ الموقف، نوع الموقف، الموقف، ما تم بشأنه، ملاحظات + توقيع وكيل ومدير المدرسة */
 function moqPdf(code){
-  if (!hasPerm('empmok')) return;
+  if (!hasPerm('empmok') || !hasPrint()) return;
   var e = empByCode(code);
   if (!e) return;
   var rows = moqRowsFor(e.name);
@@ -8745,7 +8758,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-177';
+var APP_VER = '2026.12.31-178';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
@@ -9180,6 +9193,7 @@ function rbPdfFrom(cvs, pw, ph){
   return new Blob([out], { type: 'application/pdf' });
 }
 function rbExport(){
+  if (!hasPrint()) return;
   rbInit();
   var r = rbPages(RB, 2.6);
   var errs = r.calc.msgs.filter(function(x){ return x.t === 'err'; });
@@ -9339,7 +9353,7 @@ function paneRbld(){
   h += '</div>';
   /* المعاينة */
   h += '<div class="card"><div class="btitle">معاينة الورقة (مقاس A4)</div><div id="rbmsg"></div><div class="rbprev" id="rbprev"></div>';
-  h += '<div class="rbbtns"><button id="rbpdfbtn" onclick="rbExport()">تنزيل PDF جاهز للطباعة</button></div>';
+  if (hasPrint()) h += '<div class="rbbtns"><button id="rbpdfbtn" onclick="rbExport()">تنزيل PDF جاهز للطباعة</button></div>';
   h += '</div>';
   /* القوالب */
   var tp = rbTpls(), tn = Object.keys(tp);
