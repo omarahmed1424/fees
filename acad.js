@@ -1,4 +1,6 @@
 var ICO_BACK = (typeof window !== 'undefined' && window.ICO_BACK) ? window.ICO_BACK : '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>';
+/* قرار المستخدم 31/12/2026: أزرار التصدير في الأكاديمية تتبع صلاحية «الطباعة والتصدير» زي باقي الموقع */
+function aCanPrint(){ try { return (typeof hasPerm === 'function') ? hasPerm('print') : true; } catch (e) { return true; } }
 /* ===== أكاديمية أجيال القيم للتدريب — تاب داخل بوابة الحسابات =====
    البيانات بتيجي من نفس الرفعة: جداول ac_* (ac_student, ac_payment, …)
    المتغيرات العامة المستخدمة من صفحة بوابة الحسابات: RAW, money(), reader(), mapOf(), str(), num() */
@@ -495,7 +497,7 @@ function aTrView(m){
   var h = '<div class="card"><div class="fh">' + aEsc(t.name || ('مدرب ' + t.tr)) + ' · ' + aEsc(t.sub) + (t.month ? (' · شهر ' + aEsc(t.month)) : '') + '</div>';
   h += '<div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap">'
      + '<button class="btn2" onclick="aTrBack()">' + ICO_BACK + ' رجوع للمدربين</button>'
-     + '<button class="btn2" onclick="aTrPdf()">تصدير PDF</button></div>';
+     + (aCanPrint() ? '<button class="btn2" onclick="aTrPdf()">تصدير PDF</button>' : '') + '</div>';
   h += aTotRow('إجمالي الاشتراك مع هذا المدرب', Object.keys(who).length, list.length, tot);
   h += '</div>';
   h += aStuCards(m, list);
@@ -526,7 +528,7 @@ function aMonView(m, byM){
   var h = '<div class="card"><div class="fh">شهر ' + aEsc(mo) + ' · ' + aEsc(sub) + '</div>';
   h += '<div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap">'
      + '<button class="btn2" onclick="aMonBack()">' + ICO_BACK + ' رجوع للشهور</button>'
-     + '<button class="btn2" onclick="aMonPdf()">تصدير PDF</button></div>';
+     + (aCanPrint() ? '<button class="btn2" onclick="aMonPdf()">تصدير PDF</button>' : '') + '</div>';
   h += '<div class="rlist">' + rrow('إجمالي الشهر والاشتراك', [['عدد الطلاب', arr.length], ['عدد العمليات', cell.n], ['الإجمالي', aMoney(cell.amt)]]) + '</div>';
   h += '</div>';
   h += '<div class="card"><div class="fh">الطلاب (' + arr.length + ')</div>';
