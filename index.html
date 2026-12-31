@@ -7408,9 +7408,12 @@ function expRows(){
     if (EXP.acc && code !== EXP.acc) continue;
     var w = str(r[i.where] || '0');
     if (EXP.where && w !== EXP.where) continue;
-    var trn = str(r[i.tr_no]), amt = num(r[i.amount]);
+    var trn = str(r[i.tr_no]), amt = num(r[i.amount]), side = expSide(code);
+    /* قرار أحمد 31/12/2026: في وضع «كل الحسابات» تظهر الحركات المدينة فقط،
+       لأن عرض المدين والدائن معًا يضاعف إجمالي المصروف. */
+    if (!EXP.acc && side === 'c') continue;
     out.push({ d: d, no: trn, amt: amt, w: w, desc: str(r[i.descr]),
-               code: code, name: expAccountName(code), side: expSide(code),
+               code: code, name: expAccountName(code), side: side,
                rec: recOf(code, trn, amt, d, str(r[i.descr])) });
   }
   out.sort(function(a, b){
@@ -7469,6 +7472,7 @@ function paneExp(){
   h += '</select></label>';
   h += '</div>';
   h += '<div id="dfmsg" class="dmsg"></div>';
+  if (!EXP.acc) h += '<div class="phint" style="margin:2px 0 8px">في وضع «كل الحسابات» تظهر الحركات المدينة فقط؛ عرض المدين والدائن معًا يضاعف الإجمالي.</div>';
   h += '<div style="margin:2px 0 10px"><button class="btn2" style="width:100%;max-width:260px;padding:10px 14px" onclick="expPrint()">تصدير PDF</button></div>';
   var rows = expRows();
   if (!rows.length){ h += '<div class="empty">لا توجد حركات مطابقة للفلاتر.</div>'; }
@@ -7507,6 +7511,7 @@ function expSheetHTML(){
   fl.push('إلى تاريخ: ' + (EXP.to ? cashDMY(EXP.to) : 'كل المدة'));
   fl.push('اسم الحساب: ' + (EXP.acc ? expAccountName(EXP.acc) : 'كل الحسابات'));
   fl.push('مكان الصرف: ' + (EXP.where ? expPlaceLabel(EXP.where) : 'كل الأماكن'));
+  if (!EXP.acc) fl.push('الحركات المدينة فقط');
   var flTxt = fl.join('  ·  ');
   var blocks = [];
   if (!rows.length) blocks.push({ kind: 'empty' });
@@ -8714,7 +8719,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-163';
+var APP_VER = '2026.12.31-164';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
