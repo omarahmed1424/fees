@@ -1494,6 +1494,7 @@ function apiLogin(u, h, cb){
   apiCall('&api=login&u=' + encodeURIComponent(u || '') + '&h=' + encodeURIComponent(h), function(r){
     if (r && r.ok && r.token){
       TOK = r.token;
+  try { loadReceipts(); } catch(eLR) {}
       if (r.user) USR = r.user;
       ROLE = r.role || '';
       PERMS = r.perms || [];
@@ -4595,11 +4596,13 @@ function recOf(acc, tr, amt, date, desc){
 }
 var RECFILE = null;
 function loadReceipts(){
-  fetch('receipts.json', {cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
-    RECFILE = (j && j.d) ? j : null;
+  if (!TOK) return;
+  apiCall('&api=receipts&t=' + encodeURIComponent(TOK), function(j){
+    if (!j || !j.ok || !j.k) return;
+    RECFILE = {k: j.k, d: (j.d || {})};
     if (ACC_CODE && document.getElementById('acclist')) accPaint();
     invRepaint();
-  }).catch(function(){});
+  });
 }
 loadInvPhotos();
 loadReceipts();
@@ -8735,7 +8738,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-170';
+var APP_VER = '2026.12.31-171';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
