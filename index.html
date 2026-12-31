@@ -699,6 +699,8 @@ table.rt tr.grand td{background:rgba(255,255,255,.09)}
           --green:#15803d;--red:#b91c1c;--blue:#1d4ed8;--paid:#15803d;--unpaid:#1d4ed8}
     body{background:#fff !important;color:#111 !important}
     .hd .iconbtn,.homebtn,.herohome,.search,.tabs,.topstamp,.aq,.wa,.back,#gate,#boot,.stamp,.bchev,.pm,#toTop,#toBot,.dbar,.btn2{display:none !important}
+    /* قرار أحمد 31/12/2026: مفيش صور فواتير في أي طباعة أو PDF — الصور في الشاشة بس */
+    .pdots{display:none !important}
     /* صف كروت التابات بيتشال، لكن الحاوية نفسها لازم تفضل ظاهرة لأن محتوى التاب جواها */
     .tbg{display:block !important}
     .tbg .tab,.tbgh,.tbarr,.tbhint{display:none !important}
@@ -8719,7 +8721,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-166';
+var APP_VER = '2026.12.31-167';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
