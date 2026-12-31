@@ -1279,9 +1279,9 @@ function toast(msg, el){
 }
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
-var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل وداخل وخارج والفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['paidfull','الطلاب الذين سددوا كامل رسومهم'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
+var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل'],['inout','داخل وخارج المراحل'],['classes','الفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['paidfull','الطلاب الذين سددوا كامل رسومهم'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],
-  ['print','الطباعة والتصدير'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
+  ['print','الطباعة والتصدير'],['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
 var SRV_PERMS = [];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
@@ -1606,7 +1606,7 @@ function hasAnySection(){
   return false;
 }
 function firstAllowedTab(){
-  var order = ['schools','top','emp','budget','cash','recent','rcpt','charts','reports','acad','sup','nocont','ex','empk','sal','bus'];
+  var order = ['schools','nats','top','emp','budget','cash','recent','rcpt','charts','reports','acad','sup','nocont','ex','empk','sal','bus'];
   for (var i = 0; i < order.length; i++) if (allowedTab(order[i])) return order[i];
   return '';
 }
@@ -2622,6 +2622,7 @@ function tbIcons(){
   var S = function(inner){ return '<svg class="tbic" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>'; };
   return {
     schools: S('<path d="M3 20h18"/><path d="M5 20V9l7-4 7 4v11"/><path d="M9 20v-5h6v5"/>'),
+    nats: S('<path d="M6 3v18"/><path d="M6 4.6h11l-2.4 3.5L17 11.6H6z"/><path d="M3.5 21h6"/>'),
     in: S('<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h4M19 6v4"/>'),
     out: S('<circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.3 2.7-6 6-6 1.4 0 2.7.5 3.7 1.3"/><path d="M16 18h5M18.5 15.5 21 18l-2.5 2.5"/>'),
     gov: S('<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7z"/><path d="M19 7l-3 7h6l-3-7z"/><path d="M8 21h8"/>'),
@@ -3341,12 +3342,13 @@ function renderDash(){
   if (ep.tot > 0.5) h += '<div style="margin-top:7px;font-size:11.5px;line-height:1.6;white-space:nowrap;overflow-x:auto"><span class="dot" style="background:#2dd4bf"></span>تسجيل مبكر <b class="money">' + money(ep.tot) + '</b> (' + ep.n + ') للعام القادم — في المسدَّد</div>';
   h += '</div>';
   }
-  var anyTab = allowedTab('schools') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('rcpt') || allowedTab('charts') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp') || allowedTab('gov') || allowedTab('payrev');
+  var anyTab = allowedTab('schools') || allowedTab('nats') || allowedTab('top') || allowedTab('sup') || allowedTab('nocont') || allowedTab('emp') || allowedTab('budget') || allowedTab('recent') || allowedTab('rcpt') || allowedTab('charts') || allowedTab('reports') || allowedTab('acad') || allowedTab('sal') || allowedTab('bus') || allowedTab('cash') || allowedTab('set') || allowedTab('exp') || allowedTab('gov') || allowedTab('payrev');
   /* التبويبات: شبكة منتظمة، عمودان على الموبايل، ومجموعات بعنوان صغير */
   var TB = [
     { g: 'الطلاب', k: 'schools', t: 'المراحل الدراسية', on: hasPerm('stages') },
-    { g: 'الطلاب', k: 'in', t: 'طلاب داخل المدارس', on: hasPerm('stages') },
-    { g: 'الطلاب', k: 'out', t: 'طلاب خارج المدارس', on: hasPerm('stages') },
+    { g: 'الطلاب', k: 'in', t: 'طلاب داخل المدارس', on: hasPerm('inout') },
+    { g: 'الطلاب', k: 'out', t: 'طلاب خارج المدارس', on: hasPerm('inout') },
+    { g: 'الطلاب', k: 'nats', t: 'جنسيات الطلاب', on: hasPerm('nats') },
     { g: 'الطلاب', k: 'gov', t: 'موقف الرفع إلى القضاء', on: (GOV_READY && hasPerm('gov')) },
     { g: 'الطلاب', k: 'top', t: 'قوائم المتأخرين', on: (hasPerm('late') || hasPerm('guardians') || hasPerm('amount')) },
     { g: 'الطلاب', k: 'sup', t: 'المدعومون', on: hasPerm('supported') },
@@ -3364,7 +3366,7 @@ function renderDash(){
     { g: 'الموظفين', k: 'sal', t: 'رواتب العام الدراسي الحالي', on: hasSalView() },
     { g: 'الموظفين', k: 'payrev', t: 'مراجعة الرواتب', on: hasPerm('payrev') },
     { g: 'التقارير والإعدادات', k: 'rbld', t: 'بناء تقرير/شيت', on: hasPerm('rbld') },
-    { g: 'التقارير والإعدادات', k: 'reports', t: 'التقارير', on: hasPerm('print') },
+    { g: 'التقارير والإعدادات', k: 'reports', t: 'تقارير الرسوم الدراسية', on: hasPerm('reports') },
     { g: 'التقارير والإعدادات', k: 'acad', t: 'أكاديمية أجيال القيم للتدريب', on: hasPerm('academy'), ic: 'acad-logo.jpg' },
     { g: 'التقارير والإعدادات', k: 'set', t: 'إعدادات الموقع', on: isOwner() },
     { g: 'التواصل', k: 'msgs', t: 'الرسائل', on: true }
@@ -3588,6 +3590,7 @@ function renderPane(){
   if (!TAB){ p.innerHTML = ''; p.style.display = 'none'; return; }
   p.style.display = '';
   if (TAB === 'schools') p.innerHTML = paneSchools();
+  else if (TAB === 'nats') p.innerHTML = paneNats();
   else if (TAB === 'sup') p.innerHTML = paneSupported();
   else if (TAB === 'nocont') p.innerHTML = paneNoContact();
   else if (TAB === 'ex') p.innerHTML = paneExempt();
@@ -5873,15 +5876,19 @@ function paneSchools(){
     h += '<div class="card"><div class="row1" onclick="toggleGrades(' + i + ')">';
     h += '<div><div class="nm">' + esc(s.name) + '</div><div style="font-size:11.5px;color:var(--muted)">' + s.n + ' ' + stuWord(s.n) + '</div></div>';
     h += '<div class="pill">' + s.ratio + '%</div>';
-    h += '<span class="pm' + (gOpen ? ' on' : '') + '" id="gp' + i + '">' + (gOpen ? '\u2212' : '+') + '</span></div>';
+    if (hasPerm('classes')) h += '<span class="pm' + (gOpen ? ' on' : '') + '" id="gp' + i + '">' + (gOpen ? '\u2212' : '+') + '</span>';
+    h += '</div>';
     h += '<div class="bar"><i style="width:' + Math.min(100, s.ratio) + '%"></i></div>';
     h += '<div class="nums"><span>مطلوب <b class="money">' + money(s.req) + '</b></span>';
     h += '<span><span class="dot" style="background:var(--paid)"></span>مسدَّد <b class="money">' + money(s.paid) + '</b></span>';
     h += '<span><span class="dot" style="background:var(--unpaid)"></span>غير مسدَّد ' + payLabel(s) + '</span></div>';
-    h += '<div class="nums" style="margin-top:4px"><span><span class="dot" style="background:#facc15"></span>داخل المرحلة <b>' + s.inN + '</b> ' + stuWord(s.inN) + ' · عليهم <b class="money">' + money(s.inRest) + '</b></span>';
-    h += '<span><span class="dot" style="background:#f97316"></span>خارج المرحلة <b>' + s.outN + '</b> ' + stuWord(s.outN) + ' · عليهم <b class="money">' + money(s.outRest) + '</b></span></div>';
-    var io = s.inN + s.outN;
-    h += '<div class="sbar"><i style="width:' + (io > 0 ? (s.inN / io * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (io > 0 ? (s.outN / io * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
+    if (hasPerm('inout')){
+      h += '<div class="nums" style="margin-top:4px"><span><span class="dot" style="background:#facc15"></span>داخل المرحلة <b>' + s.inN + '</b> ' + stuWord(s.inN) + ' · عليهم <b class="money">' + money(s.inRest) + '</b></span>';
+      h += '<span><span class="dot" style="background:#f97316"></span>خارج المرحلة <b>' + s.outN + '</b> ' + stuWord(s.outN) + ' · عليهم <b class="money">' + money(s.outRest) + '</b></span></div>';
+      var io = s.inN + s.outN;
+      h += '<div class="sbar"><i style="width:' + (io > 0 ? (s.inN / io * 100).toFixed(1) : 0) + '%;background:#facc15"></i><i style="width:' + (io > 0 ? (s.outN / io * 100).toFixed(1) : 0) + '%;background:#f97316"></i></div>';
+    }
+    if (hasPerm('classes')){
     h += '<div class="grades' + (gOpen ? ' open' : '') + '" id="g' + i + '">';
     s.grades.forEach(function(g){
       h += '<div class="grade gtap" onclick="openClass(\'' + esc(s.name) + '\',\'' + esc(g.name) + '\')">' +
@@ -5890,7 +5897,9 @@ function paneSchools(){
            '<span class="gchev">' + ICO_BACK + '</span></span></div>';
       h += '<div class="gc">' + lgN('#facc15','داخل المدارس', g.inN + ' ' + stuWord(g.inN)) + lgN('#f97316','خارج المدارس', g.outN + ' ' + stuWord(g.outN)) + '</div></div>';
     });
-    h += '</div></div>';
+    h += '</div>';
+    }
+    h += '</div>';
   });
   return h;
 }
@@ -7676,11 +7685,7 @@ function reportPaidFull(){
   return h;
 }
 function paneReports(){
-  var h = '<div class="tabs">'
-        + '<div class="tab ' + (RTAB === 'fees' ? 'on' : '') + '" onclick="setRTab(\'fees\')">الرسوم</div>'
-        + '<div class="tab ' + (RTAB === 'nats' ? 'on' : '') + '" onclick="setRTab(\'nats\')">الجنسيات</div>'
-        + '</div>';
-  if (RTAB === 'nats') return h + reportNats();
+  var h = '';
   if (!M || !M.grades || !M.grades.length) return h + '<div class="empty">لا توجد بيانات بعد.</div>';
   h += '<div class="phint" style="margin:0 2px 8px;font-size:11px;line-height:1.7">قاعدة الحساب: المتبقي في كل كارت = مجموع متبقي الطلاب الموجب فقط، كطريقة الصفحة الرئيسية. تسديد مبكر 16,100 يبقى في المسدَّد ولا ينقص المتبقي، و3,450 المستغنى عنها مستثناة من المتبقي.</div>';
   return h
@@ -7992,6 +7997,7 @@ function stageOf(gname){
   return 'غير محدد';
 }
 
+function paneNats(){ return reportNats(); }
 function reportNats(){
   var order = STAGE_NAMES.concat(['المتخرجين', 'غير محدد']);
   var gmap = {}, natAll = {}, natIn = {}, natOut = {}, nStu = 0;
@@ -8738,7 +8744,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-171';
+var APP_VER = '2026.12.31-172';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
