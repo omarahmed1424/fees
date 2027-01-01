@@ -3472,7 +3472,7 @@ window.addEventListener('resize', function(){ try { if (TK_DONE) tkStart(); } ca
    قراءة فقط: الملف بيتبني من بيانات الطلاب المحمّلة أصلًا في الصفحة، مفيش أي كتابة على قاعدة البيانات.
    لكل طالب جهة اتصال واحدة: الاسم كما هو مخزَّن في student_name (من غير تجميع ولا تصحيح)،
    والرقم هو جوال ولي الأمر من عمود «موبايل» بعد توحيده على صيغة +966. */
-var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false, skipSet: {}, skipN: 0 };
+var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false, skipSet: {}, skipN: 0, add: '' };
 var VC_SKIP_KEY = 'fees_vc_skip_v1';
 
 /* مفتاح المقارنة الموحّد: آخر ٩ أرقام بعد مفتاح الدولة ٩٦٦.
@@ -3652,6 +3652,58 @@ function vcText(rows){
   return L.join('\r\n') + '\r\n';
 }
 
+/* ===== إضافة الجهات إلى الجوال — شاشة اختيار النظام وخطوات التركيب ===== */
+var VC_APK = 'addcontacts/guardian-contacts.apk';
+var VC_SC = 'addcontacts/guardian-contacts.shortcut';
+function vcAddOpen(){ VC.add = 'choose'; VC.note = ''; VC.bad = false; vcRender(); }
+function vcAddPick(k){ VC.add = k; vcRender(); }
+function vcAddBack(){ VC.add = 'choose'; vcRender(); }
+function vcAddClose(){ VC.add = ''; vcRender(); }
+function vcDl(u){ try { location.href = u; } catch(e) {} }
+function vcAddInner(){
+  var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 10px">'
+        + '<button class="amini" onclick="vcAddClose()">رجوع للتصدير</button>'
+        + '<div style="font-size:13px;font-weight:700">إضافة الجهات إلى الجوال</div></div>';
+  if (VC.add === 'choose'){
+    h += '<div class="mt" style="font-size:11.5px;line-height:1.9;margin:0 2px 12px">'
+       + 'صدّر ملف جهات الاتصال أولًا، ثم اختر نظام جوالك لإضافة الجهات الجديدة فقط. '
+       + 'كل شيء يتم على جهازك، ولا يُرفع أي رقم إلى الخادم.</div>';
+    h += '<button class="btn2" style="width:100%;max-width:340px;padding:16px 14px;font-size:15px;margin-bottom:10px" onclick="vcAddPick(\'android\')">أندرويد</button>';
+    h += '<button class="btn2" style="width:100%;max-width:340px;padding:16px 14px;font-size:15px" onclick="vcAddPick(\'ios\')">آيفون (iOS)</button>';
+    return h;
+  }
+  var steps = [], title = '', dl = '', dlLabel = '', note = '';
+  if (VC.add === 'android'){
+    title = 'أندرويد';
+    dl = VC_APK; dlLabel = 'تنزيل التطبيق (٦١ كيلوبايت)';
+    steps = [
+      'اضغط زر التنزيل بالأعلى، ثم افتح الملف من «التنزيلات» في جوالك.',
+      'سيطلب أندرويد السماح بالتثبيت من مصدر غير معروف: اضغط «الإعدادات» ثم فعّل السماح للمتصفح أو مدير الملفات، وارجع واضغط «تثبيت».',
+      'افتح التطبيق ووافق على إذن قراءة جهات الاتصال (يُستخدم للمقارنة فقط).',
+      'صدّر ملف جهات الاتصال من هذه الشاشة، ثم في التطبيق اختر الملف واضغط «فحص الملف ومقارنة الأرقام»، وبعد ظهور الملخص اضغط «إضافة الجهات الجديدة».'
+    ];
+    note = 'التطبيق لا يتصل بالإنترنت، ولا يقرأ إلا جهات الاتصال، ويضيف الجديد فقط دون المساس بالموجود.';
+  } else {
+    title = 'آيفون (iOS)';
+    dl = VC_SC; dlLabel = 'تنزيل الاختصار';
+    steps = [
+      'اضغط زر التنزيل بالأعلى، ثم افتح الملف واضغط «إضافة اختصار».',
+      'أول مرة فقط: افتح الإعدادات ← الاختصارات (Shortcuts) ← فعّل «السماح بالاختصارات غير الموثوقة».',
+      'شغّل الاختصار من تطبيق الاختصارات، واختر ملف جهات الاتصال الذي صدّرته.',
+      'وافق على إذن جهات الاتصال، وانتظر حتى تظهر رسالة انتهاء الإضافة.'
+    ];
+    note = 'الاختصار لم يُجرَّب بعد على جهاز آيفون حقيقي؛ إن ظهرت أي مشكلة أثناء الإضافة فأبلغ مسؤول النظام.';
+  }
+  h += '<div style="font-size:12px;opacity:.85;margin:0 2px 10px">النظام المختار: <b>' + esc(title) + '</b></div>';
+  h += '<div style="margin:0 0 12px"><button class="btn2" style="width:100%;max-width:340px;padding:13px 14px;font-size:13.5px" onclick="vcDl(\'' + dl + '\')">' + esc(dlLabel) + '</button></div>';
+  h += '<ol style="margin:0 6px 12px;padding:0 18px 0 0;font-size:11.5px;line-height:2">';
+  steps.forEach(function(t){ h += '<li style="margin-bottom:6px">' + esc(t) + '</li>'; });
+  h += '</ol>';
+  h += '<div class="mt" style="font-size:11.5px;line-height:1.9;margin:0 2px 12px">' + esc(note) + '</div>';
+  h += '<button class="amini" onclick="vcAddBack()">تغيير النظام</button>';
+  return h;
+}
+
 function vcSetScope(k){ VC.scope = k; if (k === 'in' || k === 'out') VC.skipOut = false; VC.note = ''; VC.bad = false; vcRender(); }
 function vcSetStage(k){ VC.stage = k; VC.note = ''; VC.bad = false; vcRender(); }
 function vcSetGrade(k){ VC.grade = k; VC.note = ''; VC.bad = false; vcRender(); }
@@ -3665,6 +3717,7 @@ function vcOpt(v, t, cur){
   return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>';
 }
 function vcInner(){
+  if (VC.add) return vcAddInner();
   var sel = 'width:100%;padding:9px 10px;border-radius:10px;background:#16233b;color:#e8eefb;border:1px solid var(--line);font-family:inherit;font-size:13px';
   var h = '<div class="mt" style="font-size:11.5px;line-height:1.8;margin:0 2px 9px">'
         + 'يُنشئ ملف جهات اتصال (vCard) يُستورد في جهات اتصال الهاتف: جهة اتصال واحدة لكل رقم ولي أمر، '
@@ -3742,6 +3795,8 @@ function vcInner(){
   } else {
     h += '<div style="margin:0 0 2px"><button class="btn2" style="width:100%;max-width:320px;padding:11px 14px;font-size:13px"'
        + (r.list.length ? '' : ' disabled') + ' onclick="vcExport()">تصدير ملف جهات الاتصال (.vcf)</button></div>';
+    h += '<div style="margin:0 0 2px"><button class="btn2" style="width:100%;max-width:320px;padding:11px 14px;font-size:13px"'
+       + ' onclick="vcAddOpen()">إضافة الجهات إلى الجوال</button></div>';
   }
   return h;
 }
@@ -9233,7 +9288,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-185';
+var APP_VER = '2026.12.31-186';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
