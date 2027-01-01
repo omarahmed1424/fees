@@ -1386,12 +1386,13 @@ function myAccFlushPerms(name){
     if (r && r.ok){
       /* السيرفر بيرجّع اللي اتخزن فعلًا — بنعرضه هو، فمستحيل صلاحية تختفي من غير ما تبان */
       var got = r.perms;
-      if (got && got.join(',') !== snap){
+      if (!got || !got.length) MYACC.err = 'السيرفر ما أكّدش حفظ الصلاحيات — التغيير لم يُحفظ.';
+      else if (got.join(',') !== snap){
         var lost = snap.split(',').filter(function(k){ return k && got.indexOf(k) < 0; });
         for (var iu = 0; iu < MYACC.users.length; iu++) if (MYACC.users[iu].user === name) MYACC.users[iu].perms = got.slice();
         MYACC.err = lost.length ? ('صلاحيات مش معروفة للسيرفر واتشالت: ' + lost.join(' , ')) : '';
       } else MYACC.ok = 'تم تحديث صلاحيات ' + name;
-    } else MYACC.err = 'تعذّر تحديث الصلاحيات — أعد المحاولة.';
+    } else MYACC.err = permErrMsg(r && r.error, 'صلاحيات ' + name);
     if (MYACC.dirty[name]) { myAccFlushPerms(name); return; }
     renderMyAcc();
   });
@@ -1426,7 +1427,7 @@ function renderMyAcc(){
       MYACC.users.forEach(function(u){
         var lk = MYACC.lock[u.user] || null;
         h += '<div class="arow"><div class="anm"><b>' + esc(u.user) + '</b>' +
-             (u.role === 'owner' ? ' <span style="color:#facc15">مالك</span>' : '') +
+             (u.role === 'owner' ? ' <span style="color:#facc15">مالك — كل الصلاحيات</span>' : '') +
              (u.temp ? ' <span style="color:#facc15">كلمة مرور مؤقتة</span>' : '') +
              (lk && lk.mins > 0 ? ' <span style="color:#f87171">مقفول مؤقتًا</span>' : '') +
              '<div class="anote" style="margin:2px 0 0">آخر دخول: ' + esc(u.last ? String(u.last).slice(0, 16).replace('T', ' ') : 'لم يدخل بعد') +
@@ -1515,10 +1516,22 @@ function myAccUsrAdd(){
     else { MYACC.err = (r && r.error === 'dup') ? 'هذا الاسم موجود بالفعل.' : 'تعذّرت الإضافة.'; renderMyAcc(); }
   });
 }
+/* رسالة واضحة لكل رفض من السيرفر — مفيش رفض بيمشي في السكات */
+function permErrMsg(code, what){
+  if (code === 'admin') return 'الحساب الإداري محمي: مش بيتعطّل ومش بيتحذف — لكن صلاحياته بتتعدل عادي.';
+  if (code === 'owner') return 'حساب المالك محمي: مش بيتعطّل ومش بيتحذف.';
+  if (code === 'ownerperms') return 'صلاحيات حساب المالك ثابتة على الكل — مش بتتعدل.';
+  if (code === 'perm') return 'العملية دي للمالك فقط.';
+  if (code === 'nouser') return 'الحساب مش موجود — حدّث الصفحة.';
+  if (code === 'dup') return 'الاسم مستخدم بالفعل.';
+  if (code === 'name') return 'اسم المستخدم قصير جدًا (3 حروف على الأقل).';
+  if (code === 'pass') return 'كلمة المرور غير صالحة (8 حروف على الأقل).';
+  return 'تعذّر حفظ التغيير' + (what ? ' (' + what + ')' : '') + ' — أعد المحاولة.';
+}
 function myAccUsrToggle(u, a){
   apiCall('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u) + '&a=' + a, function(r){
     if (r && r.ok) MYACC.ok = a ? ('تم تشغيل ' + u) : ('تم تعطيل ' + u);
-    else MYACC.err = (r && r.error === 'owner') ? 'حساب المالك لا يُعطّل.' : 'تعذّر التعديل.';
+    else MYACC.err = permErrMsg(r && r.error, a ? ('تشغيل ' + u) : ('تعطيل ' + u));
     loadMyUsers();
   });
 }
@@ -1526,7 +1539,7 @@ function myAccUsrDel(u){
   if (!confirm('حذف المستخدم ' + u + ' نهائيًا؟')) return;
   apiCall('&api=userdel&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u), function(r){
     if (r && r.ok) MYACC.ok = 'تم حذف ' + u;
-    else MYACC.err = (r && r.error === 'owner') ? 'حساب المالك لا يُحذف.' : 'تعذّر الحذف.';
+    else MYACC.err = permErrMsg(r && r.error, 'حذف ' + u);
     loadMyUsers();
   });
 }
@@ -9249,7 +9262,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-191';
+var APP_VER = '2026.12.31-193';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
