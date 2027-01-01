@@ -3490,7 +3490,7 @@ window.addEventListener('resize', function(){ try { if (TK_DONE) tkStart(); } ca
    قراءة فقط: الملف بيتبني من بيانات الطلاب المحمّلة أصلًا في الصفحة، مفيش أي كتابة على قاعدة البيانات.
    لكل طالب جهة اتصال واحدة: الاسم كما هو مخزَّن في student_name (من غير تجميع ولا تصحيح)،
    والرقم هو جوال ولي الأمر من عمود «موبايل» بعد توحيده على صيغة +966. */
-var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false, skipSet: {}, skipN: 0, add: '' };
+var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false, skipSet: {}, skipN: 0, add: '', who: 'g' };
 var VC_SKIP_KEY = 'fees_vc_skip_v1';
 
 /* مفتاح المقارنة الموحّد: آخر ٩ أرقام بعد مفتاح الدولة ٩٦٦.
@@ -3625,25 +3625,36 @@ function vcOutLabel(){
   return 'استبعاد الطلاب خارج المدارس';
 }
 function vcardRows(){
-  var noPhone = 0, noContact = 0, intl = 0, noOut = 0, dup = 0, skipped = 0;
+  var noPhone = 0, noContact = 0, intl = 0, noOut = 0, dup = 0, skipped = 0, empN = 0, empNoPhone = 0;
   var map = {}, order = [];
-  vcScopeListRaw().forEach(function(o){
-    if (VC.skipOut && vcOutShown() && o.outF) { noOut++; return; }
-    if (VC.skipNoContact && blockedCall(o)) { noContact++; return; }
-    var nm = String(o.name || '').trim();
-    var ph = vcPhone(o.mobil);
-    if (!nm) return;
-    if (!ph) { noPhone++; return; }
+  function add(nm, ph){
     var k = vcKey(ph);
     if (VC.skipSet[k]) { skipped++; return; }
     if (map[k]){
-      /* نفس رقم ولي الأمر لأكثر من طالب: جهة اتصال واحدة بأسماء الطلبة كلهم */
+      /* نفس الرقم لأكثر من شخص (إخوة، أو موظف وولي أمر): جهة واحدة بكل الأسماء */
       if (map[k].names.indexOf(nm) < 0) map[k].names.push(nm);
       dup++;
       return;
     }
     map[k] = { key: k, phone: ph, names: [nm] };
     order.push(k);
+  }
+  if (VC.who !== 'e') vcScopeListRaw().forEach(function(o){
+    if (VC.skipOut && vcOutShown() && o.outF) { noOut++; return; }
+    if (VC.skipNoContact && blockedCall(o)) { noContact++; return; }
+    var nm = String(o.name || '').trim();
+    var ph = vcPhone(o.mobil);
+    if (!nm) return;
+    if (!ph) { noPhone++; return; }
+    add(nm, ph);
+  });
+  if (VC.who !== 'g') ((M && M.employees) || []).forEach(function(e){
+    var nm = String(e.name || '').trim();
+    if (!nm) return;
+    var ph = vcPhone(e.phone);
+    if (!ph) { empNoPhone++; return; }
+    empN++;
+    add(nm, ph);
   });
   var out = order.map(function(k){
     var r = map[k];
@@ -3651,7 +3662,7 @@ function vcardRows(){
   });
   for (var i = 0; i < out.length; i++) if (out[i].phone.indexOf('+966') !== 0) intl++;
   out.sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); });
-  return { list: out, noPhone: noPhone, noContact: noContact, intl: intl, noOut: noOut, dup: dup, skipped: skipped };
+  return { list: out, noPhone: noPhone, noContact: noContact, intl: intl, noOut: noOut, dup: dup, skipped: skipped, empN: empN, empNoPhone: empNoPhone };
 }
 function vcEsc(v){
   return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;')
@@ -3722,6 +3733,7 @@ function vcAddInner(){
   return h;
 }
 
+function vcSetWho(k){ VC.who = k; VC.note = ''; VC.bad = false; vcRender(); }
 function vcSetScope(k){ VC.scope = k; if (k === 'in' || k === 'out') VC.skipOut = false; VC.note = ''; VC.bad = false; vcRender(); }
 function vcSetStage(k){ VC.stage = k; VC.note = ''; VC.bad = false; vcRender(); }
 function vcSetGrade(k){ VC.grade = k; VC.note = ''; VC.bad = false; vcRender(); }
@@ -3738,12 +3750,20 @@ function vcInner(){
   if (VC.add) return vcAddInner();
   var sel = 'width:100%;padding:9px 10px;border-radius:10px;background:#16233b;color:#e8eefb;border:1px solid var(--line);font-family:inherit;font-size:13px';
   var h = '<div class="mt" style="font-size:11.5px;line-height:1.8;margin:0 2px 9px">'
-        + 'يُنشئ ملف جهات اتصال (vCard) يُستورد في جهات اتصال الهاتف: جهة اتصال واحدة لكل رقم ولي أمر، '
-        + 'بأسماء الطلبة كما هي مسجَّلة، والرقم من عمود «موبايل». الرقم المكرر لأكثر من طالب يظهر مرة واحدة.</div>';
+        + 'يُنشئ ملف جهات اتصال (vCard) يُستورد في جهات اتصال الهاتف: جهة اتصال واحدة لكل رقم، '
+        + 'بأسماء أصحاب الرقم كما هي مسجَّلة. الرقم المكرر لأكثر من طالب، أو المشترك بين موظف وولي أمر، يظهر مرة واحدة.</div>';
 
   if (VC.scope === 'stage' && !VC.stage){ var ss = vcStages(); if (ss.length) VC.stage = ss[0]; }
   if (VC.scope === 'grade' && !VC.grade){ var gg = vcGrades(); if (gg.length) VC.grade = gg[0]; }
 
+  h += '<label style="display:block;margin:0 0 8px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">نطاق التصدير</div>'
+     + '<select class="inp" style="' + sel + '" onchange="vcSetWho(this.value)">'
+     + vcOpt('g', 'أولياء الأمور فقط', VC.who)
+     + vcOpt('e', 'الموظفون فقط', VC.who)
+     + vcOpt('b', 'أولياء الأمور والموظفون', VC.who)
+     + '</select></label>';
+
+  if (VC.who !== 'e'){
   h += '<label style="display:block;margin:0 0 8px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">نطاق الطلاب</div>'
      + '<select class="inp" style="' + sel + '" onchange="vcSetScope(this.value)">'
      + vcOpt('all', 'جميع الطلاب، داخل المدارس وخارجها', VC.scope)
@@ -3774,11 +3794,13 @@ function vcInner(){
   h += '<label style="display:flex;align-items:center;gap:7px;margin:0 2px 9px;font-size:12px">'
      + '<input type="checkbox"' + (VC.skipNoContact ? ' checked' : '') + ' onchange="vcSetSkip(this.checked)"> '
      + 'استبعاد الطلاب غير المسموح بالاتصال بهم</label>';
+  }
 
   var r = vcardRows();
   h += '<div class="mt" style="font-size:11.5px;line-height:1.9;margin:0 2px 9px">'
      + 'سيُصدَّر: <b class="money">' + r.list.length + '</b> جهة اتصال'
      + (r.dup ? (' · أرقام مكررة دُمجت: <b>' + r.dup + '</b>') : '')
+     + (VC.who !== 'g' ? (' · موظفون: <b>' + r.empN + '</b>' + (r.empNoPhone ? (' · موظفون بلا رقم: <b>' + r.empNoPhone + '</b>') : '')) : '')
      + (r.skipped ? (' · مستبعَد لوجوده في جهات اتصالك: <b>' + r.skipped + '</b>') : '')
      + ' · بلا رقم جوال صالح: <b>' + r.noPhone + '</b>'
      + ((VC.skipOut && vcOutShown()) ? (' · مستبعَد خارج المدارس: <b>' + r.noOut + '</b>') : '')
@@ -9306,7 +9328,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-188';
+var APP_VER = '2026.12.31-189';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
