@@ -1299,7 +1299,7 @@ var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','الم�
   ['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب'],['vcard','تصدير جهات الاتصال (vCard)']];
 var SRV_PERMS = [];
-var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false, pwFor: '', pwTemp: true };
+var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false, pwFor: '', pwTemp: true, lock: {} };
 
 function openMyAcc(){
   MYACC.err = ''; MYACC.ok = '';
@@ -1313,10 +1313,37 @@ function closeMyAcc(){
   document.body.style.overflow = '';
 }
 function loadMyUsers(){
-  MYACC.users = null;
+  MYACC.users = null; MYACC.lock = {};
   apiCall('&api=users&t=' + encodeURIComponent(TOK), function(r){
-    if (r && r.ok){ MYACC.users = r.users || []; MYACC.perms = r.perms || []; }
+    if (r && r.ok){ MYACC.users = r.users || []; MYACC.perms = r.perms || []; loadMyLocks(); }
     else MYACC.err = (r && r.error === 'perm') ? 'هذه الشاشة للمالك فقط.' : 'تعذّر تحميل المستخدمين.';
+    renderMyAcc();
+  });
+}
+/* حالة القفل لكل مستخدم — للمالك فقط، وتُقرأ عند فتح شاشة المستخدمين */
+function loadMyLocks(){
+  if (!MYACC.users) return;
+  var list = MYACC.users.filter(function(u){ return u.role !== 'owner'; });
+  if (!list.length) return;
+  var left = list.length;
+  list.forEach(function(u){
+    apiCall('&api=lockstate&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u.user), function(r){
+      if (r && r.ok) MYACC.lock[u.user] = { mins: Number(r.mins || 0), n: Number(r.n || 0) };
+      left--;
+      if (left <= 0) renderMyAcc();
+    });
+  });
+}
+/* فتح الحجب عن حساب مقفول من غير تغيير كلمة المرور */
+function myAccUsrUnlock(u){
+  MYACC.err = ''; MYACC.ok = '';
+  apiCall('&api=unlock&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u), function(r){
+    if (r && r.ok){
+      MYACC.lock[u] = { mins: 0, n: 0 };
+      MYACC.ok = 'تم فتح الحجب عن ' + u + ' — يمكنه الدخول بكلمة المرور القديمة.';
+    } else {
+      MYACC.err = (r && r.error === 'perm') ? 'هذه العملية للمالك فقط.' : 'تعذّر فتح الحجب.';
+    }
     renderMyAcc();
   });
 }
@@ -1375,12 +1402,16 @@ function renderMyAcc(){
     if (!MYACC.users){ h += '<div class="anote">جارٍ التحميل…</div>'; }
     else {
       MYACC.users.forEach(function(u){
+        var lk = MYACC.lock[u.user] || null;
         h += '<div class="arow"><div class="anm"><b>' + esc(u.user) + '</b>' +
              (u.role === 'owner' ? ' <span style="color:#facc15">مالك</span>' : '') +
              (u.temp ? ' <span style="color:#facc15">كلمة مرور مؤقتة</span>' : '') +
+             (lk && lk.mins > 0 ? ' <span style="color:#f87171">مقفول مؤقتًا</span>' : '') +
              '<div class="anote" style="margin:2px 0 0">آخر دخول: ' + esc(u.last ? String(u.last).slice(0, 16).replace('T', ' ') : 'لم يدخل بعد') +
-             ' · ' + (u.active ? 'نشط' : 'معطّل') + '</div></div>';
+             ' · ' + (u.active ? 'نشط' : 'معطّل') +
+             (lk && lk.mins > 0 ? ' · متبقي نحو ' + lk.mins + ' دقيقة على انتهاء القفل' : '') + '</div></div>';
         if (u.role !== 'owner'){
+          if (lk && lk.mins > 0) h += '<button class="amini" onclick="myAccUsrUnlock(\'' + esc(u.user) + '\')">فتح الحجب</button>';
           h += '<button class="amini" onclick="myAccUsrEdit(\'' + esc(u.user) + '\')">الصلاحيات</button>';
           h += '<button class="amini" onclick="myAccUsrPw(\'' + esc(u.user) + '\')">كلمة المرور</button>';
           h += '<button class="amini" onclick="myAccUsrToggle(\'' + esc(u.user) + '\',' + (u.active ? 0 : 1) + ')">' + (u.active ? 'تعطيل' : 'تشغيل') + '</button>';
@@ -1565,7 +1596,7 @@ function apiLogin(u, h, cb){
       loadInvPhotos();
       loadSiteSettings();
       cb(true, '');
-    } else cb(false, (r && r.error) || 'net');
+    } else cb(false, (r && r.error) || 'net', r);
   });
 }
 /* ===== كلمة المرور المؤقتة (قرار أحمد 31/12/2026) =====
@@ -1850,17 +1881,21 @@ function submitPass(){
   bootShow('جارٍ التحقق من الحساب…');
   var h;
   try { h = sha256hex(String(v).trim()); } catch (e1) { btn.disabled = false; btn.textContent = 'دخول'; err.textContent = 'تعذّر تحميل البيانات'; return; }
-  apiLogin(un, h, function(ok, why){
+  apiLogin(un, h, function(ok, why, rr){
     if (!ok){
       bootHide();
       btn.disabled = false; btn.textContent = 'دخول';
       if (why === 'bad'){
         err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+        if (rr && rr.left > 0 && rr.left < 5) err.textContent += ' — متبقي ' + rr.left + ' محاولة قبل قفل الحساب';
         try { localStorage.removeItem('fees_key'); localStorage.removeItem('fees_tok'); } catch(eB) {}
         KEY = ''; TOK = '';
       }
       else if (why === 'off') err.textContent = 'هذا الحساب معطّل — راجع مالك الموقع';
-      else if (why === 'slow') err.textContent = 'الحساب مقفول مؤقتًا لمدة ساعة بعد محاولات دخول خاطئة — أعد المحاولة بعد ساعة';
+      else if (why === 'slow'){
+        err.textContent = 'تم قفل الحساب مؤقتًا بعد ٥ محاولات دخول خاطئة. اتصل بمسؤول النظام لإلغاء الحجب وعمل كلمة مرور جديدة.';
+        if (rr && rr.mins > 0) err.textContent += ' (متبقي نحو ' + rr.mins + ' دقيقة على انتهاء القفل)';
+      }
       else if (why === 'timeout') err.textContent = 'تأخّر رد الخادم — أعد المحاولة بعد لحظات';
       else err.textContent = 'لا يوجد اتصال بالخادم — تحقّق من الإنترنت وأعد المحاولة';
       return;
@@ -9095,7 +9130,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-180';
+var APP_VER = '2026.12.31-181';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
