@@ -1299,7 +1299,7 @@ var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','الم�
   ['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب'],['vcard','تصدير جهات الاتصال (vCard)']];
 var SRV_PERMS = [];
-var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false, pwFor: '', pwTemp: true, lock: {} };
+var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false, pwFor: '', pwTemp: true, lock: {}, saving: {}, dirty: {} };
 
 function openMyAcc(){
   MYACC.err = ''; MYACC.ok = '';
@@ -1361,6 +1361,8 @@ function myAccAddPerm(k, on){
   if (on && i < 0) MYACC.addPerms.push(k);
   if (!on && i >= 0) MYACC.addPerms.splice(i, 1);
 }
+/* حفظ الصلاحيات: طلب واحد في المرة، وبآخر حالة — مش طلب لكل مربع.
+   السبب: كذا طلب في نفس الوقت كان بيرجع بترتيب مختلف، فالنسخة الأقدم بتوصل الأخيرة وتمسح اللي بعدها. */
 function myAccEditPerm(k, on){
   var u = null;
   for (var i = 0; i < MYACC.users.length; i++) if (MYACC.users[i].user === MYACC.edit) u = MYACC.users[i];
@@ -1368,9 +1370,22 @@ function myAccEditPerm(k, on){
   var j = u.perms.indexOf(k);
   if (on && j < 0) u.perms.push(k);
   if (!on && j >= 0) u.perms.splice(j, 1);
-  apiCall('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u.user) + '&p=' + encodeURIComponent(u.perms.join(',')), function(r){
-    if (r && r.ok) MYACC.ok = 'تم تحديث صلاحيات ' + u.user;
-    else MYACC.err = 'تعذّر تحديث الصلاحيات.';
+  MYACC.dirty[u.user] = true;
+  myAccFlushPerms(u.user);
+}
+function myAccFlushPerms(name){
+  if (MYACC.saving[name]) return;          /* فيه حفظ شغّال — أول ما يخلص هياخد آخر حالة */
+  var u = null;
+  for (var i = 0; i < MYACC.users.length; i++) if (MYACC.users[i].user === name) u = MYACC.users[i];
+  if (!u) return;
+  MYACC.dirty[name] = false;
+  MYACC.saving[name] = true;
+  var snap = u.perms.join(',');
+  apiCall('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(name) + '&p=' + encodeURIComponent(snap), function(r){
+    MYACC.saving[name] = false;
+    if (r && r.ok) MYACC.ok = 'تم تحديث صلاحيات ' + name;
+    else MYACC.err = 'تعذّر تحديث الصلاحيات — أعد المحاولة.';
+    if (MYACC.dirty[name]) { myAccFlushPerms(name); return; }
     renderMyAcc();
   });
 }
@@ -9288,7 +9303,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-186';
+var APP_VER = '2026.12.31-187';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
