@@ -1295,7 +1295,7 @@ function toast(msg, el){
 /* البيانات والصور مش بتنزل من الموقع خالص — بتيجي من السيرفر بعد تسجيل الدخول بتوكن */
 /* ===== الحساب: المستخدمون وتغيير كلمة المرور ===== */
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل'],['inout','داخل وخارج المراحل'],['classes','الفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['paidfull','الطلاب الذين سددوا كامل رسومهم'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
-  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['print','الطباعة والتصدير'],['vcskip','رفع ملف جهات الاتصال (vCard)'],
+  ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['print','الطباعة والتصدير'],
   ['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب'],['vcard','تصدير جهات الاتصال (vCard)']];
 var SRV_PERMS = [];
@@ -3490,77 +3490,8 @@ window.addEventListener('resize', function(){ try { if (TK_DONE) tkStart(); } ca
    قراءة فقط: الملف بيتبني من بيانات الطلاب المحمّلة أصلًا في الصفحة، مفيش أي كتابة على قاعدة البيانات.
    لكل طالب جهة اتصال واحدة: الاسم كما هو مخزَّن في student_name (من غير تجميع ولا تصحيح)،
    والرقم هو جوال ولي الأمر من عمود «موبايل» بعد توحيده على صيغة +966. */
-var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false, skipSet: {}, skipN: 0, add: '', who: 'g' };
-var VC_SKIP_KEY = 'fees_vc_skip_v1';
+var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false, add: '', who: 'g' };
 
-/* مفتاح المقارنة الموحّد: آخر ٩ أرقام بعد مفتاح الدولة ٩٦٦.
-   ٠٥٦٧٠١٨٧٦٥ و +٩٦٦٥٦٧٠١٨٧٦٥ و ٠٠٩٦٦٥٦٧٠١٨٧٦٥ و ٩٦٦٥٦٧٠١٨٧٦٥ كلهم يرجعوا نفس المفتاح. */
-function vcKey(v){
-  var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
-  if (!d) return '';
-  if (d.indexOf('00') === 0) d = d.slice(2);
-  if (d.indexOf('966') === 0) d = d.slice(3);
-  if (d.charAt(0) === '0' && d.length === 10) d = d.slice(1);
-  if (d.length === 9) return 'S' + d;
-  if (d.length > 9) return 'I' + d;
-  return '';
-}
-function vcSkipLoad(){
-  VC.skipSet = {}; VC.skipN = 0;
-  try {
-    var raw = localStorage.getItem(VC_SKIP_KEY);
-    if (!raw) return;
-    var o = JSON.parse(raw);
-    if (o && o.s) { VC.skipSet = o.s; VC.skipN = Number(o.n || 0); }
-  } catch(e) { VC.skipSet = {}; VC.skipN = 0; }
-}
-function vcSkipSave(){
-  try { localStorage.setItem(VC_SKIP_KEY, JSON.stringify({ s: VC.skipSet, n: VC.skipN, t: new Date().toISOString() })); } catch(e) {}
-}
-function vcSkipClear(){
-  VC.skipSet = {}; VC.skipN = 0;
-  try { localStorage.removeItem(VC_SKIP_KEY); } catch(e) {}
-  VC.note = 'تم مسح قائمة الأرقام المحفوظة، وسيُصدَّر كل الأرقام من جديد.'; VC.bad = false; vcRender();
-}
-/* قراءة ملف جهات الاتصال (.vcf) داخل المتصفح فقط: يُستخرج منه الأرقام بمفاتيحها الموحّدة */
-function vcParseVcf(txt){
-  var t = String(txt == null ? '' : txt).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  t = t.replace(/\n[ \t]+/g, '');
-  var lines = t.split('\n'), out = {};
-  for (var i = 0; i < lines.length; i++){
-    var L = lines[i];
-    if (!/TEL/i.test(L)) continue;
-    var idx = L.indexOf(':');
-    if (idx < 0) continue;
-    var val = L.slice(idx + 1).split(';')[0];
-    var k = vcKey(val);
-    if (k) out[k] = 1;
-  }
-  return out;
-}
-function vcSkipPick(){
-  var el = document.getElementById('vcfpick');
-  if (el) el.click();
-}
-function vcSkipUpload(inp){
-  var f = inp && inp.files && inp.files[0];
-  if (!f) return;
-  var rd = new FileReader();
-  rd.onload = function(){
-    var set = vcParseVcf(String(rd.result || ''));
-    var n = 0; for (var k in set) if (set.hasOwnProperty(k)) n++;
-    if (!n){
-      VC.note = 'لم يُعثر على أي رقم في الملف. تأكد أنه ملف جهات اتصال بصيغة .vcf.'; VC.bad = true; vcRender(); return;
-    }
-    VC.skipSet = set; VC.skipN = n; vcSkipSave();
-    VC.note = 'تم حفظ ' + n + ' رقمًا من جهازك، وسيتم استبعادها من كل تصدير بعد ذلك.'; VC.bad = false;
-    try { inp.value = ''; } catch(e) {}
-    vcRender();
-  };
-  rd.onerror = function(){ VC.note = 'تعذّرت قراءة الملف، أعد المحاولة.'; VC.bad = true; vcRender(); };
-  try { rd.readAsText(f); } catch(e){ VC.note = 'تعذّرت قراءة الملف، أعد المحاولة.'; VC.bad = true; vcRender(); }
-}
-vcSkipLoad();
 
 /* توحيد رقم الجوال: 05… / 5… / 9665… / 00966… / +966… ← +9665XXXXXXXX
    وأي رقم دولي مكتوب بصيغة 00… أو +… بيتكتب بصيغة دولية، وغير كده الرقم يُستبعد. */
@@ -3625,11 +3556,10 @@ function vcOutLabel(){
   return 'استبعاد الطلاب خارج المدارس';
 }
 function vcardRows(){
-  var noPhone = 0, noContact = 0, intl = 0, noOut = 0, dup = 0, skipped = 0, empN = 0, empNoPhone = 0;
+  var noPhone = 0, noContact = 0, intl = 0, noOut = 0, dup = 0, empN = 0, empNoPhone = 0;
   var map = {}, order = [];
   function add(nm, ph){
     var k = vcKey(ph);
-    if (VC.skipSet[k]) { skipped++; return; }
     if (map[k]){
       /* نفس الرقم لأكثر من شخص (إخوة، أو موظف وولي أمر): جهة واحدة بكل الأسماء */
       if (map[k].names.indexOf(nm) < 0) map[k].names.push(nm);
@@ -3662,7 +3592,7 @@ function vcardRows(){
   });
   for (var i = 0; i < out.length; i++) if (out[i].phone.indexOf('+966') !== 0) intl++;
   out.sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); });
-  return { list: out, noPhone: noPhone, noContact: noContact, intl: intl, noOut: noOut, dup: dup, skipped: skipped, empN: empN, empNoPhone: empNoPhone };
+  return { list: out, noPhone: noPhone, noContact: noContact, intl: intl, noOut: noOut, dup: dup, empN: empN, empNoPhone: empNoPhone };
 }
 function vcEsc(v){
   return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;')
@@ -3801,7 +3731,6 @@ function vcInner(){
      + 'سيُصدَّر: <b class="money">' + r.list.length + '</b> جهة اتصال'
      + (r.dup ? (' · أرقام مكررة دُمجت: <b>' + r.dup + '</b>') : '')
      + (VC.who !== 'g' ? (' · موظفون: <b>' + r.empN + '</b>' + (r.empNoPhone ? (' · موظفون بلا رقم: <b>' + r.empNoPhone + '</b>') : '')) : '')
-     + (r.skipped ? (' · مستبعَد لوجوده في جهات اتصالك: <b>' + r.skipped + '</b>') : '')
      + ' · بلا رقم جوال صالح: <b>' + r.noPhone + '</b>'
      + ((VC.skipOut && vcOutShown()) ? (' · مستبعَد خارج المدارس: <b>' + r.noOut + '</b>') : '')
      + (VC.skipNoContact ? (' · مستبعَد لعدم السماح بالاتصال: <b>' + r.noContact + '</b>') : '')
@@ -3813,21 +3742,6 @@ function vcInner(){
        + esc(VC.note) + '</div>';
   }
 
-  if (hasPerm('vcskip')){
-  h += '<div style="border-top:1px solid var(--line);margin:10px 0 9px"></div>';
-  h += '<div class="mt" style="font-size:11.5px;line-height:1.8;margin:0 2px 8px">'
-     + 'تخطي الأرقام الموجودة عندك: صدّر جهات اتصال جوالك مرة واحدة كملف .vcf وارفعه هنا. '
-     + 'الملف يُقرأ داخل جهازك فقط ولا يُرفع إلى الخادم، ويُحفظ على هذا الجهاز ليعمل مع كل تصدير بعد ذلك.</div>';
-  h += '<div style="margin:0 0 2px"><button class="btn2" style="width:100%;max-width:320px;padding:10px 14px;font-size:12.5px"'
-     + ' onclick="vcSkipPick()">'
-     + (VC.skipN ? 'تحديث ملف جهات الاتصال (.vcf)' : 'رفع ملف جهات الاتصال (.vcf)') + '</button>'
-     + '<input type="file" id="vcfpick" accept=".vcf,.vcard,text/vcard,text/x-vcard" style="display:none" onchange="vcSkipUpload(this)"></div>';
-  if (VC.skipN){
-    h += '<div class="mt" style="font-size:11.5px;margin:7px 2px 0;line-height:1.8">'
-       + '<a href="#" onclick="vcSkipClear();return false" style="color:#93c5fd">مسح القائمة</a>'
-       + ' · محفوظ على جهازك: <b>' + VC.skipN + '</b> رقمًا سيتم استبعادها من كل تصدير.</div>';
-  }
-  }
 
   if (!hasPrint()){
     h += '<div class="mt" style="font-size:11.5px;line-height:1.8;color:var(--red);margin:0 2px">'
@@ -9328,7 +9242,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-189';
+var APP_VER = '2026.12.31-190';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
