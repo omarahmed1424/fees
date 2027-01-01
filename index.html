@@ -1284,7 +1284,7 @@ var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','الم�
   ['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
   ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
 var SRV_PERMS = [];
-var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false };
+var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false, pwFor: '', pwTemp: true };
 
 function openMyAcc(){
   MYACC.err = ''; MYACC.ok = '';
@@ -1362,10 +1362,12 @@ function renderMyAcc(){
       MYACC.users.forEach(function(u){
         h += '<div class="arow"><div class="anm"><b>' + esc(u.user) + '</b>' +
              (u.role === 'owner' ? ' <span style="color:#facc15">مالك</span>' : '') +
+             (u.temp ? ' <span style="color:#facc15">كلمة مرور مؤقتة</span>' : '') +
              '<div class="anote" style="margin:2px 0 0">آخر دخول: ' + esc(u.last ? String(u.last).slice(0, 16).replace('T', ' ') : 'لم يدخل بعد') +
              ' · ' + (u.active ? 'نشط' : 'معطّل') + '</div></div>';
         if (u.role !== 'owner'){
           h += '<button class="amini" onclick="myAccUsrEdit(\'' + esc(u.user) + '\')">الصلاحيات</button>';
+          h += '<button class="amini" onclick="myAccUsrPw(\'' + esc(u.user) + '\')">كلمة المرور</button>';
           h += '<button class="amini" onclick="myAccUsrToggle(\'' + esc(u.user) + '\',' + (u.active ? 0 : 1) + ')">' + (u.active ? 'تعطيل' : 'تشغيل') + '</button>';
           h += '<button class="amini adanger" onclick="myAccUsrDel(\'' + esc(u.user) + '\')">حذف</button>';
         }
@@ -1373,6 +1375,16 @@ function renderMyAcc(){
         if (MYACC.edit === u.user && u.role !== 'owner'){
           h += '<div class="acard" style="margin:6px 0 10px">' + myAccBoxes(u.perms, 'myAccEditPerm') +
                '<button class="amini" onclick="MYACC.edit=\'\';renderMyAcc()">إغلاق الصلاحيات</button></div>';
+        }
+        if (MYACC.pwFor === u.user && u.role !== 'owner'){
+          h += '<div class="acard" style="margin:6px 0 10px">';
+          h += '<div class="ap">تعيين كلمة مرور للمستخدم ' + esc(u.user) + '</div>';
+          h += '<input id="atp" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة">';
+          h += '<input id="atpc" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور">';
+          h += '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:11.5px;color:var(--muted)"><input type="checkbox" id="atpt"' + (MYACC.pwTemp ? ' checked' : '') + ' onchange="MYACC.pwTemp=this.checked"> كلمة مرور مؤقتة — تُطلب تغييرها عند أول دخول</label>';
+          h += '<button class="abtn" style="margin-top:10px" onclick="myAccUsrPwSave()">حفظ كلمة المرور</button>';
+          h += '<button class="amini" style="margin-top:8px;width:100%" onclick="MYACC.pwFor=\'\';renderMyAcc()">إلغاء</button>';
+          h += '</div>';
         }
       });
       if (!MYACC.addOpen){
@@ -1393,6 +1405,35 @@ function renderMyAcc(){
   box.innerHTML = h;
 }
 function myAccUsrEdit(u){ MYACC.edit = (MYACC.edit === u ? '' : u); renderMyAcc(); }
+function myAccUsrPw(u){
+  MYACC.pwFor = (MYACC.pwFor === u ? '' : u);
+  MYACC.pwTemp = true; MYACC.err = ''; MYACC.ok = '';
+  renderMyAcc();
+}
+function myAccUsrPwSave(){
+  var u = MYACC.pwFor;
+  if (!u) return;
+  var a = document.getElementById('atp'), b = document.getElementById('atpc'), t = document.getElementById('atpt');
+  var p1 = a ? String(a.value || '') : '', p2 = b ? String(b.value || '') : '';
+  var tp = (t && t.checked) ? '1' : '0';
+  MYACC.err = ''; MYACC.ok = '';
+  if (p1.length < 8){ MYACC.err = 'كلمة المرور 8 أحرف على الأقل.'; renderMyAcc(); return; }
+  if (p1 !== p2){ MYACC.err = 'كلمتا المرور غير متطابقتين.'; renderMyAcc(); return; }
+  var h;
+  try { h = sha256hex(p1); } catch (e) { MYACC.err = 'تعذّر تجهيز كلمة المرور.'; renderMyAcc(); return; }
+  apiCall('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(u) + '&h=' + h + '&tp=' + tp, function(r){
+    if (r && r.ok){
+      MYACC.ok = (tp === '1')
+        ? ('تم تعيين كلمة مرور مؤقتة للمستخدم ' + u + '، وستُطلب تغييرها عند أول دخول.')
+        : ('تم تعيين كلمة مرور جديدة للمستخدم ' + u + '.');
+      MYACC.pwFor = '';
+      loadMyUsers();
+    } else {
+      MYACC.err = 'تعذّر تعيين كلمة المرور.';
+      renderMyAcc();
+    }
+  });
+}
 function myAccUsrAdd(){
   var n = (document.getElementById('an').value || '').trim();
   var p = (document.getElementById('ap').value || '');
@@ -1494,6 +1535,8 @@ function apiLogin(u, h, cb){
   apiCall('&api=login&u=' + encodeURIComponent(u || '') + '&h=' + encodeURIComponent(h), function(r){
     if (r && r.ok && r.token){
       TOK = r.token;
+      /* كلمة مرور مؤقتة: لا يكتمل الدخول قبل تغييرها */
+      if (r.temp){ tempGate(u, h, cb); return; }
   try { loadReceipts(); } catch(eLR) {}
       if (r.user) USR = r.user;
       ROLE = r.role || '';
@@ -1506,6 +1549,72 @@ function apiLogin(u, h, cb){
       cb(true, '');
     } else cb(false, (r && r.error) || 'net');
   });
+}
+/* ===== كلمة المرور المؤقتة (قرار أحمد 31/12/2026) =====
+   المالك يعيّن كلمة مرور مؤقتة للمستخدم، ولا يكتمل دخوله قبل أن يغيّرها.
+   وإذا تعذّر الحفظ لأي سبب يظهر له طريق للدخول، فلا يُقفل حساب أبدًا. */
+var TEMPG = null, GATE_HTML = null, NEWHASH = '';
+function tempGate(u, h, cb){
+  var box = document.querySelector('#gate .box');
+  if (!box) { cb(true, ''); return; }
+  if (!GATE_HTML) GATE_HTML = box.innerHTML;
+  TEMPG = { u: u, h: h, cb: cb, tries: 0 };
+  box.innerHTML = '<h2><span class="p1">خطوة إلزامية</span>تغيير كلمة المرور<span class="ac2">كلمة المرور الحالية مؤقتة</span></h2>' +
+    '<p>كلمة المرور التي سلّمها لك مالك الموقع مؤقتة. اكتب كلمة مرور جديدة خاصة بك للمتابعة.</p>' +
+    '<input id="tpc0" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة">' +
+    '<input id="tpc1" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور الجديدة">' +
+    '<button id="tpb" onclick="tempGateSave()">حفظ ومتابعة</button>' +
+    '<div id="tperr"></div>' +
+    '<div id="tpskip" style="display:none;margin-top:10px"><a href="#" onclick="tempGateSkip();return false" style="color:#93c5fd;font-size:11.5px">الدخول الآن وتغيير كلمة المرور لاحقًا</a></div>';
+  showGate();
+  bootHide();
+  var e0 = document.getElementById('tpc0');
+  if (e0) e0.focus();
+}
+function tempGateRestore(){
+  var box = document.querySelector('#gate .box');
+  if (box && GATE_HTML) box.innerHTML = GATE_HTML;
+  hideGate();
+}
+function tempGateErr(msg){
+  var e = document.getElementById('tperr');
+  if (e) e.textContent = msg;
+}
+function tempGateSave(){
+  if (!TEMPG) return;
+  var a = document.getElementById('tpc0'), b = document.getElementById('tpc1');
+  var p1 = a ? String(a.value || '') : '', p2 = b ? String(b.value || '') : '';
+  var btn = document.getElementById('tpb');
+  tempGateErr('');
+  if (p1.length < 8){ tempGateErr('كلمة المرور الجديدة 8 أحرف على الأقل.'); return; }
+  if (p1 !== p2){ tempGateErr('كلمتا المرور غير متطابقتين.'); return; }
+  var h1;
+  try { h1 = sha256hex(p1); } catch (e) { tempGateErr('تعذّر تجهيز كلمة المرور.'); return; }
+  if (h1 === TEMPG.h){ tempGateErr('الكلمة الجديدة يجب أن تختلف عن الكلمة المؤقتة.'); return; }
+  if (btn){ btn.disabled = true; btn.textContent = 'جارٍ الحفظ…'; }
+  var g = TEMPG;
+  apiCall('&api=chpw&t=' + encodeURIComponent(TOK) + '&h0=' + g.h + '&h1=' + h1, function(r){
+    if (r && r.ok){
+      if (KEY){ KEY = h1; try { localStorage.setItem('fees_key', h1); } catch(e) {} }
+      NEWHASH = h1;
+      TEMPG = null;
+      tempGateRestore();
+      g.cb && g.cb(true, '');
+      return;
+    }
+    if (btn){ btn.disabled = false; btn.textContent = 'حفظ ومتابعة'; }
+    g.tries++;
+    tempGateErr('تعذّر حفظ كلمة المرور — أعد المحاولة.');
+    var sk = document.getElementById('tpskip');
+    if (sk) sk.style.display = '';
+  });
+}
+function tempGateSkip(){
+  if (!TEMPG) return;
+  var g = TEMPG;
+  TEMPG = null;
+  tempGateRestore();
+  g.cb && g.cb(true, '');
 }
 function serverLogin(h, cb){ apiLogin(USR, h, cb); }
 function fetchData(cb){
@@ -1741,7 +1850,7 @@ function submitPass(){
       btn.disabled = false; btn.textContent = 'دخول';
       err.textContent = '';
       if (state === 'ok'){
-        KEY = h; try { localStorage.setItem('fees_key', h); } catch(e2) {}
+        KEY = (NEWHASH || h); NEWHASH = ''; try { localStorage.setItem('fees_key', KEY); } catch(e2) {}
         RAW = d;
         try { M = buildModel(d); } catch(e3) {
           M = null; btn.disabled = false; btn.textContent = 'دخول';
@@ -8758,7 +8867,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-178';
+var APP_VER = '2026.12.31-179';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
