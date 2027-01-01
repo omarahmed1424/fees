@@ -1212,6 +1212,21 @@ function sha256hex(str){ return fe_bytes2hex(fe_sha256(fe_utf8(String(str)))); }
 
 var KEY = '';
 try { KEY = localStorage.getItem('fees_key') || ''; } catch(e) { KEY = ''; }
+/* معرّف الجهاز (v117): بُعد تاني لعدّاد المحاولات على السيرفر، عشان محاولات جهاز
+   ما تقفلش باقي الأجهزة. مفيش فيه أي بيانات شخصية — رقم عشوائي بيتخزن محليًا. */
+var DEV = '';
+try { DEV = localStorage.getItem('fees_dev') || ''; } catch(e) { DEV = ''; }
+if (!DEV){
+  try {
+    var _r = '';
+    if (window.crypto && crypto.getRandomValues){
+      var _a = new Uint8Array(8); crypto.getRandomValues(_a);
+      for (var _i = 0; _i < _a.length; _i++) _r += ('0' + _a[_i].toString(16)).slice(-2);
+    } else _r = String(Math.random()).slice(2) + String(Date.now());
+    DEV = 'd' + _r;
+    localStorage.setItem('fees_dev', DEV);
+  } catch(e2) { DEV = ''; }
+}
 function hexToBytes(h){ var a = new Uint8Array(32); for (var i = 0; i < 32; i++) a[i] = parseInt(h.substr(i*2, 2), 16); return a; }
 function utf8decode(bytes){
   var s = '', i = 0;
@@ -1282,7 +1297,7 @@ function toast(msg, el){
 var PERM_LIST = [['dash','الرئيسية والأرقام'],['stages','المراحل'],['inout','داخل وخارج المراحل'],['classes','الفصول'],['late','قوائم المتأخرين'],['supported','المدعومون'],['paidfull','الطلاب الذين سددوا كامل رسومهم'],['nocontact','غير المسموح بالاتصال بهم'],['exempt','المعفيون من سداد الرسوم'],['empkids','أبناء الموظفين'],
   ['guardians','أولياء الأمور'],['zpay','قوائم لم يسددوا أي رسوم'],['amount','حسب المبلغ'],['rngcash','على حسب الاختيار (داخل آخر عمليات سداد)'],['lastpay','على حسب تاريخ آخر سداد'],['payments','سجل عمليات السداد'],['receipt','بحث برقم السند'],['charts','الرسومات البيانية'],['print','الطباعة والتصدير'],
   ['reports','تقارير الرسوم الدراسية'],['nats','جنسيات الطلاب'],['employees','الموظفون'],['empmok','مواقف الموظف'],['academy','الأكاديمية'],['budget','الموازنة والتقارير'],['cash','اطلاع وطباعة كشف مستلم نقدية'],
-  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب']];
+  ['users','شاشة المستخدمين'],['salaries','رواتب العام الدراسي الحالي'],['salaries_view','عرض الرواتب (بدون تعديل)'],['salaries_edit','رفع وتعديل الرواتب'],['buses','كشوف الباصات'],['rbld','بناء تقرير/شيت للطباعة'],['gov','موقف الرفع إلى القضاء'],['payrev','مراجعة الرواتب'],['vcard','تصدير جهات الاتصال (vCard)']];
 var SRV_PERMS = [];
 var MYACC = { users: null, perms: [], err: '', ok: '', addPerms: [], edit: '', pwOpen: false, addOpen: false, pwFor: '', pwTemp: true };
 
@@ -1532,7 +1547,10 @@ function apiCall(params, cb, tries){
   });
 }
 function apiLogin(u, h, cb){
-  apiCall('&api=login&u=' + encodeURIComponent(u || '') + '&h=' + encodeURIComponent(h), function(r){
+  var _ua = '';
+  try { _ua = String(navigator.userAgent || '').slice(0, 120); } catch(eUA) { _ua = ''; }
+  apiCall('&api=login&u=' + encodeURIComponent(u || '') + '&h=' + encodeURIComponent(h)
+    + '&d=' + encodeURIComponent(DEV || '') + '&ua=' + encodeURIComponent(_ua), function(r){
     if (r && r.ok && r.token){
       TOK = r.token;
       /* كلمة مرور مؤقتة: لا يكتمل الدخول قبل تغييرها */
@@ -1668,7 +1686,7 @@ function hasPerm(k){
 /* قرار المستخدم 31/12/2026: صلاحية «الطباعة والتصدير» تحكم كل أزرار الطباعة والـPDF والتصدير في الموقع كله. */
 function hasPrint(){ return hasPerm('print'); }
 var TABS_PERM = { schools:'stages', in:'stages', out:'stages', top:'late', sup:'supported', nocont:'nocontact', ex:'exempt', empk:'empkids', sal:'salaries', bus:'buses', emp:'employees',
-                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'reports', nats:'nats', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev' };
+                  budget:'budget', recent:'payments', rcpt:'receipt', charts:'charts', reports:'reports', nats:'nats', acad:'academy', cash:'cash', set:'users', exp:'budget', rbld:'rbld', gov:'gov', payrev:'payrev', vcard:'vcard' };
 function hasSalView(){ return hasPerm('all') || hasPerm('salaries') || hasPerm('salaries_view') || hasPerm('salaries_edit'); }
 function hasSalEdit(){ return hasPerm('all') || hasPerm('salaries_edit'); }
 function allowedTab(id){ var k = TABS_PERM[id]; if (id === 'top') return hasPerm('late') || hasPerm('guardians') || hasPerm('amount') || hasPerm('lastpay'); if (id === 'sal') return hasSalView(); if (id === 'emp') return hasPerm('employees') || hasPerm('empmok'); return !k || hasPerm(k); }
@@ -1712,7 +1730,7 @@ function loadSiteSettings(cb){
   });
 }
 function hasAnySection(){
-  var ks = ['dash','stages','late','guardians','amount','payments','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses'];
+  var ks = ['dash','stages','late','guardians','amount','payments','print','employees','academy','budget','cash','users','supported','nocontact','exempt','empkids','salaries','salaries_view','salaries_edit','buses','vcard'];
   for (var i = 0; i < ks.length; i++) if (hasPerm(ks[i])) return true;
   return false;
 }
@@ -1836,7 +1854,11 @@ function submitPass(){
     if (!ok){
       bootHide();
       btn.disabled = false; btn.textContent = 'دخول';
-      if (why === 'bad') err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+      if (why === 'bad'){
+        err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+        try { localStorage.removeItem('fees_key'); localStorage.removeItem('fees_tok'); } catch(eB) {}
+        KEY = ''; TOK = '';
+      }
       else if (why === 'off') err.textContent = 'هذا الحساب معطّل — راجع مالك الموقع';
       else if (why === 'slow') err.textContent = 'الحساب مقفول مؤقتًا لمدة ساعة بعد محاولات دخول خاطئة — أعد المحاولة بعد ساعة';
       else if (why === 'timeout') err.textContent = 'تأخّر رد الخادم — أعد المحاولة بعد لحظات';
@@ -1966,12 +1988,13 @@ function load(force){
     hideGate(); bootHide(); renderDash();
   }
   function failed(){ bootHide(); document.getElementById('dash').innerHTML = '<div class="err">تعذّر تحميل البيانات — حدّث الصفحة</div>'; }
+  /* v117 (طلب أحمد 1/1/2027): ممنوع الدخول التلقائي بمفتاح محفوظ.
+     المفتاح القديم كان بيحاول في صمت، وكل محاولة فاشلة بتتحسب على الحساب وتقفله.
+     دلوقتي: مفيش أي محاولة من غير ما المستخدم يكتب كلمة المرور بنفسه. */
   function relogin(){
-    if (!KEY){ logout(); return; }
-    serverLogin(KEY, function(ok){
-      if (!ok){ logout(); return; }
-      fetchData(function(state, d){ if (state === 'ok') show(d); else failed(); });
-    });
+    try { localStorage.removeItem('fees_key'); localStorage.removeItem('fees_tok'); } catch(eK) {}
+    KEY = ''; TOK = '';
+    logout();
   }
   if (!TOK){ relogin(); return; }
   fetchData(function(state, d){
@@ -2758,6 +2781,7 @@ function tbIcons(){
     empk: S('<circle cx="8" cy="7" r="2.6"/><path d="M2.5 19c0-3 2.4-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><circle cx="18" cy="13" r="2"/><path d="M14.5 20c0-2 1.6-3.6 3.5-3.6s3.5 1.6 3.5 3.6"/>'),
     sal: S('<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.4"/><path d="M6 7V5h12v2"/>'),
     payrev: S('<path d="M7 5H5v16h14V5h-2"/><path d="M9 3.5h6v3H9z"/><path d="M9 13.5l2 2 4-4"/>'),
+    vcard: S('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 16.6c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4"/><path d="M15 10.5h4M15 13.5h4"/>'),
     rbld: S('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/>'),
     reports: S('<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="1.6"/><rect x="7" y="14" width="10" height="6" rx="1"/>'),
     msgs: S('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
@@ -3409,6 +3433,208 @@ function tkStart(){
   TK_RAF = (window.requestAnimationFrame ? window.requestAnimationFrame(step) : setTimeout(function(){ step(0); }, 40));
 }
 window.addEventListener('resize', function(){ try { if (TK_DONE) tkStart(); } catch (e) {} });
+/* ===== تصدير جهات الاتصال (vCard) — طلب أحمد 1/1/2027 =====
+   قراءة فقط: الملف بيتبني من بيانات الطلاب المحمّلة أصلًا في الصفحة، مفيش أي كتابة على قاعدة البيانات.
+   لكل طالب جهة اتصال واحدة: الاسم كما هو مخزَّن في student_name (من غير تجميع ولا تصحيح)،
+   والرقم هو جوال ولي الأمر من عمود «موبايل» بعد توحيده على صيغة +966. */
+var VC = { scope: 'all', stage: '', grade: '', skipNoContact: true, skipOut: false, note: '', bad: false };
+
+/* توحيد رقم الجوال: 05… / 5… / 9665… / 00966… / +966… ← +9665XXXXXXXX
+   وأي رقم دولي مكتوب بصيغة 00… أو +… بيتكتب بصيغة دولية، وغير كده الرقم يُستبعد. */
+function vcPhone(v){
+  var t = String(v == null ? '' : v).replace(/[^0-9+]/g, '');
+  if (!t) return '';
+  if (t.indexOf('+') === 0) t = '+' + t.replace(/\+/g, '');
+  else if (t.indexOf('00') === 0) t = '+' + t.slice(2);
+  var d = t.replace(/^\+/, '');
+  if (t.charAt(0) === '+966' || d.indexOf('966') === 0){
+    var r = d.replace(/^966/, '');
+    if (r.charAt(0) === '0') r = r.slice(1);
+    if (/^5\d{8}$/.test(r)) return '+966' + r;
+    return '';
+  }
+  if (/^05\d{8}$/.test(d)) return '+966' + d.slice(1);
+  if (/^5\d{8}$/.test(d)) return '+966' + d;
+  if (t.charAt(0) === '+' && /^\d{8,15}$/.test(d)) return '+' + d;
+  return '';
+}
+
+function vcStages(){
+  var seen = {}, out = [];
+  ((M && M.students) || []).forEach(function(o){
+    if (o.school && !seen[o.school]) { seen[o.school] = 1; out.push(o.school); }
+  });
+  out.sort(function(a, b){
+    var ia = STAGE_NAMES.indexOf(a), ib = STAGE_NAMES.indexOf(b);
+    if (ia < 0) ia = 90; if (ib < 0) ib = 90;
+    return ia !== ib ? ia - ib : a.localeCompare(b, 'ar');
+  });
+  return out;
+}
+function vcGrades(){
+  var seen = {}, out = [];
+  ((M && M.students) || []).forEach(function(o){
+    if (o.grade && !seen[o.grade]) { seen[o.grade] = 1; out.push(o.grade); }
+  });
+  out.sort(function(a, b){
+    var d = gradeRank(a) - gradeRank(b);
+    return d !== 0 ? d : a.localeCompare(b, 'ar');
+  });
+  return out;
+}
+
+/* نطاق الطلاب المختار قبل الاستبعادات */
+function vcScopeListRaw(){
+  return ((M && M.students) || []).filter(function(o){
+    if (VC.scope === 'in') return !o.outF;
+    if (VC.scope === 'out') return !!o.outF;
+    if (VC.scope === 'stage') return VC.stage ? o.school === VC.stage : true;
+    if (VC.scope === 'grade') return VC.grade ? o.grade === VC.grade : true;
+    return true;
+  });
+}
+/* خيار «استبعاد خارج المدارس» بيظهر في: جميع الطلاب، مرحلة معينة، صف معين
+   (في «داخل المدارس» و«خارج المدارس» الاختيار نفسه بيحددها، فمالوش لازمة) */
+function vcOutShown(){ return VC.scope === 'all' || VC.scope === 'stage' || VC.scope === 'grade'; }
+function vcOutLabel(){
+  if (VC.scope === 'stage') return 'استبعاد الطلاب خارج المدارس من هذه المرحلة';
+  if (VC.scope === 'grade') return 'استبعاد الطلاب خارج المدارس من هذا الصف';
+  return 'استبعاد الطلاب خارج المدارس';
+}
+function vcardRows(){
+  var out = [], noPhone = 0, noContact = 0, intl = 0, noOut = 0;
+  vcScopeListRaw().forEach(function(o){
+    if (VC.skipOut && vcOutShown() && o.outF) { noOut++; return; }
+    if (VC.skipNoContact && blockedCall(o)) { noContact++; return; }
+    var nm = String(o.name || '').trim();
+    var ph = vcPhone(o.mobil);
+    if (!nm) return;
+    if (!ph) { noPhone++; return; }
+    if (ph.indexOf('+966') !== 0) intl++;
+    out.push({ name: nm, phone: ph, ser: o.ser });
+  });
+  out.sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); });
+  return { list: out, noPhone: noPhone, noContact: noContact, intl: intl, noOut: noOut };
+}
+function vcEsc(v){
+  return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;')
+    .replace(/,/g, '\\,').replace(/\r?\n/g, ' ');
+}
+function vcText(rows){
+  var L = [];
+  rows.forEach(function(r){
+    L.push('BEGIN:VCARD');
+    L.push('VERSION:3.0');
+    L.push('N:;' + vcEsc(r.name) + ';;;');
+    L.push('FN:' + vcEsc(r.name));
+    L.push('TEL;TYPE=CELL:' + r.phone);
+    L.push('END:VCARD');
+  });
+  return L.join('\r\n') + '\r\n';
+}
+
+function vcSetScope(k){ VC.scope = k; if (k === 'in' || k === 'out') VC.skipOut = false; VC.note = ''; VC.bad = false; vcRender(); }
+function vcSetStage(k){ VC.stage = k; VC.note = ''; VC.bad = false; vcRender(); }
+function vcSetGrade(k){ VC.grade = k; VC.note = ''; VC.bad = false; vcRender(); }
+function vcSetSkip(on){ VC.skipNoContact = !!on; VC.note = ''; VC.bad = false; vcRender(); }
+function vcSetSkipOut(on){ VC.skipOut = !!on; VC.note = ''; VC.bad = false; vcRender(); }
+function vcRender(){
+  var b = document.getElementById('vcb');
+  if (b) b.innerHTML = vcInner();
+}
+function vcOpt(v, t, cur){
+  return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>';
+}
+function vcInner(){
+  var sel = 'width:100%;padding:9px 10px;border-radius:10px;background:#16233b;color:#e8eefb;border:1px solid var(--line);font-family:inherit;font-size:13px';
+  var h = '<div class="mt" style="font-size:11.5px;line-height:1.8;margin:0 2px 9px">'
+        + 'يُنشئ ملف جهات اتصال (vCard) يُستورد في جهات اتصال الهاتف: لكل طالب جهة اتصال واحدة باسمه كما هو مسجَّل، '
+        + 'ورقم جوال ولي الأمر الأساسي من عمود «موبايل».</div>';
+
+  if (VC.scope === 'stage' && !VC.stage){ var ss = vcStages(); if (ss.length) VC.stage = ss[0]; }
+  if (VC.scope === 'grade' && !VC.grade){ var gg = vcGrades(); if (gg.length) VC.grade = gg[0]; }
+
+  h += '<label style="display:block;margin:0 0 8px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">نطاق الطلاب</div>'
+     + '<select class="inp" style="' + sel + '" onchange="vcSetScope(this.value)">'
+     + vcOpt('all', 'جميع الطلاب، داخل المدارس وخارجها', VC.scope)
+     + vcOpt('in', 'الطلاب داخل المدارس', VC.scope)
+     + vcOpt('out', 'الطلاب خارج المدارس', VC.scope)
+     + vcOpt('stage', 'طلاب مرحلة معينة', VC.scope)
+     + vcOpt('grade', 'طلاب صف معين', VC.scope)
+     + '</select></label>';
+
+  if (VC.scope === 'stage'){
+    var st = vcStages(), so = '';
+    st.forEach(function(x){ so += vcOpt(x, x, VC.stage); });
+    h += '<label style="display:block;margin:0 0 8px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">المرحلة</div>'
+       + '<select class="inp" style="' + sel + '" onchange="vcSetStage(this.value)">' + so + '</select></label>';
+  }
+  if (VC.scope === 'grade'){
+    var gr = vcGrades(), go = '';
+    gr.forEach(function(x){ go += vcOpt(x, x, VC.grade); });
+    h += '<label style="display:block;margin:0 0 8px"><div style="font-size:12px;opacity:.8;margin-bottom:4px">الصف</div>'
+       + '<select class="inp" style="' + sel + '" onchange="vcSetGrade(this.value)">' + go + '</select></label>';
+  }
+
+  if (vcOutShown()){
+    h += '<label style="display:flex;align-items:center;gap:7px;margin:0 2px 8px;font-size:12px">'
+       + '<input type="checkbox"' + (VC.skipOut ? ' checked' : '') + ' onchange="vcSetSkipOut(this.checked)"> '
+       + esc(vcOutLabel()) + '</label>';
+  }
+  h += '<label style="display:flex;align-items:center;gap:7px;margin:0 2px 9px;font-size:12px">'
+     + '<input type="checkbox"' + (VC.skipNoContact ? ' checked' : '') + ' onchange="vcSetSkip(this.checked)"> '
+     + 'استبعاد الطلاب غير المسموح بالاتصال بهم</label>';
+
+  var r = vcardRows();
+  h += '<div class="mt" style="font-size:11.5px;line-height:1.9;margin:0 2px 9px">'
+     + 'سيُصدَّر: <b class="money">' + r.list.length + '</b> جهة اتصال'
+     + ' · بلا رقم جوال صالح: <b>' + r.noPhone + '</b>'
+     + ((VC.skipOut && vcOutShown()) ? (' · مستبعَد خارج المدارس: <b>' + r.noOut + '</b>') : '')
+     + (VC.skipNoContact ? (' · مستبعَد لعدم السماح بالاتصال: <b>' + r.noContact + '</b>') : '')
+     + (r.intl ? (' · أرقام دولية: <b>' + r.intl + '</b>') : '')
+     + '</div>';
+
+  if (!hasPrint()){
+    h += '<div class="mt" style="font-size:11.5px;line-height:1.8;color:var(--red);margin:0 2px">'
+       + 'تصدير الملف يتطلب أيضًا صلاحية «الطباعة والتصدير».</div>';
+  } else {
+    h += '<div style="margin:0 0 2px"><button class="btn2" style="width:100%;max-width:320px;padding:11px 14px;font-size:13px"'
+       + (r.list.length ? '' : ' disabled') + ' onclick="vcExport()">تصدير ملف جهات الاتصال (.vcf)</button></div>';
+  }
+  if (VC.note){
+    h += '<div class="mt" style="font-size:11.5px;line-height:1.8;margin:6px 2px 0;color:' + (VC.bad ? 'var(--red)' : 'var(--paid)') + '">'
+       + esc(VC.note) + '</div>';
+  }
+  return h;
+}
+function vcCard(){
+  return '<div class="card" id="vccard">'
+       + '<div class="fhead" style="cursor:default"><span class="ft">تصدير جهات الاتصال'
+       + '<small>ملف vCard لجهات اتصال الهاتف</small></span></div>'
+       + '<div id="vcb">' + vcInner() + '</div></div>';
+}
+function vcExport(){
+  if (!hasPerm('vcard') || !hasPrint()) return;
+  var r = vcardRows();
+  if (!r.list.length){
+    VC.note = 'لا توجد جهات اتصال في النطاق المختار.'; VC.bad = true; vcRender(); return;
+  }
+  try {
+    var blob = new Blob([vcText(r.list)], { type: 'text/vcard;charset=utf-8' });
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = u; a.download = 'contacts-' + new Date().toISOString().slice(0, 10) + '.vcf';
+    a.target = '_blank';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ try { URL.revokeObjectURL(u); } catch(e) {} }, 4000);
+    VC.note = 'تم تنزيل الملف: ' + r.list.length + ' جهة اتصال.';
+    VC.bad = false;
+  } catch(e){
+    VC.note = 'تعذّر إنشاء الملف، أعد المحاولة.'; VC.bad = true;
+  }
+  vcRender();
+}
+
 function renderDash(){
   if (!M) return;
   if (TAB && !allowedTab(TAB)) TAB = firstAllowedTab();
@@ -3486,6 +3712,7 @@ function renderDash(){
     { g: 'التقارير والإعدادات', k: 'reports', t: 'تقارير الرسوم الدراسية', on: hasPerm('reports') },
     { g: 'التقارير والإعدادات', k: 'acad', t: 'أكاديمية أجيال القيم للتدريب', on: hasPerm('academy'), ic: 'acad-logo.jpg' },
     { g: 'التقارير والإعدادات', k: 'set', t: 'إعدادات الموقع', on: isOwner() },
+    { g: 'التواصل', k: 'vcard', t: 'تصدير جهات الاتصال', on: hasPerm('vcard') },
     { g: 'التواصل', k: 'msgs', t: 'الرسائل', on: true }
   ];
   var TBI = tbIcons();
@@ -3731,6 +3958,7 @@ function renderPane(){
   else if (TAB === 'budget') p.innerHTML = paneBudget();
   else if (TAB === 'exp') p.innerHTML = paneExp();
   else if (TAB === 'recent') p.innerHTML = paneRecent();
+  else if (TAB === 'vcard' && hasPerm('vcard')) p.innerHTML = vcCard();
   else if (TAB === 'rcpt') p.innerHTML = paneRcpt();
   else if (TAB === 'charts') p.innerHTML = paneCharts();
   else if (TAB === 'acad') p.innerHTML = (typeof paneAcad === 'function') ? paneAcad() : '';
@@ -8867,7 +9095,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-179';
+var APP_VER = '2026.12.31-180';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
