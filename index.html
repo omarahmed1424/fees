@@ -1395,7 +1395,7 @@ function renderMyAcc(){
   var h = '<div class="acard">';
   h += '<div style="display:flex;align-items:center;justify-content:space-between"><h3>الحساب</h3><button class="iconbtn" onclick="closeMyAcc()">إغلاق</button></div>';
   h += '<div class="anote">المستخدم الحالي: <b>' + esc(USR || '—') + '</b> · ' +
-       (ROLE === 'owner' ? 'مالك الموقع' : 'مستخدم') + '</div>';
+       (ROLE === 'owner' ? (ADM ? 'حساب إداري' : 'مالك الموقع') : 'مستخدم') + '</div>';
   h += '</div>';
 
   h += '<div class="acard"><h3>كلمة المرور</h3>';
@@ -1605,6 +1605,8 @@ function apiLogin(u, h, cb){
       if (r.user) USR = r.user;
       ROLE = r.role || '';
       PERMS = r.perms || [];
+      ADM = r.adm ? 1 : 0;
+      try { localStorage.setItem('fees_adm', ADM ? '1' : '0'); } catch(eA) {}
       /* قائمة الصلاحيات المعروفة على السيرفر — بنعرض في شاشة المستخدمين اللي السيرفر بيقبله بس */
       if (r.p && r.p.length) SRV_PERMS = r.p;
       saveAuth();
@@ -1711,10 +1713,11 @@ function loadPhotos(cb){
 var PHOTOS_BUSY = false;
 var TOK = '';
 try { TOK = localStorage.getItem('fees_tok') || ''; } catch(e) { TOK = ''; }
-var USR = '', PERMS = [], ROLE = '';
+var USR = '', PERMS = [], ROLE = '', ADM = 0;
 try { USR = localStorage.getItem('fees_user') || ''; } catch(e) { USR = ''; }
 try { ROLE = localStorage.getItem('fees_role') || ''; } catch(e) { ROLE = ''; }
 try { PERMS = JSON.parse(localStorage.getItem('fees_perms') || '[]') || []; } catch(e) { PERMS = []; }
+try { ADM = localStorage.getItem('fees_adm') === '1' ? 1 : 0; } catch(e) { ADM = 0; }
 function saveAuth(){
   try {
     localStorage.setItem('fees_tok', TOK);
@@ -1875,7 +1878,7 @@ function logout(){
   TOK = ''; RAW = null; M = null;
   KEY = '';
   try { localStorage.removeItem('fees_tok'); localStorage.removeItem('fees_key'); localStorage.removeItem('fees_user'); localStorage.removeItem('fees_perms'); localStorage.removeItem('fees_role'); } catch(e) {}
-  USR = ''; PERMS = []; ROLE = '';
+  USR = ''; PERMS = []; ROLE = ''; ADM = 0;
   document.getElementById('results').innerHTML = '';
   document.getElementById('student').classList.add('hidden');
   document.getElementById('home').classList.remove('hidden');
@@ -9303,7 +9306,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-187';
+var APP_VER = '2026.12.31-188';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
