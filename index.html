@@ -3575,6 +3575,14 @@ function vcOutLabel(){
   if (VC.scope === 'grade') return 'استبعاد الطلاب خارج المدارس من هذا الصف';
   return 'استبعاد الطلاب خارج المدارس';
 }
+/* مفتاح التجميع: نفس الرقم مكتوب بصيغ مختلفة (+9665… / 05… / 9665…) يطلع نفس المفتاح،
+   فجهة واحدة بتاخد كل الأسماء. (اتشالت بالغلط مع حذف ميزة الرفع — رجعت 1/1/2027) */
+function vcKey(ph){
+  var d = String(ph == null ? '' : ph).replace(/[^0-9]/g, '');
+  if (d.indexOf('966') === 0) d = d.slice(3);
+  if (d.charAt(0) === '0') d = d.slice(1);
+  return d;
+}
 function vcardRows(){
   var noPhone = 0, noContact = 0, intl = 0, noOut = 0, dup = 0, empN = 0, empNoPhone = 0;
   var map = {}, order = [];
@@ -9262,7 +9270,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-193';
+var APP_VER = '2026.12.31-194';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
