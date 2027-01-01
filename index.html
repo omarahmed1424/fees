@@ -1315,7 +1315,7 @@ function closeMyAcc(){
 function loadMyUsers(){
   MYACC.users = null; MYACC.lock = {};
   apiCall('&api=users&t=' + encodeURIComponent(TOK), function(r){
-    if (r && r.ok){ MYACC.users = r.users || []; MYACC.perms = r.perms || []; loadMyLocks(); }
+    if (r && r.ok){ MYACC.users = r.users || []; MYACC.perms = r.perms || []; if (r.perms && r.perms.length) SRV_PERMS = r.perms; loadMyLocks(); }
     else MYACC.err = (r && r.error === 'perm') ? 'هذه الشاشة للمالك فقط.' : 'تعذّر تحميل المستخدمين.';
     renderMyAcc();
   });
@@ -1383,8 +1383,15 @@ function myAccFlushPerms(name){
   var snap = u.perms.join(',');
   apiCall('&api=userset&t=' + encodeURIComponent(TOK) + '&u=' + encodeURIComponent(name) + '&p=' + encodeURIComponent(snap), function(r){
     MYACC.saving[name] = false;
-    if (r && r.ok) MYACC.ok = 'تم تحديث صلاحيات ' + name;
-    else MYACC.err = 'تعذّر تحديث الصلاحيات — أعد المحاولة.';
+    if (r && r.ok){
+      /* السيرفر بيرجّع اللي اتخزن فعلًا — بنعرضه هو، فمستحيل صلاحية تختفي من غير ما تبان */
+      var got = r.perms;
+      if (got && got.join(',') !== snap){
+        var lost = snap.split(',').filter(function(k){ return k && got.indexOf(k) < 0; });
+        for (var iu = 0; iu < MYACC.users.length; iu++) if (MYACC.users[iu].user === name) MYACC.users[iu].perms = got.slice();
+        MYACC.err = lost.length ? ('صلاحيات مش معروفة للسيرفر واتشالت: ' + lost.join(' , ')) : '';
+      } else MYACC.ok = 'تم تحديث صلاحيات ' + name;
+    } else MYACC.err = 'تعذّر تحديث الصلاحيات — أعد المحاولة.';
     if (MYACC.dirty[name]) { myAccFlushPerms(name); return; }
     renderMyAcc();
   });
@@ -9242,7 +9249,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance
 </style>
 <script>
 /* ===== بناء تقرير / شيت فاضي جاهز للطباعة ===== */
-var APP_VER = '2026.12.31-190';
+var APP_VER = '2026.12.31-191';
 /* حارس النسخة: لو الجهاز شايل صفحة قديمة من الكاش، بيحدّث نفسه مرة واحدة لآخر نسخة */
 function verGuard(){
   try {
